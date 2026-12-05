@@ -27,6 +27,10 @@
       "destination": "Launcher.qml"
     },
     {
+      "source": "linux/ColorPicker.qml",
+      "destination": "ColorPicker.qml"
+    },
+    {
       "source": "linux/Clipboard.qml",
       "destination": "Clipboard.qml"
     },

@@ -3,6 +3,7 @@ SysStats 1.0 SysStats.qml
 Bar 1.0 Bar.qml
 NetworkPopup 1.0 NetworkPopup.qml
 Launcher 1.0 Launcher.qml
+ColorPicker 1.0 ColorPicker.qml
 Clipboard 1.0 Clipboard.qml
 Notifications 1.0 Notifications.qml
 Osd 1.0 Osd.qml

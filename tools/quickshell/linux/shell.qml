@@ -1,3 +1,4 @@
+//@ pragma UseQApplication
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -23,6 +24,11 @@ ShellRoot {
 
     Launcher {
         id: launcher
+        onPickColor: colorPicker.pick()
+    }
+
+    ColorPicker {
+        id: colorPicker
     }
 
     Clipboard {
@@ -57,6 +63,16 @@ ShellRoot {
             launcher.open = false;
             clipboard.open = false;
             networkPopup.open = !networkPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "colorpicker"
+        function pick() {
+            networkPopup.open = false;
+            clipboard.open = false;
+            launcher.open = false;
+            colorPicker.pick();
         }
     }
 

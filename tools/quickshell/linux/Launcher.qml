@@ -10,6 +10,7 @@ PanelWindow {
 
     property bool open: false
     property int selectedIndex: 0
+    signal pickColor()
 
     visible: open
 
@@ -33,6 +34,7 @@ PanelWindow {
     }
 
     readonly property var systemActions: [
+        { name: "Color Picker",         subtitle: "hyprpicker",                kind: "colorpicker", glyph: "󰈊", cmd: [] },
         { name: "Lock Screen",          subtitle: "hyprlock",                  kind: "action", glyph: "󰌾", cmd: ["hyprlock"] },
         { name: "Suspend / Hibernate",  subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
         { name: "Audio Mixer",          subtitle: "wiremix",                   kind: "action", glyph: "󰕾", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"] },
@@ -137,6 +139,8 @@ PanelWindow {
             } else {
                 item.entry.execute();
             }
+        } else if (item.kind === "colorpicker") {
+            launcher.pickColor();
         } else if (item.kind === "reload") {
             Quickshell.reload(false);
         } else if (item.cmd && item.cmd.length > 0) {
@@ -184,7 +188,7 @@ PanelWindow {
             // Search box
             Rectangle {
                 Layout.fillWidth: true
-                height: 38
+                Layout.preferredHeight: 38
                 radius: Theme.radiusSm
                 color: Theme.surface
                 border.width: 1
@@ -294,11 +298,12 @@ PanelWindow {
                         spacing: 10
 
                         Item {
-                            width: 20
-                            height: 20
+                            Layout.preferredWidth: 20
+                            Layout.preferredHeight: 20
 
                             IconImage {
                                 anchors.fill: parent
+                                implicitSize: 20
                                 visible: modelData.kind === "app" && modelData.icon.length > 0
                                 source: modelData.icon.length > 0 ? Quickshell.iconPath(modelData.icon, true) : ""
                             }
