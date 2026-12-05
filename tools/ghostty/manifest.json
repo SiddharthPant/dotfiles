@@ -13,6 +13,10 @@
     {
       "source": "macos/auto",
       "destination": "auto"
+    },
+    {
+      "source": "linux/config.ghostty",
+      "destination": "config.ghostty"
     }
   ]
 }

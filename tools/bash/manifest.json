@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/.bashrc",
+      "destination": ".bashrc"
+    }
+  ]
+}

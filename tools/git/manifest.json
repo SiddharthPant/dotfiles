@@ -9,6 +9,10 @@
     {
       "source": "windows/.gitconfig",
       "destination": ".gitconfig"
+    },
+    {
+      "source": "linux/.gitconfig",
+      "destination": ".gitconfig"
     }
   ]
 }
