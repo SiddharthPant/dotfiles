@@ -15,8 +15,24 @@
       "destination": "SysStats.qml"
     },
     {
+      "source": "linux/SysStatsPopup.qml",
+      "destination": "SysStatsPopup.qml"
+    },
+    {
       "source": "linux/Bar.qml",
       "destination": "Bar.qml"
+    },
+    {
+      "source": "linux/TrayMenuPopup.qml",
+      "destination": "TrayMenuPopup.qml"
+    },
+    {
+      "source": "linux/AudioPopup.qml",
+      "destination": "AudioPopup.qml"
+    },
+    {
+      "source": "linux/BluetoothPopup.qml",
+      "destination": "BluetoothPopup.qml"
     },
     {
       "source": "linux/NetworkPopup.qml",

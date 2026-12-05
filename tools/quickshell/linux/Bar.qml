@@ -14,11 +14,26 @@ PanelWindow {
     property int notificationCount: 0
     property bool notificationsDnd: false
     property bool notificationsOpen: false
+    property bool statsOpen: false
+    property bool audioOpen: false
+    property bool bluetoothOpen: false
+    property bool networkOpen: false
+    property alias sysStats: stats
 
-    signal toggleNetworkPopup()
+    signal openTrayMenu(var trayItem, int rightMargin)
+    signal toggleStatsPopup(int rightMargin)
+    signal toggleAudioPopup(int rightMargin)
+    signal toggleBluetoothPopup(int rightMargin)
+    signal toggleNetworkPopup(int rightMargin)
     signal toggleLauncher()
     signal toggleNotifications()
     signal toggleNotificationsDnd()
+
+    function rightMarginFor(item) {
+        if (!item) return 10;
+        const p = item.mapToItem(null, item.width, 0);
+        return Math.max(10, Math.round(bar.width - p.x));
+    }
 
     anchors {
         top: true
@@ -95,21 +110,80 @@ PanelWindow {
         color: Theme.border
     }
 
-    // Centered clock (stays dead-center on ultrawide regardless of left/right width)
-    Text {
-        id: clockLabel
+    // Centered 12h clock + notifications pill (stays dead-center on ultrawide)
+    Rectangle {
+        id: centerClockPill
         anchors.centerIn: parent
-        color: Theme.text
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSize
-        font.bold: true
+        z: 2
+        height: 22
+        width: clockNotifRow.implicitWidth + 16
+        radius: Theme.radiusSm
+        color: clockNotifMouse.containsMouse ? Theme.surfaceHover : "transparent"
+        border.width: (bar.notificationsOpen || bar.notificationsDnd || clockNotifMouse.containsMouse) ? 1 : 0
+        border.color: bar.notificationsOpen
+            ? Theme.borderActive
+            : (bar.notificationsDnd ? Theme.warn : Theme.border)
 
-        Timer {
-            interval: 1000
-            running: true
-            repeat: true
-            triggeredOnStart: true
-            onTriggered: clockLabel.text = Qt.formatDateTime(new Date(), "ddd dd MMM  HH:mm")
+        Row {
+            id: clockNotifRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Text {
+                id: clockLabel
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSize
+                font.bold: true
+                anchors.verticalCenter: parent.verticalCenter
+
+                Timer {
+                    interval: 1000
+                    running: true
+                    repeat: true
+                    triggeredOnStart: true
+                    onTriggered: clockLabel.text = Qt.formatDateTime(new Date(), "ddd dd MMM  h:mm AP")
+                }
+            }
+
+            Row {
+                spacing: 4
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    text: bar.notificationsDnd ? "󰂛" : (bar.notificationCount > 0 ? "󰂞" : "󰂚")
+                    color: bar.notificationsDnd
+                        ? Theme.warn
+                        : (bar.notificationCount > 0 ? Theme.accent : Theme.textDim)
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    visible: bar.notificationCount > 0
+                    text: `${bar.notificationCount}`
+                    color: bar.notificationsDnd ? Theme.warn : Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSm
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+
+        MouseArea {
+            id: clockNotifMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    bar.toggleNotificationsDnd();
+                } else {
+                    bar.toggleNotifications();
+                }
+            }
         }
     }
 
@@ -200,6 +274,7 @@ PanelWindow {
                 Repeater {
                     model: SystemTray.items
                     Rectangle {
+                        id: trayPill
                         required property var modelData
                         width: 24
                         height: 22
@@ -221,17 +296,13 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                                    const pos = mapToItem(null, 0, height);
-                                    modelData.display(bar, pos.x, pos.y);
+                                    bar.openTrayMenu(modelData, bar.rightMarginFor(trayPill));
                                 } else if (mouse.button === Qt.MiddleButton) {
                                     modelData.secondaryActivate();
+                                } else if (modelData.onlyMenu && modelData.hasMenu) {
+                                    bar.openTrayMenu(modelData, bar.rightMarginFor(trayPill));
                                 } else {
-                                    if (modelData.onlyMenu && modelData.hasMenu) {
-                                        const pos = mapToItem(null, 0, height);
-                                        modelData.display(bar, pos.x, pos.y);
-                                    } else {
-                                        modelData.activate();
-                                    }
+                                    modelData.activate();
                                 }
                             }
                         }
@@ -241,12 +312,13 @@ PanelWindow {
 
             // CPU / MEM / GPU compact pill
             Rectangle {
+                id: statsPill
                 height: 22
                 width: statsText.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: statsMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
-                border.color: Theme.border
+                border.color: bar.statsOpen ? Theme.borderActive : Theme.border
                 anchors.verticalCenter: parent.verticalCenter
 
                 Text {
@@ -268,9 +340,9 @@ PanelWindow {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) {
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "nvtop"]);
-                        } else {
                             Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "btop"]);
+                        } else {
+                            bar.toggleStatsPopup(bar.rightMarginFor(statsPill));
                         }
                     }
                 }
@@ -278,12 +350,15 @@ PanelWindow {
 
             // Audio pill (PipeWire)
             Rectangle {
+                id: audioPill
                 height: 22
                 width: audioRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: audioMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
-                border.color: bar.audioMuted ? Theme.danger : Theme.border
+                border.color: bar.audioOpen
+                    ? Theme.borderActive
+                    : (bar.audioMuted ? Theme.danger : Theme.border)
                 anchors.verticalCenter: parent.verticalCenter
 
                 Row {
@@ -318,7 +393,7 @@ PanelWindow {
                                 bar.defaultSink.audio.muted = !bar.defaultSink.audio.muted;
                             }
                         } else {
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"]);
+                            bar.toggleAudioPopup(bar.rightMarginFor(audioPill));
                         }
                     }
                     onWheel: wheel => {
@@ -331,12 +406,13 @@ PanelWindow {
 
             // Bluetooth pill
             Rectangle {
+                id: btPill
                 height: 22
                 width: btRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: btMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
-                border.color: Theme.border
+                border.color: bar.bluetoothOpen ? Theme.borderActive : Theme.border
                 anchors.verticalCenter: parent.verticalCenter
 
                 readonly property bool btEnabled: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
@@ -376,7 +452,7 @@ PanelWindow {
                                 Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
                             }
                         } else {
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "bluetui"]);
+                            bar.toggleBluetoothPopup(bar.rightMarginFor(btPill));
                         }
                     }
                 }
@@ -384,12 +460,13 @@ PanelWindow {
 
             // Network pill (NetworkManager via Quickshell.Networking)
             Rectangle {
+                id: netPill
                 height: 22
                 width: netRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: netMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
-                border.color: Theme.border
+                border.color: bar.networkOpen ? Theme.borderActive : Theme.border
                 anchors.verticalCenter: parent.verticalCenter
 
                 readonly property bool wiredUp: bar.wiredDevice ? bar.wiredDevice.connected : false
@@ -422,58 +499,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.toggleNetworkPopup()
-                }
-            }
-
-            // Notifications tray pill
-            Rectangle {
-                height: 22
-                width: notifRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: notifMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.notificationsOpen
-                    ? Theme.borderActive
-                    : (bar.notificationsDnd ? Theme.warn : Theme.border)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Row {
-                    id: notifRow
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text {
-                        text: bar.notificationsDnd ? "󰂛" : (bar.notificationCount > 0 ? "󰂞" : "󰂚")
-                        color: bar.notificationsDnd
-                            ? Theme.warn
-                            : (bar.notificationCount > 0 ? Theme.accent : Theme.textDim)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 13
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        visible: bar.notificationCount > 0
-                        text: `${bar.notificationCount}`
-                        color: bar.notificationsDnd ? Theme.warn : Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: notifMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton) {
-                            bar.toggleNotificationsDnd();
-                        } else {
-                            bar.toggleNotifications();
-                        }
-                    }
+                    onClicked: bar.toggleNetworkPopup(bar.rightMarginFor(netPill))
                 }
             }
         }

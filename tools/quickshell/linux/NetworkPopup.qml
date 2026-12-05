@@ -9,6 +9,7 @@ PanelWindow {
     id: popup
 
     property bool open: false
+    property int anchorRightMargin: 10
     property var pendingNetwork: null
     property string errorText: ""
 
@@ -21,7 +22,7 @@ PanelWindow {
 
     margins {
         top: Theme.barHeight + 6
-        right: 10
+        right: Math.max(10, anchorRightMargin)
     }
 
     implicitWidth: 320
@@ -125,8 +126,8 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 // Wi-Fi toggle
                 Rectangle {
-                    width: wifiToggleText.implicitWidth + 14
-                    height: 22
+                    Layout.preferredWidth: wifiToggleText.implicitWidth + 14
+                    Layout.preferredHeight: 22
                     radius: Theme.radiusSm
                     color: Networking.wifiEnabled ? Theme.accent : Theme.surface
                     border.width: 1
@@ -252,8 +253,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            width: 58
-                            height: 22
+                            Layout.preferredWidth: 58
+                            Layout.preferredHeight: 22
                             radius: Theme.radiusSm
                             color: Theme.surfaceHover
                             Text {
@@ -273,8 +274,8 @@ PanelWindow {
                             }
                         }
                         Rectangle {
-                            width: 66
-                            height: 22
+                            Layout.preferredWidth: 66
+                            Layout.preferredHeight: 22
                             radius: Theme.radiusSm
                             color: Theme.accent
                             Text {
@@ -370,8 +371,8 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    width: nmtuiLabel.implicitWidth + 14
-                    height: 24
+                    Layout.preferredWidth: nmtuiLabel.implicitWidth + 14
+                    Layout.preferredHeight: 24
                     radius: Theme.radiusSm
                     color: nmtuiMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1

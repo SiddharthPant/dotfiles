@@ -4,6 +4,20 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 
 ShellRoot {
+    id: root
+
+    function closeAllPopups(except) {
+        if (except !== networkPopup) networkPopup.open = false;
+        if (except !== audioPopup) audioPopup.open = false;
+        if (except !== bluetoothPopup) bluetoothPopup.open = false;
+        if (except !== statsPopup) statsPopup.open = false;
+        if (except !== trayMenuPopup) trayMenuPopup.closeMenu();
+        if (except !== launcher) launcher.open = false;
+        if (except !== clipboard) clipboard.open = false;
+        if (except !== notifications) notifications.open = false;
+        if (except !== wallpaperPicker) wallpaperPicker.open = false;
+    }
+
     Wallpaper {
         id: wallpaper
     }
@@ -13,30 +27,63 @@ ShellRoot {
         notificationCount: notifications.count
         notificationsDnd: notifications.dnd
         notificationsOpen: notifications.open
-        onToggleNetworkPopup: {
-            launcher.open = false;
-            clipboard.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+        statsOpen: statsPopup.open
+        audioOpen: audioPopup.open
+        bluetoothOpen: bluetoothPopup.open
+        networkOpen: networkPopup.open
+
+        onOpenTrayMenu: (trayItem, rightMargin) => {
+            root.closeAllPopups(trayMenuPopup);
+            trayMenuPopup.openFor(trayItem, rightMargin);
+        }
+        onToggleStatsPopup: rightMargin => {
+            root.closeAllPopups(statsPopup);
+            statsPopup.anchorRightMargin = rightMargin;
+            statsPopup.open = !statsPopup.open;
+        }
+        onToggleAudioPopup: rightMargin => {
+            root.closeAllPopups(audioPopup);
+            audioPopup.anchorRightMargin = rightMargin;
+            audioPopup.open = !audioPopup.open;
+        }
+        onToggleBluetoothPopup: rightMargin => {
+            root.closeAllPopups(bluetoothPopup);
+            bluetoothPopup.anchorRightMargin = rightMargin;
+            bluetoothPopup.open = !bluetoothPopup.open;
+        }
+        onToggleNetworkPopup: rightMargin => {
+            root.closeAllPopups(networkPopup);
+            networkPopup.anchorRightMargin = rightMargin;
             networkPopup.open = !networkPopup.open;
         }
         onToggleLauncher: {
-            networkPopup.open = false;
-            clipboard.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(launcher);
             launcher.open = !launcher.open;
         }
         onToggleNotifications: {
-            networkPopup.open = false;
-            clipboard.open = false;
-            launcher.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(notifications);
             notifications.open = !notifications.open;
         }
         onToggleNotificationsDnd: {
             notifications.dnd = !notifications.dnd;
         }
+    }
+
+    TrayMenuPopup {
+        id: trayMenuPopup
+    }
+
+    SysStatsPopup {
+        id: statsPopup
+        stats: bar.sysStats
+    }
+
+    AudioPopup {
+        id: audioPopup
+    }
+
+    BluetoothPopup {
+        id: bluetoothPopup
     }
 
     NetworkPopup {
@@ -47,9 +94,7 @@ ShellRoot {
         id: launcher
         onPickColor: colorPicker.pick()
         onOpenWallpaperPicker: {
-            networkPopup.open = false;
-            clipboard.open = false;
-            notifications.open = false;
+            root.closeAllPopups(wallpaperPicker);
             wallpaperPicker.open = true;
         }
         onNextWallpaper: wallpaper.nextWallpaper()
@@ -78,10 +123,7 @@ ShellRoot {
     IpcHandler {
         target: "launcher"
         function toggle() {
-            networkPopup.open = false;
-            clipboard.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(launcher);
             launcher.open = !launcher.open;
         }
     }
@@ -89,10 +131,7 @@ ShellRoot {
     IpcHandler {
         target: "clipboard"
         function toggle() {
-            networkPopup.open = false;
-            launcher.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(clipboard);
             clipboard.open = !clipboard.open;
         }
     }
@@ -100,21 +139,39 @@ ShellRoot {
     IpcHandler {
         target: "network"
         function toggle() {
-            launcher.open = false;
-            clipboard.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(networkPopup);
             networkPopup.open = !networkPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "audio"
+        function toggle() {
+            root.closeAllPopups(audioPopup);
+            audioPopup.open = !audioPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "bluetooth"
+        function toggle() {
+            root.closeAllPopups(bluetoothPopup);
+            bluetoothPopup.open = !bluetoothPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "stats"
+        function toggle() {
+            root.closeAllPopups(statsPopup);
+            statsPopup.open = !statsPopup.open;
         }
     }
 
     IpcHandler {
         target: "notifications"
         function toggle() {
-            launcher.open = false;
-            clipboard.open = false;
-            networkPopup.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(notifications);
             notifications.open = !notifications.open;
         }
         function toggleDnd() {
@@ -128,11 +185,7 @@ ShellRoot {
     IpcHandler {
         target: "colorpicker"
         function pick() {
-            networkPopup.open = false;
-            clipboard.open = false;
-            launcher.open = false;
-            notifications.open = false;
-            wallpaperPicker.open = false;
+            root.closeAllPopups(null);
             colorPicker.pick();
         }
     }
@@ -140,10 +193,7 @@ ShellRoot {
     IpcHandler {
         target: "wallpaper"
         function toggle() {
-            networkPopup.open = false;
-            clipboard.open = false;
-            launcher.open = false;
-            notifications.open = false;
+            root.closeAllPopups(wallpaperPicker);
             wallpaperPicker.open = !wallpaperPicker.open;
         }
         function set(path: string) {
