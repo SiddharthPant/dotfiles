@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -14,11 +15,29 @@ Item {
 
     readonly property var flow: agent.flow
     readonly property bool active: agent.isActive && flow !== null
+    property string statusMessage: ""
+    property bool statusIsError: false
 
     onActiveChanged: {
         if (active) {
+            statusMessage = "";
+            statusIsError = false;
             pwInput.text = "";
             focusTimer.restart();
+        }
+    }
+
+    Connections {
+        target: root.flow
+        function onAuthenticationFailed() {
+            root.statusMessage = "Authentication failed — try again";
+            root.statusIsError = true;
+            pwInput.text = "";
+            focusTimer.restart();
+        }
+        function onAuthenticationSucceeded() {
+            root.statusMessage = "";
+            root.statusIsError = false;
         }
     }
 
@@ -63,12 +82,27 @@ Item {
                 }
                 spacing: 10
 
-                Text {
-                    text: "AUTHENTICATION REQUIRED"
-                    color: Theme.textMuted
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 10
-                    font.bold: true
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    Text {
+                        text: "AUTHENTICATION REQUIRED"
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                        Layout.fillWidth: true
+                    }
+
+                    Text {
+                        visible: text.length > 0
+                        text: root.flow && root.flow.selectedIdentity
+                            ? "user: " + root.flow.selectedIdentity.displayName
+                            : ""
+                        color: Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                    }
                 }
 
                 Text {
@@ -92,8 +126,16 @@ Item {
 
                 Text {
                     visible: text.length > 0
-                    text: root.flow ? root.flow.supplementaryMessage : ""
-                    color: root.flow && root.flow.supplementaryIsError ? Theme.danger : Theme.warn
+                    text: {
+                        if (root.flow && root.flow.supplementaryMessage) return root.flow.supplementaryMessage;
+                        return root.statusMessage;
+                    }
+                    color: {
+                        if (root.flow && root.flow.supplementaryMessage) {
+                            return root.flow.supplementaryIsError ? Theme.danger : Theme.warn;
+                        }
+                        return root.statusIsError ? Theme.danger : Theme.textMuted;
+                    }
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
                     wrapMode: Text.Wrap
@@ -103,11 +145,11 @@ Item {
                 Rectangle {
                     visible: root.flow ? root.flow.isResponseRequired : true
                     Layout.fillWidth: true
-                    height: 36
+                    Layout.preferredHeight: 36
                     radius: Theme.radiusSm
                     color: Theme.surface
                     border.width: 1
-                    border.color: Theme.borderActive
+                    border.color: root.statusIsError ? Theme.danger : Theme.borderActive
 
                     TextInput {
                         id: pwInput
@@ -121,6 +163,8 @@ Item {
 
                         onAccepted: {
                             if (root.flow) {
+                                root.statusMessage = "Authenticating...";
+                                root.statusIsError = false;
                                 root.flow.submit(text);
                                 text = "";
                             }
@@ -147,8 +191,8 @@ Item {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        width: 80
-                        height: 28
+                        Layout.preferredWidth: 80
+                        Layout.preferredHeight: 28
                         radius: Theme.radiusSm
                         color: cancelMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1
@@ -175,8 +219,8 @@ Item {
                     }
 
                     Rectangle {
-                        width: 108
-                        height: 28
+                        Layout.preferredWidth: 108
+                        Layout.preferredHeight: 28
                         radius: Theme.radiusSm
                         color: Theme.accent
 
