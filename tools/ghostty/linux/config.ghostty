@@ -52,7 +52,7 @@
 # resize-overlay-duration = 4s 200ms
 
 # Font
-font-family = JetBrains Mono
+font-family = IBM Plex Mono
 
 # Cursor
 cursor-style = block
