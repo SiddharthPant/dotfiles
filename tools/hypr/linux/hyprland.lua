@@ -95,6 +95,8 @@ local mainMod = "SUPER"
 hl.bind(mainMod .. " + Return",    hl.dsp.exec_cmd("ghostty"))
 hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
+hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("qs ipc call notifications toggle"))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notifications toggleDnd"))
 hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("firefox-bin"))
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("ghostty -e yazi"))
 
