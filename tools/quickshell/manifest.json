@@ -23,6 +23,10 @@
       "destination": "Bar.qml"
     },
     {
+      "source": "linux/MediaPopup.qml",
+      "destination": "MediaPopup.qml"
+    },
+    {
       "source": "linux/AudioPopup.qml",
       "destination": "AudioPopup.qml"
     },

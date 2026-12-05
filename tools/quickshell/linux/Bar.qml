@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 
@@ -19,8 +20,10 @@ PanelWindow {
     property bool bluetoothOpen: false
     property bool networkOpen: false
     property bool powerOpen: false
+    property bool mediaOpen: false
     property alias sysStats: stats
 
+    signal toggleMediaPopup(int rightMargin)
     signal toggleStatsPopup(int rightMargin)
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
@@ -91,6 +94,18 @@ PanelWindow {
             if (devs[i] && devs[i].connected) count++;
         }
         return count;
+    }
+
+    readonly property var activeMediaPlayer: {
+        const list = Mpris.players ? Mpris.players.values : [];
+        let fallback = null;
+        for (let i = 0; i < list.length; i++) {
+            const p = list[i];
+            if (!p || !p.canControl) continue;
+            if (p.isPlaying) return p;
+            if (!fallback) fallback = p;
+        }
+        return fallback;
     }
 
     readonly property var numberedWorkspaces: {
@@ -262,10 +277,87 @@ PanelWindow {
 
         Item { Layout.fillWidth: true }
 
-        // Right: System Tray + Stats + Audio + Bluetooth + Network
+        // Right: Media + System Tray + Stats + Audio + Bluetooth + Network + Power
         Row {
             spacing: 6
             Layout.alignment: Qt.AlignVCenter
+
+            // Compact Media Controller pill (MPRIS — visible when a media player is active)
+            Rectangle {
+                id: mediaPill
+                visible: bar.activeMediaPlayer !== null
+                height: 22
+                width: mediaRow.implicitWidth + 12
+                radius: Theme.radiusSm
+                color: mediaPillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.mediaOpen ? Theme.borderActive : Theme.border
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: mediaRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    // Direct 1-click Play/Pause button
+                    Item {
+                        width: 16
+                        height: 18
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? "󰏤" : "󰐊"
+                            color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.ok : Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
+                            }
+                        }
+                    }
+
+                    // Track label (click to open full MediaPopup dropdown)
+                    Text {
+                        readonly property string rawTitle: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackTitle || bar.activeMediaPlayer.identity || "Media") : ""
+                        readonly property string rawArtist: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackArtist || "") : ""
+                        text: rawArtist.length > 0 ? `${rawTitle} · ${rawArtist}` : rawTitle
+                        width: Math.min(implicitWidth, 210)
+                        elide: Text.ElideRight
+                        color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.text : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        MouseArea {
+                            id: mediaPillMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.MiddleButton) {
+                                    if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
+                                } else if (mouse.button === Qt.RightButton) {
+                                    if (bar.activeMediaPlayer && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
+                                } else {
+                                    bar.toggleMediaPopup(bar.rightMarginFor(mediaPill));
+                                }
+                            }
+                            onWheel: wheel => {
+                                if (!bar.activeMediaPlayer) return;
+                                if (wheel.angleDelta.y > 0 && bar.activeMediaPlayer.canGoPrevious) bar.activeMediaPlayer.previous();
+                                else if (wheel.angleDelta.y < 0 && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
+                            }
+                        }
+                    }
+                }
+            }
 
             // System Tray
             Row {

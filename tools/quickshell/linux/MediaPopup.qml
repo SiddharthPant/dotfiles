@@ -1,0 +1,504 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.Mpris
+
+PanelWindow {
+    id: popup
+
+    property bool open: false
+    property int anchorRightMargin: 10
+    property string selectedDbusName: ""
+    property real displayPosition: 0
+
+    visible: open && activePlayer !== null
+
+    anchors {
+        top: true
+        right: true
+    }
+
+    margins {
+        top: Theme.barHeight + 6
+        right: Math.max(10, anchorRightMargin)
+    }
+
+    implicitWidth: 330
+    implicitHeight: contentCol.implicitHeight + 24
+    color: "transparent"
+
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-media"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    exclusionMode: ExclusionMode.Ignore
+
+    HyprlandFocusGrab {
+        active: popup.visible
+        windows: [popup]
+        onCleared: popup.open = false
+    }
+
+    readonly property var controllablePlayers: {
+        const raw = Mpris.players ? Mpris.players.values : [];
+        const list = [];
+        for (let i = 0; i < raw.length; i++) {
+            if (raw[i] && raw[i].canControl) list.push(raw[i]);
+        }
+        return list;
+    }
+
+    readonly property var activePlayer: {
+        const list = controllablePlayers;
+        if (list.length === 0) return null;
+        if (selectedDbusName.length > 0) {
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].dbusName === selectedDbusName) return list[i];
+            }
+        }
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].isPlaying) return list[i];
+        }
+        return list[0];
+    }
+
+    function formatTime(secs) {
+        const s = Math.max(0, Math.floor(secs || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = n => (n < 10 ? "0" + n : "" + n);
+        return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+    }
+
+    function syncPosition() {
+        if (activePlayer && activePlayer.positionSupported) {
+            displayPosition = activePlayer.position || 0;
+        } else {
+            displayPosition = 0;
+        }
+    }
+
+    onActivePlayerChanged: syncPosition()
+    onOpenChanged: {
+        if (open) syncPosition();
+    }
+
+    Connections {
+        target: popup.activePlayer
+        function onPositionChanged() { popup.syncPosition(); }
+        function onTrackChanged() { popup.syncPosition(); }
+    }
+
+    Timer {
+        interval: 1000
+        running: popup.visible && popup.activePlayer && popup.activePlayer.isPlaying && popup.activePlayer.positionSupported
+        repeat: true
+        onTriggered: {
+            if (popup.activePlayer) {
+                const len = popup.activePlayer.length || 0;
+                const next = popup.displayPosition + 1;
+                popup.displayPosition = len > 0 ? Math.min(len, next) : next;
+            }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.bg
+        border.width: 1
+        border.color: Theme.borderActive
+        radius: Theme.radius
+
+        Keys.onEscapePressed: popup.open = false
+
+        ColumnLayout {
+            id: contentCol
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                margins: 12
+            }
+            spacing: 10
+
+            // Header + player switcher
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    text: popup.activePlayer ? (popup.activePlayer.identity || "MEDIA").toUpperCase() : "MEDIA"
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
+                    font.bold: true
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                // Player switcher pills when multiple players are open
+                Row {
+                    visible: popup.controllablePlayers.length > 1
+                    spacing: 4
+
+                    Repeater {
+                        model: popup.controllablePlayers
+                        Rectangle {
+                            required property var modelData
+                            readonly property bool selected: popup.activePlayer && popup.activePlayer.dbusName === modelData.dbusName
+                            height: 20
+                            width: pLbl.implicitWidth + 10
+                            radius: Theme.radiusSm
+                            color: selected ? Theme.accent : (pMouse.containsMouse ? Theme.surfaceHover : Theme.surface)
+                            border.width: 1
+                            border.color: selected ? Theme.accent : Theme.border
+
+                            Text {
+                                id: pLbl
+                                anchors.centerIn: parent
+                                text: modelData.identity || "Player"
+                                color: selected ? Theme.accentText : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: selected
+                            }
+
+                            MouseArea {
+                                id: pMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: popup.selectedDbusName = modelData.dbusName
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Now playing card (artwork + metadata)
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 72
+                radius: Theme.radiusSm
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.border
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 10
+
+                    // Album artwork
+                    Rectangle {
+                        Layout.preferredWidth: 56
+                        Layout.preferredHeight: 56
+                        radius: Theme.radiusSm
+                        color: Theme.bg
+                        border.width: 1
+                        border.color: Theme.border
+                        clip: true
+
+                        Image {
+                            id: artImg
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            smooth: true
+                            source: (popup.activePlayer && popup.activePlayer.trackArtUrl) ? popup.activePlayer.trackArtUrl : ""
+                            visible: status === Image.Ready
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: artImg.status !== Image.Ready
+                            text: "󰎈"
+                            color: Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 22
+                        }
+                    }
+
+                    // Track info
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 3
+
+                        Text {
+                            text: (popup.activePlayer && popup.activePlayer.trackTitle) ? popup.activePlayer.trackTitle : "No track playing"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize
+                            font.bold: true
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            visible: text.length > 0
+                            text: (popup.activePlayer && popup.activePlayer.trackArtist) ? popup.activePlayer.trackArtist : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            visible: text.length > 0
+                            text: (popup.activePlayer && popup.activePlayer.trackAlbum) ? popup.activePlayer.trackAlbum : ""
+                            color: Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+            }
+
+            // Seek / progress bar
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: popup.activePlayer && popup.activePlayer.lengthSupported && (popup.activePlayer.length || 0) > 0
+                spacing: 4
+
+                Item {
+                    id: seekBar
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 14
+
+                    readonly property real ratio: {
+                        const len = popup.activePlayer ? (popup.activePlayer.length || 0) : 0;
+                        if (len <= 0) return 0;
+                        return Math.max(0, Math.min(1, popup.displayPosition / len));
+                    }
+
+                    function seekToX(xPos) {
+                        if (!popup.activePlayer || !popup.activePlayer.canSeek) return;
+                        const len = popup.activePlayer.length || 0;
+                        if (len <= 0) return;
+                        const r = Math.max(0, Math.min(1, xPos / Math.max(1, width)));
+                        const target = r * len;
+                        popup.displayPosition = target;
+                        popup.activePlayer.position = target;
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 4
+                        radius: 2
+                        color: Theme.border
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            width: parent.width * seekBar.ratio
+                            radius: 2
+                            color: Theme.accent
+                        }
+                    }
+
+                    Rectangle {
+                        visible: popup.activePlayer && popup.activePlayer.canSeek
+                        width: 10
+                        height: 10
+                        radius: 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Math.max(0, Math.min(parent.width - width, parent.width * seekBar.ratio - width / 2))
+                        color: Theme.accent
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: popup.activePlayer && popup.activePlayer.canSeek
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onPressed: mouse => seekBar.seekToX(mouse.x)
+                        onPositionChanged: mouse => {
+                            if (pressed) seekBar.seekToX(mouse.x);
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        text: popup.formatTime(popup.displayPosition)
+                        color: Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: popup.formatTime(popup.activePlayer ? popup.activePlayer.length : 0)
+                        color: Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                    }
+                }
+            }
+
+            // Transport controls
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Shuffle
+                Rectangle {
+                    visible: popup.activePlayer && popup.activePlayer.shuffleSupported
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    radius: Theme.radiusSm
+                    color: shufMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.width: 1
+                    border.color: (popup.activePlayer && popup.activePlayer.shuffle) ? Theme.ok : Theme.border
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒟"
+                        color: (popup.activePlayer && popup.activePlayer.shuffle) ? Theme.ok : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                    }
+
+                    MouseArea {
+                        id: shufMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (popup.activePlayer) popup.activePlayer.shuffle = !popup.activePlayer.shuffle;
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Previous
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSm
+                    color: prevMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    opacity: (popup.activePlayer && popup.activePlayer.canGoPrevious) ? 1.0 : 0.4
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒮"
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                    }
+
+                    MouseArea {
+                        id: prevMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: popup.activePlayer && popup.activePlayer.canGoPrevious
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (popup.activePlayer) popup.activePlayer.previous();
+                        }
+                    }
+                }
+
+                // Play / Pause
+                Rectangle {
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSm
+                    color: Theme.accent
+                    border.width: 1
+                    border.color: Theme.accent
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: (popup.activePlayer && popup.activePlayer.isPlaying) ? "󰏤" : "󰐊"
+                        color: Theme.accentText
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 16
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (popup.activePlayer) popup.activePlayer.togglePlaying();
+                        }
+                    }
+                }
+
+                // Next
+                Rectangle {
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 30
+                    radius: Theme.radiusSm
+                    color: nextMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    opacity: (popup.activePlayer && popup.activePlayer.canGoNext) ? 1.0 : 0.4
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒭"
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                    }
+
+                    MouseArea {
+                        id: nextMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: popup.activePlayer && popup.activePlayer.canGoNext
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: {
+                            if (popup.activePlayer) popup.activePlayer.next();
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Loop
+                Rectangle {
+                    visible: popup.activePlayer && popup.activePlayer.loopSupported
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    radius: Theme.radiusSm
+                    color: loopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.width: 1
+                    border.color: (popup.activePlayer && popup.activePlayer.loopState !== MprisLoopState.None) ? Theme.ok : Theme.border
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: (popup.activePlayer && popup.activePlayer.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
+                        color: (popup.activePlayer && popup.activePlayer.loopState !== MprisLoopState.None) ? Theme.ok : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                    }
+
+                    MouseArea {
+                        id: loopMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!popup.activePlayer) return;
+                            const cur = popup.activePlayer.loopState;
+                            if (cur === MprisLoopState.None) popup.activePlayer.loopState = MprisLoopState.Playlist;
+                            else if (cur === MprisLoopState.Playlist) popup.activePlayer.loopState = MprisLoopState.Track;
+                            else popup.activePlayer.loopState = MprisLoopState.None;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

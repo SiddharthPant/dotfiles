@@ -12,6 +12,7 @@ ShellRoot {
         if (except !== bluetoothPopup) bluetoothPopup.open = false;
         if (except !== statsPopup) statsPopup.open = false;
         if (except !== powerPopup) powerPopup.open = false;
+        if (except !== mediaPopup) mediaPopup.open = false;
         if (except !== launcher) launcher.open = false;
         if (except !== clipboard) clipboard.open = false;
         if (except !== notifications) notifications.open = false;
@@ -32,8 +33,14 @@ ShellRoot {
         bluetoothOpen: bluetoothPopup.open
         networkOpen: networkPopup.open
         powerOpen: powerPopup.open
+        mediaOpen: mediaPopup.open
 
         onClosePopups: root.closeAllPopups(null)
+        onToggleMediaPopup: rightMargin => {
+            root.closeAllPopups(mediaPopup);
+            mediaPopup.anchorRightMargin = rightMargin;
+            mediaPopup.open = !mediaPopup.open;
+        }
         onToggleStatsPopup: rightMargin => {
             root.closeAllPopups(statsPopup);
             statsPopup.anchorRightMargin = rightMargin;
@@ -75,6 +82,10 @@ ShellRoot {
     SysStatsPopup {
         id: statsPopup
         stats: bar.sysStats
+    }
+
+    MediaPopup {
+        id: mediaPopup
     }
 
     AudioPopup {
@@ -245,10 +256,18 @@ ShellRoot {
         target: "media"
         function _activePlayer() {
             const list = Mpris.players ? Mpris.players.values : [];
+            let fallback = null;
             for (let i = 0; i < list.length; i++) {
-                if (list[i] && list[i].canControl) return list[i];
+                if (list[i] && list[i].canControl) {
+                    if (list[i].isPlaying) return list[i];
+                    if (!fallback) fallback = list[i];
+                }
             }
-            return null;
+            return fallback;
+        }
+        function toggle() {
+            root.closeAllPopups(mediaPopup);
+            mediaPopup.open = !mediaPopup.open;
         }
         function playPause() {
             const p = _activePlayer();
