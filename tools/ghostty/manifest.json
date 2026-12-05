@@ -7,7 +7,7 @@
       "destination": "config"
     },
     {
-      "source": "macos/shaders",
+      "source": "posix/shaders",
       "destination": "shaders"
     },
     {
@@ -17,6 +17,10 @@
     {
       "source": "linux/config.ghostty",
       "destination": "config.ghostty"
+    },
+    {
+      "source": "linux/auto",
+      "destination": "auto"
     }
   ]
 }
