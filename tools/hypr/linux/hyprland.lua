@@ -98,7 +98,7 @@ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc call clipboard toggle
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("qs ipc call notifications toggle"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notifications toggleDnd"))
 hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("firefox-bin"))
-hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("ghostty -e yazi"))
+hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("nautilus"))
 
 -- Window management
 hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
