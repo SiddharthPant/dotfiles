@@ -39,6 +39,10 @@
       "destination": "NetworkPopup.qml"
     },
     {
+      "source": "linux/PowerPopup.qml",
+      "destination": "PowerPopup.qml"
+    },
+    {
       "source": "linux/Launcher.qml",
       "destination": "Launcher.qml"
     },

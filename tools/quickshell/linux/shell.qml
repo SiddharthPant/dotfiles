@@ -11,6 +11,7 @@ ShellRoot {
         if (except !== audioPopup) audioPopup.open = false;
         if (except !== bluetoothPopup) bluetoothPopup.open = false;
         if (except !== statsPopup) statsPopup.open = false;
+        if (except !== powerPopup) powerPopup.open = false;
         if (except !== trayMenuPopup) trayMenuPopup.closeMenu();
         if (except !== launcher) launcher.open = false;
         if (except !== clipboard) clipboard.open = false;
@@ -31,6 +32,7 @@ ShellRoot {
         audioOpen: audioPopup.open
         bluetoothOpen: bluetoothPopup.open
         networkOpen: networkPopup.open
+        powerOpen: powerPopup.open
 
         onOpenTrayMenu: (trayItem, rightMargin) => {
             root.closeAllPopups(trayMenuPopup);
@@ -55,6 +57,11 @@ ShellRoot {
             root.closeAllPopups(networkPopup);
             networkPopup.anchorRightMargin = rightMargin;
             networkPopup.open = !networkPopup.open;
+        }
+        onTogglePowerPopup: rightMargin => {
+            root.closeAllPopups(powerPopup);
+            powerPopup.anchorRightMargin = rightMargin;
+            powerPopup.open = !powerPopup.open;
         }
         onToggleLauncher: {
             root.closeAllPopups(launcher);
@@ -88,6 +95,14 @@ ShellRoot {
 
     NetworkPopup {
         id: networkPopup
+    }
+
+    PowerPopup {
+        id: powerPopup
+        onOpenWallpaperPicker: {
+            root.closeAllPopups(wallpaperPicker);
+            wallpaperPicker.open = true;
+        }
     }
 
     Launcher {
@@ -165,6 +180,27 @@ ShellRoot {
         function toggle() {
             root.closeAllPopups(statsPopup);
             statsPopup.open = !statsPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "power"
+        function toggle() {
+            root.closeAllPopups(powerPopup);
+            powerPopup.open = !powerPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "theme"
+        function toggle() {
+            Theme.toggleMode();
+        }
+        function dark() {
+            Theme.setDark(true);
+        }
+        function light() {
+            Theme.setDark(false);
         }
     }
 

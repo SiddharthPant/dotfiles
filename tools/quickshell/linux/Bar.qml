@@ -18,6 +18,7 @@ PanelWindow {
     property bool audioOpen: false
     property bool bluetoothOpen: false
     property bool networkOpen: false
+    property bool powerOpen: false
     property alias sysStats: stats
 
     signal openTrayMenu(var trayItem, int rightMargin)
@@ -25,6 +26,7 @@ PanelWindow {
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
     signal toggleNetworkPopup(int rightMargin)
+    signal togglePowerPopup(int rightMargin)
     signal toggleLauncher()
     signal toggleNotifications()
     signal toggleNotificationsDnd()
@@ -500,6 +502,34 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: bar.toggleNetworkPopup(bar.rightMarginFor(netPill))
+                }
+            }
+
+            // Power & Appearance pill (far right)
+            Rectangle {
+                id: powerPill
+                height: 22
+                width: 26
+                radius: Theme.radiusSm
+                color: powerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.powerOpen ? Theme.borderActive : Theme.border
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰐥"
+                    color: bar.powerOpen ? Theme.text : Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                }
+
+                MouseArea {
+                    id: powerMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.togglePowerPopup(bar.rightMarginFor(powerPill))
                 }
             }
         }

@@ -45,6 +45,7 @@ PanelWindow {
 
     readonly property var systemActions: [
         { name: "Color Picker",         subtitle: "hyprpicker",                kind: "colorpicker", glyph: "󰈊", cmd: [] },
+        { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",  kind: "toggle-theme", glyph: "󰔎", cmd: [] },
         { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
         { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
         { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮", cmd: [] },
@@ -373,6 +374,8 @@ PanelWindow {
             }
         } else if (item.kind === "colorpicker") {
             launcher.pickColor();
+        } else if (item.kind === "toggle-theme") {
+            Theme.toggleMode();
         } else if (item.kind === "wallpaper") {
             launcher.openWallpaperPicker();
         } else if (item.kind === "wallpaper-next") {
