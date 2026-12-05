@@ -46,3 +46,6 @@ if [[ "$TERM" == *ghostty* || "$TERM_PROGRAM" == ghostty ]]; then
 	precmd() { _ghostty_title "%~"; }
 	preexec() { _ghostty_title "%~ — ${1[(w)1]}"; }
 fi
+
+# Added by Antigravity CLI installer
+export PATH="/Users/sid/.local/bin:$PATH"

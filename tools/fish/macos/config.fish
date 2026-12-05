@@ -57,3 +57,11 @@ set -Ux MISE_PIN 1
 
 # opencode
 fish_add_path /Users/sid/.opencode/bin
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/Users/sid/.local/bin" $PATH
+
+# >>> grok installer >>>
+fish_add_path $HOME/.grok/bin
+# <<< grok installer <<<
