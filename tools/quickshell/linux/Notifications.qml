@@ -16,6 +16,7 @@ Item {
     property var toastDeadlines: ({})
     property int hoveredToastId: -1
     property var timestamps: ({})
+    property double lastSoundMs: 0
     property int calYear: new Date().getFullYear()
     property int calMonth: new Date().getMonth()
     property string clockTimeText: Qt.formatTime(new Date(), "h:mm")
@@ -231,6 +232,41 @@ Item {
         }
     }
 
+    function playNotificationSound(notif) {
+        if (!notif || root.dnd) return;
+        if (notif.urgency === NotificationUrgency.Low) return;
+
+        const hints = notif.hints || ({});
+        if (hints["suppress-sound"] === true || hints["suppress-sound"] === 1) return;
+
+        const now = Date.now();
+        if (now - root.lastSoundMs < 400) return;
+        root.lastSoundMs = now;
+
+        const soundFile = (typeof hints["sound-file"] === "string" && hints["sound-file"].length > 0)
+            ? hints["sound-file"]
+            : "";
+        if (soundFile.length > 0) {
+            Quickshell.execDetached(["paplay", "--volume=42000", soundFile]);
+            return;
+        }
+
+        const soundName = (typeof hints["sound-name"] === "string" && hints["sound-name"].length > 0)
+            ? hints["sound-name"]
+            : "";
+        if (soundName.length > 0) {
+            Quickshell.execDetached(["canberra-gtk-play", "-i", soundName]);
+            return;
+        }
+
+        const isCritical = notif.urgency === NotificationUrgency.Critical;
+        const file = isCritical
+            ? "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga"
+            : "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga";
+        const vol = isCritical ? "--volume=49152" : "--volume=39321";
+        Quickshell.execDetached(["paplay", vol, file]);
+    }
+
     NotificationServer {
         id: server
         keepOnReload: true
@@ -238,7 +274,7 @@ Item {
         bodySupported: true
         actionsSupported: true
         imageSupported: true
-        extraHints: ["x-quickshell-color"]
+        extraHints: ["x-quickshell-color", "suppress-sound", "sound-file", "sound-name"]
 
         onNotification: notif => {
             if (root.dnd && notif.transient) {
@@ -251,6 +287,8 @@ Item {
             const nextTimes = Object.assign({}, root.timestamps);
             nextTimes[notif.id] = Qt.formatTime(new Date(), "h:mm AP");
             root.timestamps = nextTimes;
+
+            root.playNotificationSound(notif);
 
             if (!root.dnd && !root.open) {
                 const nextDeadlines = Object.assign({}, root.toastDeadlines);
