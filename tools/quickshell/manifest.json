@@ -31,6 +31,14 @@
       "destination": "ColorPicker.qml"
     },
     {
+      "source": "linux/Wallpaper.qml",
+      "destination": "Wallpaper.qml"
+    },
+    {
+      "source": "linux/WallpaperPicker.qml",
+      "destination": "WallpaperPicker.qml"
+    },
+    {
       "source": "linux/Clipboard.qml",
       "destination": "Clipboard.qml"
     },

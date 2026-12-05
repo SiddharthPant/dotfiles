@@ -11,6 +11,9 @@ PanelWindow {
     property bool open: false
     property int selectedIndex: 0
     signal pickColor()
+    signal openWallpaperPicker()
+    signal nextWallpaper()
+    signal previousWallpaper()
 
     visible: open
 
@@ -35,6 +38,9 @@ PanelWindow {
 
     readonly property var systemActions: [
         { name: "Color Picker",         subtitle: "hyprpicker",                kind: "colorpicker", glyph: "󰈊", cmd: [] },
+        { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
+        { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
+        { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮", cmd: [] },
         { name: "Lock Screen",          subtitle: "hyprlock",                  kind: "action", glyph: "󰌾", cmd: ["hyprlock"] },
         { name: "Suspend / Hibernate",  subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
         { name: "Audio Mixer",          subtitle: "wiremix",                   kind: "action", glyph: "󰕾", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"] },
@@ -141,6 +147,12 @@ PanelWindow {
             }
         } else if (item.kind === "colorpicker") {
             launcher.pickColor();
+        } else if (item.kind === "wallpaper") {
+            launcher.openWallpaperPicker();
+        } else if (item.kind === "wallpaper-next") {
+            launcher.nextWallpaper();
+        } else if (item.kind === "wallpaper-previous") {
+            launcher.previousWallpaper();
         } else if (item.kind === "reload") {
             Quickshell.reload(false);
         } else if (item.cmd && item.cmd.length > 0) {

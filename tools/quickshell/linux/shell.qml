@@ -4,6 +4,10 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 
 ShellRoot {
+    Wallpaper {
+        id: wallpaper
+    }
+
     Bar {
         id: bar
         notificationCount: notifications.count
@@ -13,18 +17,21 @@ ShellRoot {
             launcher.open = false;
             clipboard.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             networkPopup.open = !networkPopup.open;
         }
         onToggleLauncher: {
             networkPopup.open = false;
             clipboard.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             launcher.open = !launcher.open;
         }
         onToggleNotifications: {
             networkPopup.open = false;
             clipboard.open = false;
             launcher.open = false;
+            wallpaperPicker.open = false;
             notifications.open = !notifications.open;
         }
         onToggleNotificationsDnd: {
@@ -39,6 +46,19 @@ ShellRoot {
     Launcher {
         id: launcher
         onPickColor: colorPicker.pick()
+        onOpenWallpaperPicker: {
+            networkPopup.open = false;
+            clipboard.open = false;
+            notifications.open = false;
+            wallpaperPicker.open = true;
+        }
+        onNextWallpaper: wallpaper.nextWallpaper()
+        onPreviousWallpaper: wallpaper.previousWallpaper()
+    }
+
+    WallpaperPicker {
+        id: wallpaperPicker
+        wallpaper: wallpaper
     }
 
     ColorPicker {
@@ -61,6 +81,7 @@ ShellRoot {
             networkPopup.open = false;
             clipboard.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             launcher.open = !launcher.open;
         }
     }
@@ -71,6 +92,7 @@ ShellRoot {
             networkPopup.open = false;
             launcher.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             clipboard.open = !clipboard.open;
         }
     }
@@ -81,6 +103,7 @@ ShellRoot {
             launcher.open = false;
             clipboard.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             networkPopup.open = !networkPopup.open;
         }
     }
@@ -91,6 +114,7 @@ ShellRoot {
             launcher.open = false;
             clipboard.open = false;
             networkPopup.open = false;
+            wallpaperPicker.open = false;
             notifications.open = !notifications.open;
         }
         function toggleDnd() {
@@ -108,7 +132,34 @@ ShellRoot {
             clipboard.open = false;
             launcher.open = false;
             notifications.open = false;
+            wallpaperPicker.open = false;
             colorPicker.pick();
+        }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+        function toggle() {
+            networkPopup.open = false;
+            clipboard.open = false;
+            launcher.open = false;
+            notifications.open = false;
+            wallpaperPicker.open = !wallpaperPicker.open;
+        }
+        function set(path: string) {
+            wallpaper.setWallpaper(path);
+        }
+        function next() {
+            wallpaper.nextWallpaper();
+        }
+        function previous() {
+            wallpaper.previousWallpaper();
+        }
+        function random() {
+            wallpaper.randomWallpaper();
+        }
+        function clear() {
+            wallpaper.clearWallpaper();
         }
     }
 
