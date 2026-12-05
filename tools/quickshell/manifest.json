@@ -19,6 +19,14 @@
       "destination": "SysStatsPopup.qml"
     },
     {
+      "source": "linux/RazerMouse.qml",
+      "destination": "RazerMouse.qml"
+    },
+    {
+      "source": "linux/MousePopup.qml",
+      "destination": "MousePopup.qml"
+    },
+    {
       "source": "linux/Bar.qml",
       "destination": "Bar.qml"
     },

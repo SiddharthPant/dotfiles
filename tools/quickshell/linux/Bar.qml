@@ -21,9 +21,12 @@ PanelWindow {
     property bool networkOpen: false
     property bool powerOpen: false
     property bool mediaOpen: false
+    property bool mouseOpen: false
     property alias sysStats: stats
+    property alias razerMouse: mouseStats
 
     signal toggleMediaPopup(int rightMargin)
+    signal toggleMousePopup(int rightMargin)
     signal toggleStatsPopup(int rightMargin)
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
@@ -56,6 +59,10 @@ PanelWindow {
 
     SysStats {
         id: stats
+    }
+
+    RazerMouse {
+        id: mouseStats
     }
 
     readonly property var defaultSink: Pipewire.defaultAudioSink
@@ -132,8 +139,8 @@ PanelWindow {
         id: centerClockPill
         anchors.centerIn: parent
         z: 2
-        height: 22
-        width: clockNotifRow.implicitWidth + 16
+        height: 26
+        width: clockNotifRow.implicitWidth + 18
         radius: Theme.radiusSm
         color: clockNotifMouse.containsMouse ? Theme.surfaceHover : "transparent"
         border.width: (bar.notificationsOpen || bar.notificationsDnd || clockNotifMouse.containsMouse) ? 1 : 0
@@ -149,7 +156,7 @@ PanelWindow {
             Text {
                 id: clockLabel
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSize
                 font.bold: true
                 anchors.verticalCenter: parent.verticalCenter
@@ -173,7 +180,7 @@ PanelWindow {
                         ? Theme.warn
                         : (bar.notificationCount > 0 ? Theme.accent : Theme.textDim)
                     font.family: Theme.fontFamily
-                    font.pixelSize: 13
+                    font.pixelSize: 17
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -219,8 +226,8 @@ PanelWindow {
                 model: bar.numberedWorkspaces
                 Rectangle {
                     required property var modelData
-                    width: 24
-                    height: 22
+                    width: 26
+                    height: 26
                     radius: Theme.radiusSm
                     color: modelData.focused
                         ? Theme.accent
@@ -286,8 +293,8 @@ PanelWindow {
             Rectangle {
                 id: mediaPill
                 visible: bar.activeMediaPlayer !== null
-                height: 22
-                width: mediaRow.implicitWidth + 12
+                height: 26
+                width: mediaRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: mediaPillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
@@ -301,8 +308,8 @@ PanelWindow {
 
                     // Direct 1-click Play/Pause button
                     Item {
-                        width: 16
-                        height: 18
+                        width: 18
+                        height: 20
                         anchors.verticalCenter: parent.verticalCenter
 
                         Text {
@@ -310,7 +317,7 @@ PanelWindow {
                             text: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? "󰏤" : "󰐊"
                             color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.ok : Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 13
+                            font.pixelSize: 17
                         }
 
                         MouseArea {
@@ -370,8 +377,8 @@ PanelWindow {
                     Rectangle {
                         id: trayPill
                         required property var modelData
-                        width: 24
-                        height: 22
+                        width: 28
+                        height: 26
                         radius: Theme.radiusSm
                         color: trayMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
@@ -385,8 +392,8 @@ PanelWindow {
 
                         IconImage {
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
+                            width: 18
+                            height: 18
                             source: modelData.icon
                         }
 
@@ -414,11 +421,64 @@ PanelWindow {
                 }
             }
 
+            // Mouse battery pill (OpenRazer — visible when mouse is detected)
+            Rectangle {
+                id: mousePill
+                visible: mouseStats.available && mouseStats.battery >= 0
+                height: 26
+                width: mouseRow.implicitWidth + 14
+                radius: Theme.radiusSm
+                color: mousePillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.mouseOpen
+                    ? Theme.borderActive
+                    : (mouseStats.battery <= 15 && !mouseStats.charging ? Theme.danger : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: mouseRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.textMuted;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: `${mouseStats.battery}%`
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.text;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: mousePillMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.toggleMousePopup(bar.rightMarginFor(mousePill))
+                }
+            }
+
             // CPU / MEM / GPU compact pill
             Rectangle {
                 id: statsPill
-                height: 22
-                width: statsText.implicitWidth + 14
+                height: 26
+                width: statsText.implicitWidth + 16
                 radius: Theme.radiusSm
                 color: statsMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
@@ -428,7 +488,7 @@ PanelWindow {
                 Text {
                     id: statsText
                     anchors.centerIn: parent
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeSm
                     color: Theme.textMuted
                     text: stats.hasGpu
@@ -455,7 +515,7 @@ PanelWindow {
             // Audio pill (PipeWire)
             Rectangle {
                 id: audioPill
-                height: 22
+                height: 26
                 width: audioRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: audioMouse.containsMouse ? Theme.surfaceHover : Theme.surface
@@ -473,7 +533,7 @@ PanelWindow {
                         text: bar.audioMuted ? "󰖁" : (bar.audioVolume > 50 ? "󰕾" : "󰖀")
                         color: bar.audioMuted ? Theme.danger : Theme.text
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 17
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
@@ -511,7 +571,7 @@ PanelWindow {
             // Bluetooth pill
             Rectangle {
                 id: btPill
-                height: 22
+                height: 26
                 width: btRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: btMouse.containsMouse ? Theme.surfaceHover : Theme.surface
@@ -531,7 +591,7 @@ PanelWindow {
                             ? (bar.btConnectedCount > 0 ? Theme.ok : Theme.text)
                             : Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 17
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
@@ -565,7 +625,7 @@ PanelWindow {
             // Network pill (NetworkManager via Quickshell.Networking)
             Rectangle {
                 id: netPill
-                height: 22
+                height: 26
                 width: netRow.implicitWidth + 14
                 radius: Theme.radiusSm
                 color: netMouse.containsMouse ? Theme.surfaceHover : Theme.surface
@@ -584,7 +644,7 @@ PanelWindow {
                         text: parent.parent.wiredUp ? "󰈀" : (parent.parent.wifiUp ? "󰖩" : "󰖪")
                         color: (parent.parent.wiredUp || parent.parent.wifiUp) ? Theme.ok : Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 17
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
@@ -610,8 +670,8 @@ PanelWindow {
             // Power & Appearance pill (far right)
             Rectangle {
                 id: powerPill
-                height: 22
-                width: 26
+                height: 26
+                width: 30
                 radius: Theme.radiusSm
                 color: powerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
@@ -623,7 +683,7 @@ PanelWindow {
                     text: "󰐥"
                     color: bar.powerOpen ? Theme.text : Theme.textMuted
                     font.family: Theme.fontFamily
-                    font.pixelSize: 13
+                    font.pixelSize: 17
                 }
 
                 MouseArea {
