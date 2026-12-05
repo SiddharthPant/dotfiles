@@ -206,6 +206,15 @@ hl.window_rule({
     center = true,
 })
 
+-- Calculator (Qalculate! Qt)
+hl.window_rule({
+    name   = "floating-calculator",
+    match  = { class = "^(io\\.github\\.Qalculate\\.)?qalculate-qt$" },
+    float  = true,
+    center = true,
+    size   = "620 460",
+})
+
 -- Steam games: keep screen awake while fullscreen
 hl.window_rule({
     name         = "steam-games-idle",
