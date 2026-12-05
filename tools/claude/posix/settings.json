@@ -10,7 +10,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "claude-fable-5-2[1m]",
+  "model": "opus",
   "statusLine": {
     "type": "command",
     "command": "node ~/.claude/statusline.js",
