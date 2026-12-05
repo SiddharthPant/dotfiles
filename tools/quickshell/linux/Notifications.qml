@@ -13,6 +13,8 @@ Item {
     property bool open: false
     property bool dnd: false
     property var activeToasts: []
+    property var toastDeadlines: ({})
+    property int hoveredToastId: -1
     property var timestamps: ({})
     property int calYear: new Date().getFullYear()
     property int calMonth: new Date().getMonth()
@@ -170,8 +172,62 @@ Item {
     onOpenChanged: {
         if (open) {
             root.activeToasts = [];
+            root.toastDeadlines = ({});
+            root.hoveredToastId = -1;
             root.resetCalendarToToday();
             root.updateClockNow();
+        }
+    }
+
+    function toastDurationMs(notif) {
+        if (!notif) return 4500;
+        if (notif.urgency === NotificationUrgency.Critical) return 7000;
+        if (notif.urgency === NotificationUrgency.Low) return 3000;
+        if (notif.expireTimeout > 0) {
+            return Math.max(2000, Math.min(6000, Math.round(notif.expireTimeout * 1000)));
+        }
+        return 4500;
+    }
+
+    Timer {
+        id: toastExpiryTick
+        interval: 500
+        running: root.activeToasts.length > 0 && !root.open
+        repeat: true
+        onTriggered: {
+            const now = Date.now();
+            const kept = [];
+            const nextDeadlines = Object.assign({}, root.toastDeadlines);
+            let changed = false;
+
+            for (let i = 0; i < root.activeToasts.length; i++) {
+                const n = root.activeToasts[i];
+                if (!n) {
+                    changed = true;
+                    continue;
+                }
+                if (n.id === root.hoveredToastId) {
+                    // Hold toast while mouse hovers over it
+                    nextDeadlines[n.id] = now + 1500;
+                    kept.push(n);
+                    continue;
+                }
+                const deadline = nextDeadlines[n.id] || 0;
+                if (deadline > 0 && now >= deadline) {
+                    changed = true;
+                    delete nextDeadlines[n.id];
+                    if (n.transient) {
+                        n.expire();
+                    }
+                } else {
+                    kept.push(n);
+                }
+            }
+
+            if (changed) {
+                root.toastDeadlines = nextDeadlines;
+                root.activeToasts = kept;
+            }
         }
     }
 
@@ -197,15 +253,28 @@ Item {
             root.timestamps = nextTimes;
 
             if (!root.dnd && !root.open) {
-                const list = root.activeToasts.slice();
+                const nextDeadlines = Object.assign({}, root.toastDeadlines);
+                nextDeadlines[notif.id] = Date.now() + root.toastDurationMs(notif);
+                root.toastDeadlines = nextDeadlines;
+
+                const list = root.activeToasts.filter(n => n && n.id !== notif.id);
                 list.unshift(notif);
-                if (list.length > 5) list.pop();
+                if (list.length > 5) {
+                    const dropped = list.pop();
+                    if (dropped) delete nextDeadlines[dropped.id];
+                }
                 root.activeToasts = list;
             }
         }
     }
 
     function removeToast(notif) {
+        if (notif) {
+            const nextDeadlines = Object.assign({}, root.toastDeadlines);
+            delete nextDeadlines[notif.id];
+            root.toastDeadlines = nextDeadlines;
+            if (root.hoveredToastId === notif.id) root.hoveredToastId = -1;
+        }
         root.activeToasts = root.activeToasts.filter(n => n !== notif);
     }
 
@@ -217,6 +286,8 @@ Item {
 
     function clearAll() {
         root.activeToasts = [];
+        root.toastDeadlines = ({});
+        root.hoveredToastId = -1;
         const list = root.history.slice();
         for (let i = 0; i < list.length; i++) {
             if (list[i]) list[i].dismiss();
@@ -283,21 +354,6 @@ Item {
                         }
                     }
 
-                    Timer {
-                        id: expireTimer
-                        running: !cardMouse.containsMouse && card.modelData.urgency !== NotificationUrgency.Critical
-                        interval: {
-                            if (card.modelData.expireTimeout > 0) return card.modelData.expireTimeout * 1000;
-                            return card.modelData.urgency === NotificationUrgency.Low ? 3000 : 5000;
-                        }
-                        onTriggered: {
-                            if (card.modelData.transient) {
-                                card.modelData.expire();
-                            }
-                            root.removeToast(card.modelData);
-                        }
-                    }
-
                     // Left urgency / swatch accent bar
                     Rectangle {
                         width: 3
@@ -323,6 +379,10 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: root.hoveredToastId = card.modelData.id
+                        onExited: {
+                            if (root.hoveredToastId === card.modelData.id) root.hoveredToastId = -1;
+                        }
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
                                 root.removeToast(card.modelData);
