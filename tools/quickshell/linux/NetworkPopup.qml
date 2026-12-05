@@ -25,8 +25,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 320
-    implicitHeight: Math.min(460, contentCol.implicitHeight + 24)
+    implicitWidth: 400
+    implicitHeight: Math.min(560, contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -109,9 +109,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header
             RowLayout {
@@ -126,8 +126,8 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 // Wi-Fi toggle
                 Rectangle {
-                    Layout.preferredWidth: wifiToggleText.implicitWidth + 14
-                    Layout.preferredHeight: 22
+                    Layout.preferredWidth: wifiToggleText.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: Networking.wifiEnabled ? Theme.accent : Theme.surface
                     border.width: 1
@@ -155,7 +155,7 @@ PanelWindow {
             Rectangle {
                 Layout.fillWidth: true
                 visible: popup.wiredDevice !== null
-                implicitHeight: 34
+                implicitHeight: 40
                 radius: Theme.radiusSm
                 color: Theme.surface
                 border.width: 1
@@ -163,13 +163,13 @@ PanelWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
                     Text {
                         text: "󰈀"
                         color: popup.wiredDevice && popup.wiredDevice.connected ? Theme.ok : Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: 17
                     }
                     Text {
                         text: popup.wiredDevice ? popup.wiredDevice.name : "eth"
@@ -220,7 +220,7 @@ PanelWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 28
+                        height: 34
                         radius: Theme.radiusSm
                         color: Theme.bg
                         border.width: 1
@@ -253,8 +253,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         Item { Layout.fillWidth: true }
                         Rectangle {
-                            Layout.preferredWidth: 58
-                            Layout.preferredHeight: 22
+                            Layout.preferredWidth: 68
+                            Layout.preferredHeight: 28
                             radius: Theme.radiusSm
                             color: Theme.surfaceHover
                             Text {
@@ -274,8 +274,8 @@ PanelWindow {
                             }
                         }
                         Rectangle {
-                            Layout.preferredWidth: 66
-                            Layout.preferredHeight: 22
+                            Layout.preferredWidth: 76
+                            Layout.preferredHeight: 28
                             radius: Theme.radiusSm
                             color: Theme.accent
                             Text {
@@ -300,15 +300,15 @@ PanelWindow {
             ListView {
                 Layout.fillWidth: true
                 visible: Networking.wifiEnabled && popup.wifiDevice !== null
-                implicitHeight: Math.min(260, contentHeight)
+                implicitHeight: Math.min(340, contentHeight)
                 clip: true
-                spacing: 4
+                spacing: 6
                 model: popup.sortedWifiNetworks
 
                 delegate: Rectangle {
                     required property var modelData
                     width: ListView.view.width
-                    height: 32
+                    height: 38
                     radius: Theme.radiusSm
                     color: netItemMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -371,8 +371,8 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: nmtuiLabel.implicitWidth + 14
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: nmtuiLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: nmtuiMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1

@@ -25,8 +25,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 330
-    implicitHeight: Math.min(480, contentCol.implicitHeight + 24)
+    implicitWidth: 400
+    implicitHeight: Math.min(560, contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -136,9 +136,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header + compact pager (scales cleanly for any number of players)
             RowLayout {
@@ -161,8 +161,8 @@ PanelWindow {
                     spacing: 4
 
                     Rectangle {
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
                         radius: Theme.radiusSm
                         color: prevPlayerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1
@@ -188,13 +188,13 @@ PanelWindow {
                     Text {
                         text: `${Math.max(1, popup.activePlayerIndex + 1)}/${popup.controllablePlayers.length}`
                         color: Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
                     }
 
                     Rectangle {
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
                         radius: Theme.radiusSm
                         color: nextPlayerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1
@@ -222,7 +222,7 @@ PanelWindow {
             // Now playing card (artwork + metadata)
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 72
+                implicitHeight: 86
                 radius: Theme.radiusSm
                 color: Theme.surface
                 border.width: 1
@@ -230,13 +230,13 @@ PanelWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.margins: 8
-                    spacing: 10
+                    anchors.margins: 9
+                    spacing: 12
 
                     // Album artwork
                     Rectangle {
-                        Layout.preferredWidth: 56
-                        Layout.preferredHeight: 56
+                        Layout.preferredWidth: 68
+                        Layout.preferredHeight: 68
                         radius: Theme.radiusSm
                         color: Theme.bg
                         border.width: 1
@@ -292,7 +292,7 @@ PanelWindow {
                             text: (popup.activePlayer && popup.activePlayer.trackAlbum) ? popup.activePlayer.trackAlbum : ""
                             color: Theme.textDim
                             font.family: Theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -331,8 +331,8 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        height: 4
-                        radius: 2
+                        height: 5
+                        radius: 3
                         color: Theme.border
 
                         Rectangle {
@@ -340,16 +340,16 @@ PanelWindow {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: parent.width * seekBar.ratio
-                            radius: 2
+                            radius: 3
                             color: Theme.accent
                         }
                     }
 
                     Rectangle {
                         visible: popup.activePlayer && popup.activePlayer.canSeek
-                        width: 10
-                        height: 10
-                        radius: 5
+                        width: 12
+                        height: 12
+                        radius: 6
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width, parent.width * seekBar.ratio - width / 2))
                         color: Theme.accent
@@ -371,15 +371,15 @@ PanelWindow {
                     Text {
                         text: popup.formatTime(popup.displayPosition)
                         color: Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
                     }
                     Item { Layout.fillWidth: true }
                     Text {
                         text: popup.formatTime(popup.activePlayer ? popup.activePlayer.length : 0)
                         color: Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.family: Theme.fontMono
+                        font.pixelSize: 11
                     }
                 }
             }
@@ -392,8 +392,8 @@ PanelWindow {
                 // Shuffle
                 Rectangle {
                     visible: popup.activePlayer && popup.activePlayer.shuffleSupported
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
                     radius: Theme.radiusSm
                     color: shufMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -404,7 +404,7 @@ PanelWindow {
                         text: "󰒟"
                         color: (popup.activePlayer && popup.activePlayer.shuffle) ? Theme.ok : Theme.textMuted
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 16
                     }
 
                     MouseArea {
@@ -422,8 +422,8 @@ PanelWindow {
 
                 // Previous
                 Rectangle {
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 30
+                    Layout.preferredWidth: 42
+                    Layout.preferredHeight: 36
                     radius: Theme.radiusSm
                     color: prevMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -435,7 +435,7 @@ PanelWindow {
                         text: "󰒮"
                         color: Theme.text
                         font.family: Theme.fontFamily
-                        font.pixelSize: 15
+                        font.pixelSize: 18
                     }
 
                     MouseArea {
@@ -452,8 +452,8 @@ PanelWindow {
 
                 // Play / Pause
                 Rectangle {
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 30
+                    Layout.preferredWidth: 52
+                    Layout.preferredHeight: 36
                     radius: Theme.radiusSm
                     color: Theme.accent
                     border.width: 1
@@ -464,7 +464,7 @@ PanelWindow {
                         text: (popup.activePlayer && popup.activePlayer.isPlaying) ? "󰏤" : "󰐊"
                         color: Theme.accentText
                         font.family: Theme.fontFamily
-                        font.pixelSize: 16
+                        font.pixelSize: 20
                     }
 
                     MouseArea {
@@ -478,8 +478,8 @@ PanelWindow {
 
                 // Next
                 Rectangle {
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 30
+                    Layout.preferredWidth: 42
+                    Layout.preferredHeight: 36
                     radius: Theme.radiusSm
                     color: nextMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -491,7 +491,7 @@ PanelWindow {
                         text: "󰒭"
                         color: Theme.text
                         font.family: Theme.fontFamily
-                        font.pixelSize: 15
+                        font.pixelSize: 18
                     }
 
                     MouseArea {
@@ -511,8 +511,8 @@ PanelWindow {
                 // Loop
                 Rectangle {
                     visible: popup.activePlayer && popup.activePlayer.loopSupported
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
                     radius: Theme.radiusSm
                     color: loopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -523,7 +523,7 @@ PanelWindow {
                         text: (popup.activePlayer && popup.activePlayer.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
                         color: (popup.activePlayer && popup.activePlayer.loopState !== MprisLoopState.None) ? Theme.ok : Theme.textMuted
                         font.family: Theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 16
                     }
 
                     MouseArea {
@@ -552,15 +552,15 @@ PanelWindow {
                     text: "PLAYERS"
                     color: Theme.textDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
                 ListView {
                     Layout.fillWidth: true
-                    implicitHeight: Math.min(130, contentHeight)
+                    implicitHeight: Math.min(160, contentHeight)
                     clip: true
-                    spacing: 4
+                    spacing: 5
                     boundsBehavior: Flickable.StopAtBounds
                     model: popup.controllablePlayers
 
@@ -568,7 +568,7 @@ PanelWindow {
                         required property var modelData
                         readonly property bool selected: popup.activePlayer && popup.activePlayer.dbusName === modelData.dbusName
                         width: ListView.view.width
-                        height: 28
+                        height: 34
                         radius: Theme.radiusSm
                         color: pRowMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1

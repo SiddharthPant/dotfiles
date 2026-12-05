@@ -23,8 +23,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 380
-    implicitHeight: Math.min(560, contentCol.implicitHeight + 24)
+    implicitWidth: 440
+    implicitHeight: Math.min(640, contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -126,7 +126,7 @@ PanelWindow {
         property bool muted: false
         signal valueEdited(real nextValue)
 
-        implicitHeight: 16
+        implicitHeight: 18
         Layout.fillWidth: true
 
         function updateFromX(xPos) {
@@ -138,8 +138,8 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 4
-            radius: 2
+            height: 5
+            radius: 3
             color: Theme.border
 
             Rectangle {
@@ -147,15 +147,15 @@ PanelWindow {
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: parent.width * Math.max(0, Math.min(1, slider.value))
-                radius: 2
+                radius: 3
                 color: slider.muted ? Theme.danger : Theme.accent
             }
         }
 
         Rectangle {
-            width: 10
-            height: 10
-            radius: 5
+            width: 12
+            height: 12
+            radius: 6
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(0, Math.min(parent.width - width, parent.width * Math.max(0, Math.min(1, slider.value)) - width / 2))
             color: slider.muted ? Theme.danger : Theme.accent
@@ -190,9 +190,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header
             RowLayout {
@@ -207,8 +207,8 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     visible: popup.defaultSink && popup.defaultSink.audio
-                    Layout.preferredWidth: muteToggleText.implicitWidth + 14
-                    Layout.preferredHeight: 22
+                    Layout.preferredWidth: muteToggleText.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: (popup.defaultSink && popup.defaultSink.audio && popup.defaultSink.audio.muted)
                         ? Theme.danger
@@ -317,7 +317,7 @@ PanelWindow {
                     text: "OUTPUT DEVICES"
                     color: Theme.textDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
@@ -327,7 +327,7 @@ PanelWindow {
                         required property var modelData
                         readonly property bool isActive: popup.defaultSink && popup.defaultSink.id === modelData.id
                         Layout.fillWidth: true
-                        height: 28
+                        height: 34
                         radius: Theme.radiusSm
                         color: outDevMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1
@@ -361,9 +361,9 @@ PanelWindow {
                                 text: popup.nodeDetailLabel(modelData)
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 elide: Text.ElideRight
-                                Layout.maximumWidth: 160
+                                Layout.maximumWidth: 190
                             }
                         }
 
@@ -461,7 +461,7 @@ PanelWindow {
                     text: "INPUT DEVICES"
                     color: Theme.textDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
@@ -471,7 +471,7 @@ PanelWindow {
                         required property var modelData
                         readonly property bool isActive: popup.defaultSource && popup.defaultSource.id === modelData.id
                         Layout.fillWidth: true
-                        height: 26
+                        height: 32
                         radius: Theme.radiusSm
                         color: inDevMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.width: 1
@@ -505,9 +505,9 @@ PanelWindow {
                                 text: popup.nodeDetailLabel(modelData)
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 elide: Text.ElideRight
-                                Layout.maximumWidth: 160
+                                Layout.maximumWidth: 190
                             }
                         }
 
@@ -532,7 +532,7 @@ PanelWindow {
                     text: "APPLICATIONS"
                     color: Theme.textDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
@@ -612,8 +612,8 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: wiremixLabel.implicitWidth + 14
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: wiremixLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: wiremixMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1

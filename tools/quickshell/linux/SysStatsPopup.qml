@@ -37,8 +37,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 340
-    implicitHeight: Math.min(500, contentCol.implicitHeight + 24)
+    implicitWidth: 420
+    implicitHeight: Math.min(580, contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -244,22 +244,22 @@ PanelWindow {
             Text {
                 text: valueText
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontMono
                 font.pixelSize: Theme.fontSizeSm
             }
         }
 
         Rectangle {
             Layout.fillWidth: true
-            height: 4
-            radius: 2
+            height: 5
+            radius: 3
             color: Theme.border
             Rectangle {
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: parent.width * Math.max(0, Math.min(1, percent / 100))
-                radius: 2
+                radius: 3
                 color: barColor
             }
         }
@@ -280,9 +280,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header
             RowLayout {
@@ -374,7 +374,7 @@ PanelWindow {
                         text: "TOP PROCESSES"
                         color: Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.bold: true
                     }
                     Item { Layout.fillWidth: true }
@@ -383,7 +383,7 @@ PanelWindow {
                         text: `load ${popup.loadText}`
                         color: Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -413,7 +413,7 @@ PanelWindow {
                                 text: "PROCESS"
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: true
                                 Layout.fillWidth: true
                             }
@@ -421,18 +421,18 @@ PanelWindow {
                                 text: "CPU"
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: true
-                                Layout.preferredWidth: 46
+                                Layout.preferredWidth: 56
                                 horizontalAlignment: Text.AlignRight
                             }
                             Text {
                                 text: "MEM"
                                 color: Theme.textDim
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: true
-                                Layout.preferredWidth: 42
+                                Layout.preferredWidth: 52
                                 horizontalAlignment: Text.AlignRight
                             }
                         }
@@ -460,17 +460,17 @@ PanelWindow {
                                 Text {
                                     text: modelData.cpu
                                     color: Theme.textMuted
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontSizeSm
-                                    Layout.preferredWidth: 46
+                                    Layout.preferredWidth: 56
                                     horizontalAlignment: Text.AlignRight
                                 }
                                 Text {
                                     text: modelData.mem
                                     color: Theme.textDim
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontSizeSm
-                                    Layout.preferredWidth: 42
+                                    Layout.preferredWidth: 52
                                     horizontalAlignment: Text.AlignRight
                                 }
                             }
@@ -485,8 +485,8 @@ PanelWindow {
                 spacing: 6
 
                 Rectangle {
-                    Layout.preferredWidth: btopLabel.implicitWidth + 14
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: btopLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: btopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -513,8 +513,8 @@ PanelWindow {
 
                 Rectangle {
                     visible: popup.stats && popup.stats.hasGpu
-                    Layout.preferredWidth: nvtopLabel.implicitWidth + 14
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: nvtopLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: nvtopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1

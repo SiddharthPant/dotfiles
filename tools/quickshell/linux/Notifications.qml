@@ -350,7 +350,7 @@ Item {
             top: Theme.barHeight + 8
         }
 
-        implicitWidth: 380
+        implicitWidth: 430
         implicitHeight: toastCol.implicitHeight + 4
         color: "transparent"
 
@@ -565,8 +565,8 @@ Item {
             top: Theme.barHeight + 6
         }
 
-        implicitWidth: 720
-        implicitHeight: Math.min(520, Math.max(clockCol.implicitHeight, root.count > 0 ? trayCol.implicitHeight : 0) + 28)
+        implicitWidth: 820
+        implicitHeight: Math.min(580, Math.max(clockCol.implicitHeight, root.count > 0 ? trayCol.implicitHeight : 0) + 32)
         color: "transparent"
 
         WlrLayershell.layer: WlrLayer.Overlay
@@ -640,8 +640,8 @@ Item {
 
                         // Do Not Disturb toggle
                         Rectangle {
-                            Layout.preferredWidth: dndLabel.implicitWidth + 14
-                            Layout.preferredHeight: 22
+                            Layout.preferredWidth: dndLabel.implicitWidth + 16
+                            Layout.preferredHeight: 28
                             radius: Theme.radiusSm
                             color: dndMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.width: 1
@@ -668,8 +668,8 @@ Item {
                         // Clear all button
                         Rectangle {
                             visible: root.count > 0
-                            Layout.preferredWidth: clearLabel.implicitWidth + 14
-                            Layout.preferredHeight: 22
+                            Layout.preferredWidth: clearLabel.implicitWidth + 16
+                            Layout.preferredHeight: 28
                             radius: Theme.radiusSm
                             color: clearMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.width: 1
@@ -946,15 +946,15 @@ Item {
                     color: Theme.border
                 }
 
-                // Right pane: Compact 12h Clock & Calendar (fixed 224px sidebar)
+                // Right pane: Compact 12h Clock & Calendar (fixed 264px sidebar)
                 ColumnLayout {
                     id: clockCol
-                    Layout.preferredWidth: 224
-                    Layout.minimumWidth: 224
-                    Layout.maximumWidth: 224
+                    Layout.preferredWidth: 264
+                    Layout.minimumWidth: 264
+                    Layout.maximumWidth: 264
                     Layout.fillWidth: false
                     Layout.alignment: Qt.AlignTop
-                    spacing: 8
+                    spacing: 10
 
                     // Clock header card
                     Rectangle {
@@ -983,18 +983,18 @@ Item {
                                 Text {
                                     text: root.clockTimeText
                                     color: Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 22
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: 26
                                     font.bold: true
                                 }
 
                                 Text {
                                     text: root.clockSecAmPmText
                                     color: Theme.textMuted
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontSizeSm
                                     Layout.alignment: Qt.AlignBottom
-                                    Layout.bottomMargin: 3
+                                    Layout.bottomMargin: 4
                                 }
 
                                 Item { Layout.fillWidth: true }
@@ -1004,7 +1004,7 @@ Item {
                                 text: root.clockDateText
                                 color: Theme.textMuted
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 10
+                                font.pixelSize: 12
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -1037,8 +1037,8 @@ Item {
                                 spacing: 4
 
                                 Rectangle {
-                                    Layout.preferredWidth: 20
-                                    Layout.preferredHeight: 20
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
                                     radius: Theme.radiusSm
                                     color: prevMonthMouse.containsMouse ? Theme.surfaceHover : Theme.bg
                                     border.width: 1
@@ -1082,8 +1082,8 @@ Item {
                                 }
 
                                 Rectangle {
-                                    Layout.preferredWidth: 20
-                                    Layout.preferredHeight: 20
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
                                     radius: Theme.radiusSm
                                     color: nextMonthMouse.containsMouse ? Theme.surfaceHover : Theme.bg
                                     border.width: 1
@@ -1121,19 +1121,19 @@ Item {
                                 rowSpacing: 2
                                 columnSpacing: 2
 
-                                Repeater {
+                                    Repeater {
                                     model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
                                     Item {
                                         required property string modelData
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 16
+                                        Layout.preferredHeight: 20
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: parent.modelData
                                             color: Theme.textDim
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 9
+                                            font.pixelSize: 11
                                             font.bold: true
                                         }
                                     }
@@ -1145,7 +1145,7 @@ Item {
                                         id: dayCell
                                         required property var modelData
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 21
+                                        Layout.preferredHeight: 26
                                         radius: Theme.radiusSm
                                         color: dayCell.modelData.isToday ? Theme.accent : "transparent"
 
@@ -1155,8 +1155,8 @@ Item {
                                             color: dayCell.modelData.isToday
                                                 ? Theme.accentText
                                                 : (dayCell.modelData.inMonth ? Theme.text : Theme.textDim)
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: 12
                                             font.bold: dayCell.modelData.isToday
                                         }
                                     }

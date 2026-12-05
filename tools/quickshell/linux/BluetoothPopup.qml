@@ -23,8 +23,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 330
-    implicitHeight: Math.min(480, contentCol.implicitHeight + 24)
+    implicitWidth: 400
+    implicitHeight: Math.min(560, contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -115,9 +115,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header
             RowLayout {
@@ -137,8 +137,8 @@ PanelWindow {
                 // Scan toggle
                 Rectangle {
                     visible: popup.btEnabled
-                    Layout.preferredWidth: scanLabel.implicitWidth + 14
-                    Layout.preferredHeight: 22
+                    Layout.preferredWidth: scanLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: popup.btScanning ? Theme.surfaceActive : (scanMouse.containsMouse ? Theme.surfaceHover : Theme.surface)
                     border.width: 1
@@ -166,8 +166,8 @@ PanelWindow {
 
                 // Power toggle
                 Rectangle {
-                    Layout.preferredWidth: powerLabel.implicitWidth + 14
-                    Layout.preferredHeight: 22
+                    Layout.preferredWidth: powerLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: popup.btEnabled ? Theme.accent : Theme.surface
                     border.width: 1
@@ -220,15 +220,15 @@ PanelWindow {
             ListView {
                 Layout.fillWidth: true
                 visible: popup.btEnabled && popup.sortedDevices.length > 0
-                implicitHeight: Math.min(300, contentHeight)
+                implicitHeight: Math.min(360, contentHeight)
                 clip: true
-                spacing: 4
+                spacing: 6
                 model: popup.sortedDevices
 
                 delegate: Rectangle {
                     required property var modelData
                     width: ListView.view.width
-                    height: 36
+                    height: 42
                     radius: Theme.radiusSm
                     color: devMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
@@ -244,7 +244,7 @@ PanelWindow {
                             text: popup.deviceGlyph(modelData.icon)
                             color: modelData.connected ? Theme.ok : Theme.textMuted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 14
+                            font.pixelSize: 17
                         }
 
                         Text {
@@ -267,8 +267,8 @@ PanelWindow {
                         // Forget button for paired disconnected devices
                         Rectangle {
                             visible: modelData.paired && !modelData.connected
-                            Layout.preferredWidth: 18
-                            Layout.preferredHeight: 18
+                            Layout.preferredWidth: 22
+                            Layout.preferredHeight: 22
                             radius: Theme.radiusSm
                             color: forgetMouse.containsMouse ? Theme.danger : "transparent"
 
@@ -314,8 +314,8 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: btTuiLabel.implicitWidth + 14
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: btTuiLabel.implicitWidth + 16
+                    Layout.preferredHeight: 28
                     radius: Theme.radiusSm
                     color: btTuiMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1

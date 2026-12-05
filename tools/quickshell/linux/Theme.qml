@@ -30,12 +30,13 @@ Singleton {
     readonly property color warn: dark ? "#fcd34d" : "#b45309"
     readonly property color danger: dark ? "#f87171" : "#dc2626"
 
-    readonly property string fontFamily: "JetBrains Mono"
-    readonly property int fontSize: 12
-    readonly property int fontSizeSm: 11
-    readonly property int fontSizeLg: 14
+    readonly property string fontFamily: "IBM Plex Sans"
+    readonly property string fontMono: "IBM Plex Mono"
+    readonly property int fontSize: 14
+    readonly property int fontSizeSm: 13
+    readonly property int fontSizeLg: 15
 
-    readonly property int barHeight: 32
+    readonly property int barHeight: 36
     readonly property int radius: 6
     readonly property int radiusSm: 4
 

@@ -25,8 +25,8 @@ PanelWindow {
         right: Math.max(10, anchorRightMargin)
     }
 
-    implicitWidth: 256
-    implicitHeight: contentCol.implicitHeight + 24
+    implicitWidth: 310
+    implicitHeight: contentCol.implicitHeight + 28
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -118,9 +118,9 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: 14
             }
-            spacing: 10
+            spacing: 12
 
             // Header
             RowLayout {
@@ -164,7 +164,7 @@ PanelWindow {
                         text: "APPEARANCE"
                         color: Theme.textDim
                         font.family: Theme.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.bold: true
                     }
 
@@ -175,7 +175,7 @@ PanelWindow {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 26
+                            Layout.preferredHeight: 32
                             radius: Theme.radiusSm
                             color: Theme.dark ? Theme.accent : (darkMouse.containsMouse ? Theme.surfaceHover : Theme.bg)
                             border.width: 1
@@ -188,7 +188,7 @@ PanelWindow {
                                     text: "󰖔"
                                     color: Theme.dark ? Theme.accentText : Theme.textMuted
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 13
+                                    font.pixelSize: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
@@ -212,7 +212,7 @@ PanelWindow {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 26
+                            Layout.preferredHeight: 32
                             radius: Theme.radiusSm
                             color: !Theme.dark ? Theme.accent : (lightMouse.containsMouse ? Theme.surfaceHover : Theme.bg)
                             border.width: 1
@@ -225,7 +225,7 @@ PanelWindow {
                                     text: "󰖨"
                                     color: !Theme.dark ? Theme.accentText : Theme.textMuted
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 13
+                                    font.pixelSize: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
@@ -251,7 +251,7 @@ PanelWindow {
                     // Quick wallpaper button
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 26
+                        Layout.preferredHeight: 32
                         radius: Theme.radiusSm
                         color: wallMouse.containsMouse ? Theme.surfaceHover : Theme.bg
                         border.width: 1
@@ -259,15 +259,15 @@ PanelWindow {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 6
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
 
                             Text {
                                 text: "󰸉"
                                 color: Theme.textMuted
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: 16
                             }
                             Text {
                                 text: "Wallpaper"
@@ -307,7 +307,7 @@ PanelWindow {
                     text: "POWER"
                     color: Theme.textDim
                     font.family: Theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
@@ -317,7 +317,7 @@ PanelWindow {
                         required property var modelData
                         readonly property bool confirming: popup.pendingConfirm === modelData.id
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
+                        Layout.preferredHeight: 36
                         radius: Theme.radiusSm
                         color: confirming
                             ? Theme.danger
@@ -339,7 +339,7 @@ PanelWindow {
                                     ? Theme.accentText
                                     : (modelData.danger && actMouse.containsMouse ? Theme.danger : Theme.textMuted)
                                 font.family: Theme.fontFamily
-                                font.pixelSize: 13
+                                font.pixelSize: 16
                             }
 
                             Text {
