@@ -106,7 +106,7 @@ hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P",         hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + T",         hl.dsp.layout("togglesplit"))
-hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd("qs -n -p ~/.config/quickshell/LockShell.qml"))
+hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd('flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'))
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exit())
 
 -- Screenshots (region & full screen -> satty annotation)
