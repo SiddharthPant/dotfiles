@@ -26,7 +26,7 @@ PanelWindow {
     }
 
     implicitWidth: 330
-    implicitHeight: contentCol.implicitHeight + 24
+    implicitHeight: Math.min(480, contentCol.implicitHeight + 24)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -61,6 +61,23 @@ PanelWindow {
             if (list[i].isPlaying) return list[i];
         }
         return list[0];
+    }
+
+    readonly property int activePlayerIndex: {
+        const list = controllablePlayers;
+        if (!activePlayer) return -1;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].dbusName === activePlayer.dbusName) return i;
+        }
+        return 0;
+    }
+
+    function cyclePlayer(delta) {
+        const list = controllablePlayers;
+        if (list.length <= 1) return;
+        const cur = Math.max(0, activePlayerIndex);
+        const next = (cur + delta + list.length) % list.length;
+        selectedDbusName = list[next].dbusName;
     }
 
     function formatTime(secs) {
@@ -123,7 +140,7 @@ PanelWindow {
             }
             spacing: 10
 
-            // Header + player switcher
+            // Header + compact pager (scales cleanly for any number of players)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -138,40 +155,65 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                // Player switcher pills when multiple players are open
-                Row {
+                // Compact ‹ 1/3 › player pager when multiple players exist
+                RowLayout {
                     visible: popup.controllablePlayers.length > 1
                     spacing: 4
 
-                    Repeater {
-                        model: popup.controllablePlayers
-                        Rectangle {
-                            required property var modelData
-                            readonly property bool selected: popup.activePlayer && popup.activePlayer.dbusName === modelData.dbusName
-                            height: 20
-                            width: pLbl.implicitWidth + 10
-                            radius: Theme.radiusSm
-                            color: selected ? Theme.accent : (pMouse.containsMouse ? Theme.surfaceHover : Theme.surface)
-                            border.width: 1
-                            border.color: selected ? Theme.accent : Theme.border
+                    Rectangle {
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        radius: Theme.radiusSm
+                        color: prevPlayerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
 
-                            Text {
-                                id: pLbl
-                                anchors.centerIn: parent
-                                text: modelData.identity || "Player"
-                                color: selected ? Theme.accentText : Theme.textMuted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                font.bold: selected
-                            }
+                        Text {
+                            anchors.centerIn: parent
+                            text: "‹"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                        }
 
-                            MouseArea {
-                                id: pMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: popup.selectedDbusName = modelData.dbusName
-                            }
+                        MouseArea {
+                            id: prevPlayerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: popup.cyclePlayer(-1)
+                        }
+                    }
+
+                    Text {
+                        text: `${Math.max(1, popup.activePlayerIndex + 1)}/${popup.controllablePlayers.length}`
+                        color: Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 20
+                        Layout.preferredHeight: 20
+                        radius: Theme.radiusSm
+                        color: nextPlayerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "›"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
+                            id: nextPlayerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: popup.cyclePlayer(1)
                         }
                     }
                 }
@@ -495,6 +537,81 @@ PanelWindow {
                             if (cur === MprisLoopState.None) popup.activePlayer.loopState = MprisLoopState.Playlist;
                             else if (cur === MprisLoopState.Playlist) popup.activePlayer.loopState = MprisLoopState.Track;
                             else popup.activePlayer.loopState = MprisLoopState.None;
+                        }
+                    }
+                }
+            }
+
+            // Vertical player selector list when multiple players are active
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: popup.controllablePlayers.length > 1
+                spacing: 4
+
+                Text {
+                    text: "PLAYERS"
+                    color: Theme.textDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+
+                ListView {
+                    Layout.fillWidth: true
+                    implicitHeight: Math.min(130, contentHeight)
+                    clip: true
+                    spacing: 4
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: popup.controllablePlayers
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool selected: popup.activePlayer && popup.activePlayer.dbusName === modelData.dbusName
+                        width: ListView.view.width
+                        height: 28
+                        radius: Theme.radiusSm
+                        color: pRowMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                        border.width: 1
+                        border.color: selected ? Theme.borderActive : Theme.border
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 6
+
+                            Text {
+                                text: modelData.isPlaying ? "󰏤" : "󰐊"
+                                color: modelData.isPlaying ? Theme.ok : Theme.textDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 12
+                            }
+
+                            Text {
+                                text: modelData.identity || "Player"
+                                color: selected ? Theme.text : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                                font.bold: selected
+                            }
+
+                            Text {
+                                text: modelData.trackTitle || ""
+                                color: Theme.textDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: pRowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: popup.selectedDbusName = modelData.dbusName
                         }
                     }
                 }
