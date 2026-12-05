@@ -9,6 +9,10 @@
     {
       "source": "linux/colors/matte-black.conf",
       "destination": "colors/matte-black.conf"
+    },
+    {
+      "source": "linux/colors/matte-light.conf",
+      "destination": "colors/matte-light.conf"
     }
   ]
 }
