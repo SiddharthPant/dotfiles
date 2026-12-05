@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/fontconfig",
+  "files": [
+    {
+      "source": "linux/fonts.conf",
+      "destination": "fonts.conf"
+    }
+  ]
+}
