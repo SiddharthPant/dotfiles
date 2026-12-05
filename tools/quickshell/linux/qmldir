@@ -2,7 +2,6 @@ singleton Theme 1.0 Theme.qml
 SysStats 1.0 SysStats.qml
 SysStatsPopup 1.0 SysStatsPopup.qml
 Bar 1.0 Bar.qml
-TrayMenuPopup 1.0 TrayMenuPopup.qml
 AudioPopup 1.0 AudioPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
 NetworkPopup 1.0 NetworkPopup.qml

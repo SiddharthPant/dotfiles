@@ -21,7 +21,6 @@ PanelWindow {
     property bool powerOpen: false
     property alias sysStats: stats
 
-    signal openTrayMenu(var trayItem, int rightMargin)
     signal toggleStatsPopup(int rightMargin)
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
@@ -30,6 +29,7 @@ PanelWindow {
     signal toggleLauncher()
     signal toggleNotifications()
     signal toggleNotificationsDnd()
+    signal closePopups()
 
     function rightMarginFor(item) {
         if (!item) return 10;
@@ -283,6 +283,14 @@ PanelWindow {
                         radius: Theme.radiusSm
                         color: trayMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
+                        QsMenuAnchor {
+                            id: trayMenuAnchor
+                            menu: trayPill.modelData.menu
+                            anchor.item: trayPill
+                            anchor.edges: Edges.Bottom
+                            anchor.gravity: Edges.Bottom
+                        }
+
                         IconImage {
                             anchors.centerIn: parent
                             width: 15
@@ -298,11 +306,13 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                                    bar.openTrayMenu(modelData, bar.rightMarginFor(trayPill));
+                                    bar.closePopups();
+                                    trayMenuAnchor.open();
                                 } else if (mouse.button === Qt.MiddleButton) {
                                     modelData.secondaryActivate();
                                 } else if (modelData.onlyMenu && modelData.hasMenu) {
-                                    bar.openTrayMenu(modelData, bar.rightMarginFor(trayPill));
+                                    bar.closePopups();
+                                    trayMenuAnchor.open();
                                 } else {
                                     modelData.activate();
                                 }

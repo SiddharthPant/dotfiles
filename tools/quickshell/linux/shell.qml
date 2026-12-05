@@ -12,7 +12,6 @@ ShellRoot {
         if (except !== bluetoothPopup) bluetoothPopup.open = false;
         if (except !== statsPopup) statsPopup.open = false;
         if (except !== powerPopup) powerPopup.open = false;
-        if (except !== trayMenuPopup) trayMenuPopup.closeMenu();
         if (except !== launcher) launcher.open = false;
         if (except !== clipboard) clipboard.open = false;
         if (except !== notifications) notifications.open = false;
@@ -34,10 +33,7 @@ ShellRoot {
         networkOpen: networkPopup.open
         powerOpen: powerPopup.open
 
-        onOpenTrayMenu: (trayItem, rightMargin) => {
-            root.closeAllPopups(trayMenuPopup);
-            trayMenuPopup.openFor(trayItem, rightMargin);
-        }
+        onClosePopups: root.closeAllPopups(null)
         onToggleStatsPopup: rightMargin => {
             root.closeAllPopups(statsPopup);
             statsPopup.anchorRightMargin = rightMargin;
@@ -74,10 +70,6 @@ ShellRoot {
         onToggleNotificationsDnd: {
             notifications.dnd = !notifications.dnd;
         }
-    }
-
-    TrayMenuPopup {
-        id: trayMenuPopup
     }
 
     SysStatsPopup {
