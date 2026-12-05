@@ -11,8 +11,14 @@ import Quickshell.Widgets
 PanelWindow {
     id: bar
 
+    property int notificationCount: 0
+    property bool notificationsDnd: false
+    property bool notificationsOpen: false
+
     signal toggleNetworkPopup()
     signal toggleLauncher()
+    signal toggleNotifications()
+    signal toggleNotificationsDnd()
 
     anchors {
         top: true
@@ -417,6 +423,57 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: bar.toggleNetworkPopup()
+                }
+            }
+
+            // Notifications tray pill
+            Rectangle {
+                height: 22
+                width: notifRow.implicitWidth + 14
+                radius: Theme.radiusSm
+                color: notifMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.notificationsOpen
+                    ? Theme.borderActive
+                    : (bar.notificationsDnd ? Theme.warn : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: notifRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: bar.notificationsDnd ? "󰂛" : (bar.notificationCount > 0 ? "󰂞" : "󰂚")
+                        color: bar.notificationsDnd
+                            ? Theme.warn
+                            : (bar.notificationCount > 0 ? Theme.accent : Theme.textDim)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 13
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        visible: bar.notificationCount > 0
+                        text: `${bar.notificationCount}`
+                        color: bar.notificationsDnd ? Theme.warn : Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: notifMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            bar.toggleNotificationsDnd();
+                        } else {
+                            bar.toggleNotifications();
+                        }
+                    }
                 }
             }
         }

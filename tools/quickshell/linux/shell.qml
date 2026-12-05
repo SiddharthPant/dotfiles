@@ -6,15 +6,29 @@ import Quickshell.Services.Mpris
 ShellRoot {
     Bar {
         id: bar
+        notificationCount: notifications.count
+        notificationsDnd: notifications.dnd
+        notificationsOpen: notifications.open
         onToggleNetworkPopup: {
             launcher.open = false;
             clipboard.open = false;
+            notifications.open = false;
             networkPopup.open = !networkPopup.open;
         }
         onToggleLauncher: {
             networkPopup.open = false;
             clipboard.open = false;
+            notifications.open = false;
             launcher.open = !launcher.open;
+        }
+        onToggleNotifications: {
+            networkPopup.open = false;
+            clipboard.open = false;
+            launcher.open = false;
+            notifications.open = !notifications.open;
+        }
+        onToggleNotificationsDnd: {
+            notifications.dnd = !notifications.dnd;
         }
     }
 
@@ -35,7 +49,9 @@ ShellRoot {
         id: clipboard
     }
 
-    Notifications {}
+    Notifications {
+        id: notifications
+    }
     Osd {}
     Polkit {}
 
@@ -44,6 +60,7 @@ ShellRoot {
         function toggle() {
             networkPopup.open = false;
             clipboard.open = false;
+            notifications.open = false;
             launcher.open = !launcher.open;
         }
     }
@@ -53,6 +70,7 @@ ShellRoot {
         function toggle() {
             networkPopup.open = false;
             launcher.open = false;
+            notifications.open = false;
             clipboard.open = !clipboard.open;
         }
     }
@@ -62,7 +80,24 @@ ShellRoot {
         function toggle() {
             launcher.open = false;
             clipboard.open = false;
+            notifications.open = false;
             networkPopup.open = !networkPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function toggle() {
+            launcher.open = false;
+            clipboard.open = false;
+            networkPopup.open = false;
+            notifications.open = !notifications.open;
+        }
+        function toggleDnd() {
+            notifications.dnd = !notifications.dnd;
+        }
+        function clear() {
+            notifications.clearAll();
         }
     }
 
@@ -72,6 +107,7 @@ ShellRoot {
             networkPopup.open = false;
             clipboard.open = false;
             launcher.open = false;
+            notifications.open = false;
             colorPicker.pick();
         }
     }
