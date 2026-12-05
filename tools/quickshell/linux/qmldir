@@ -10,3 +10,4 @@ Clipboard 1.0 Clipboard.qml
 Notifications 1.0 Notifications.qml
 Osd 1.0 Osd.qml
 Polkit 1.0 Polkit.qml
+AuthScreen 1.0 AuthScreen.qml

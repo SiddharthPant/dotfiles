@@ -41,7 +41,7 @@ PanelWindow {
         { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
         { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
         { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮", cmd: [] },
-        { name: "Lock Screen",          subtitle: "hyprlock",                  kind: "action", glyph: "󰌾", cmd: ["hyprlock"] },
+        { name: "Lock Screen",          subtitle: "quickshell lock",           kind: "action", glyph: "󰌾", cmd: ["sh", "-c", "qs -n -p ~/.config/quickshell/LockShell.qml"] },
         { name: "Suspend / Hibernate",  subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
         { name: "Audio Mixer",          subtitle: "wiremix",                   kind: "action", glyph: "󰕾", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"] },
         { name: "Bluetooth",            subtitle: "bluetui",                   kind: "action", glyph: "󰂯", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "bluetui"] },

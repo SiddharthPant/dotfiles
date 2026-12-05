@@ -10,6 +10,7 @@ Scope {
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string wallpaperDir: homeDir + "/Pictures/Wallpapers"
     readonly property string stateLink: homeDir + "/.local/state/wallpaper/current"
+    readonly property string sharedGreeterWall: "/var/cache/quickshell-wallpaper/current"
 
     property string currentPath: ""
     property var wallpapers: []
@@ -30,13 +31,13 @@ Scope {
         if (target.length === 0) return;
         setProc.exec([
             "sh", "-c",
-            'abs=$(readlink -f -- "$2") && [ -f "$abs" ] || exit 1; mkdir -p "$(dirname "$1")" && ln -sfn "$abs" "$1" && printf "%s" "$abs"',
-            "--", root.stateLink, target
+            'abs=$(readlink -f -- "$2") && [ -f "$abs" ] || exit 1; mkdir -p "$(dirname "$1")" && ln -sfn "$abs" "$1"; if [ -d "$(dirname "$3")" ] && [ -w "$(dirname "$3")" ]; then cp -f -- "$abs" "$3.tmp" && chmod 0644 "$3.tmp" && mv -f -- "$3.tmp" "$3"; fi; printf "%s" "$abs"',
+            "--", root.stateLink, target, root.sharedGreeterWall
         ]);
     }
 
     function clearWallpaper() {
-        Quickshell.execDetached(["rm", "-f", root.stateLink]);
+        Quickshell.execDetached(["rm", "-f", root.stateLink, root.sharedGreeterWall]);
         root.currentPath = "";
     }
 
