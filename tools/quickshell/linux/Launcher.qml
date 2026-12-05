@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Widgets
@@ -10,6 +11,12 @@ PanelWindow {
 
     property bool open: false
     property int selectedIndex: 0
+    property string calcExpr: ""
+    property string calcPendingExpr: ""
+    property string calcRunningExpr: ""
+    property string calcResult: ""
+    property var iconFallbackMap: ({})
+    readonly property bool isCalcMode: queryInput.text.trim().startsWith("=")
     signal pickColor()
     signal openWallpaperPicker()
     signal nextWallpaper()
@@ -49,13 +56,58 @@ PanelWindow {
         { name: "Network TUI",          subtitle: "nmtui",                     kind: "action", glyph: "󰖩", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "nmtui"] },
         { name: "System Monitor",       subtitle: "btop",                      kind: "action", glyph: "󰍛", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "btop"] },
         { name: "GPU Monitor",          subtitle: "nvtop",                     kind: "action", glyph: "󰢮", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "nvtop"] },
+        { name: "Reload Hyprland",      subtitle: "hyprctl reload",            kind: "action", glyph: "󰑓", cmd: ["sh", "-c", 'hyprctl reload && notify-send -a Hyprland -t 2500 "Hyprland Reloaded" "Configuration reloaded"'] },
         { name: "Reload Quickshell",    subtitle: "Reload shell QML",          kind: "reload", glyph: "󰑓", cmd: [] },
         { name: "Reboot",               subtitle: "systemctl reboot",          kind: "action", glyph: "󰜉", cmd: ["systemctl", "reboot"] },
         { name: "Power Off",            subtitle: "systemctl poweroff",        kind: "action", glyph: "󰐥", cmd: ["systemctl", "poweroff"] }
     ]
 
     readonly property var results: {
-        const q = queryInput.text.trim().toLowerCase();
+        const rawTrimmed = queryInput.text.trim();
+        if (rawTrimmed.startsWith("=")) {
+            const expr = rawTrimmed.slice(1).trim();
+            if (expr.length === 0) {
+                return [
+                    {
+                        kind: "calc-hint",
+                        name: "Type a math expression...",
+                        subtitle: "e.g. =25*14, =5 km to mi, =100 USD to INR",
+                        icon: "",
+                        glyph: "󰃬"
+                    },
+                    {
+                        kind: "calc-open",
+                        name: "Open Qalculate!",
+                        subtitle: "qalculate-qt",
+                        icon: "qalculate-qt",
+                        glyph: "󰃬",
+                        expr: ""
+                    }
+                ];
+            }
+            const ready = (calcExpr === expr && calcResult.length > 0);
+            return [
+                {
+                    kind: ready ? "calc-result" : "calc-hint",
+                    name: ready ? calcResult : "Calculating...",
+                    subtitle: ready ? "Enter to copy · qalc" : "qalc",
+                    icon: "",
+                    glyph: "󰃬",
+                    value: calcResult,
+                    expr: expr
+                },
+                {
+                    kind: "calc-open",
+                    name: "Open in Qalculate!",
+                    subtitle: expr,
+                    icon: "qalculate-qt",
+                    glyph: "󰃬",
+                    expr: expr
+                }
+            ];
+        }
+
+        const q = rawTrimmed.toLowerCase();
         const items = [];
 
         const apps = DesktopEntries.applications ? DesktopEntries.applications.values : [];
@@ -134,13 +186,186 @@ PanelWindow {
         return items.slice(0, 40);
     }
 
+    function resolveIcon(name, fallbackMap) {
+        if (!name || name.length === 0) return "";
+        if (name.startsWith("/")) return "file://" + name;
+        const qtPath = Quickshell.iconPath(name, true);
+        if (qtPath && qtPath.length > 0) return qtPath;
+        const map = fallbackMap || iconFallbackMap;
+        const fallback = map[name];
+        return fallback ? fallback : "";
+    }
+
+    function refreshMissingIcons() {
+        if (iconScanProc.running) return;
+        const missing = [];
+        const seen = {};
+        const checkName = name => {
+            if (!name || name.length === 0 || name.startsWith("/") || seen[name]) return;
+            seen[name] = true;
+            const qtPath = Quickshell.iconPath(name, true);
+            if ((!qtPath || qtPath.length === 0) && !iconFallbackMap[name]) {
+                missing.push(name);
+            }
+        };
+
+        const apps = DesktopEntries.applications ? DesktopEntries.applications.values : [];
+        for (let i = 0; i < apps.length; i++) {
+            const app = apps[i];
+            if (!app || app.noDisplay) continue;
+            checkName(app.icon || "");
+        }
+        checkName("qalculate-qt");
+
+        if (missing.length === 0) return;
+
+        iconScanProc.command = [
+            "python3", "-c",
+            "import os, sys\n" +
+            "home = os.path.expanduser('~')\n" +
+            "roots = [\n" +
+            "  os.path.join(home, '.local/share/icons/hicolor'),\n" +
+            "  '/usr/share/icons/hicolor',\n" +
+            "  '/usr/share/icons/Adwaita',\n" +
+            "]\n" +
+            "sizes = ['scalable', '512x512', '256x256', '128x128', '64x64', '48x48', '32x32']\n" +
+            "exts = ['.svg', '.png', '.xpm']\n" +
+            "for name in sys.argv[1:]:\n" +
+            "  found = ''\n" +
+            "  for r in roots:\n" +
+            "    for s in sizes:\n" +
+            "      for cat in ('apps', 'legacy', 'categories', 'places', 'status'):\n" +
+            "        for ext in exts:\n" +
+            "          p = os.path.join(r, s, cat, name + ext)\n" +
+            "          if os.path.isfile(p):\n" +
+            "            found = p; break\n" +
+            "        if found: break\n" +
+            "      if found: break\n" +
+            "    if found: break\n" +
+            "  if not found:\n" +
+            "    for base in (os.path.join(home, '.local/share/icons'), '/usr/share/pixmaps'):\n" +
+            "      for ext in exts:\n" +
+            "        p = os.path.join(base, name + ext)\n" +
+            "        if os.path.isfile(p):\n" +
+            "          found = p; break\n" +
+            "      if found: break\n" +
+            "  if found:\n" +
+            "    print(name + '\\tfile://' + found)\n"
+        ].concat(missing);
+        iconScanProc.running = true;
+    }
+
+    Process {
+        id: iconScanProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = this.text.split("\n");
+                const next = Object.assign({}, launcher.iconFallbackMap);
+                let changed = false;
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (line.length === 0) continue;
+                    const tab = line.indexOf("\t");
+                    if (tab === -1) continue;
+                    const key = line.slice(0, tab);
+                    const val = line.slice(tab + 1);
+                    if (next[key] !== val) {
+                        next[key] = val;
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    launcher.iconFallbackMap = next;
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: refreshMissingIcons()
+
+    function scheduleCalc() {
+        const trimmed = queryInput.text.trim();
+        if (!trimmed.startsWith("=")) {
+            calcDebounce.stop();
+            calcPendingExpr = "";
+            calcExpr = "";
+            calcResult = "";
+            return;
+        }
+        const expr = trimmed.slice(1).trim();
+        calcPendingExpr = expr;
+        if (expr.length === 0) {
+            calcDebounce.stop();
+            calcExpr = "";
+            calcResult = "";
+            return;
+        }
+        calcDebounce.restart();
+    }
+
+    function runCalc(expr) {
+        if (!expr || expr.length === 0) return;
+        calcRunningExpr = expr;
+        calcProc.command = [
+            "qalc", "-t",
+            "-s", "color 0",
+            "-s", "update_exchange_rates 0",
+            "-m", "500",
+            "--", expr
+        ];
+        calcProc.running = true;
+    }
+
+    Timer {
+        id: calcDebounce
+        interval: 80
+        onTriggered: {
+            if (launcher.calcPendingExpr.length > 0 && !calcProc.running) {
+                launcher.runCalc(launcher.calcPendingExpr);
+            }
+        }
+    }
+
+    Process {
+        id: calcProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = this.text.trim().split("\n").filter(l => l.trim().length > 0);
+                const out = lines.length > 0 ? lines[lines.length - 1].trim() : "";
+                if (launcher.calcRunningExpr === launcher.calcPendingExpr && launcher.isCalcMode) {
+                    launcher.calcExpr = launcher.calcRunningExpr;
+                    launcher.calcResult = out;
+                }
+                if (launcher.isCalcMode && launcher.calcPendingExpr.length > 0 && launcher.calcPendingExpr !== launcher.calcRunningExpr) {
+                    launcher.runCalc(launcher.calcPendingExpr);
+                }
+            }
+        }
+    }
+
     function launchSelected() {
         if (results.length === 0) return;
         const idx = Math.max(0, Math.min(selectedIndex, results.length - 1));
         const item = results[idx];
+        if (item.kind === "calc-hint") return;
         launcher.open = false;
 
-        if (item.kind === "app" && item.entry) {
+        if (item.kind === "calc-result") {
+            const copyText = (item.value || "").replace(/\u2212/g, "-");
+            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | wl-copy', "--", copyText]);
+            Quickshell.execDetached([
+                "notify-send",
+                "-a", "Calculator",
+                "-t", "2500",
+                "Result Copied",
+                (item.expr ? item.expr + " = " : "") + item.value
+            ]);
+        } else if (item.kind === "calc-open") {
+            const cmd = (item.expr && item.expr.length > 0)
+                ? ["qalculate-qt", "--", item.expr]
+                : ["qalculate-qt"];
+            Quickshell.execDetached(cmd);
+        } else if (item.kind === "app" && item.entry) {
             if (item.entry.runInTerminal && item.entry.command && item.entry.command.length > 0) {
                 Quickshell.execDetached(["ghostty", "-e"].concat(item.entry.command));
             } else {
@@ -165,7 +390,17 @@ PanelWindow {
         if (open) {
             queryInput.text = "";
             selectedIndex = 0;
+            calcDebounce.stop();
+            calcPendingExpr = "";
+            calcExpr = "";
+            calcResult = "";
+            refreshMissingIcons();
             focusTimer.restart();
+        } else {
+            calcDebounce.stop();
+            calcPendingExpr = "";
+            calcExpr = "";
+            calcResult = "";
         }
     }
 
@@ -227,7 +462,10 @@ PanelWindow {
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeLg
                         clip: true
-                        onTextChanged: launcher.selectedIndex = 0
+                        onTextChanged: {
+                            launcher.selectedIndex = 0;
+                            launcher.scheduleCalc();
+                        }
                         onAccepted: launcher.launchSelected()
 
                         Keys.onEscapePressed: launcher.open = false
@@ -275,7 +513,7 @@ PanelWindow {
 
                         Text {
                             visible: queryInput.text.length === 0
-                            text: "Search apps & commands..."
+                            text: "Search apps, commands, or =math..."
                             color: Theme.textDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeLg
@@ -313,17 +551,20 @@ PanelWindow {
                         Item {
                             Layout.preferredWidth: 20
                             Layout.preferredHeight: 20
+                            readonly property string resolvedIcon: (modelData.kind === "app" || modelData.kind === "calc-open")
+                                ? launcher.resolveIcon(modelData.icon || "", launcher.iconFallbackMap)
+                                : ""
 
                             IconImage {
                                 anchors.fill: parent
                                 implicitSize: 20
-                                visible: modelData.kind === "app" && modelData.icon.length > 0
-                                source: modelData.icon.length > 0 ? Quickshell.iconPath(modelData.icon, true) : ""
+                                visible: parent.resolvedIcon.length > 0
+                                source: parent.resolvedIcon
                             }
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: modelData.kind !== "app" || modelData.icon.length === 0
+                                visible: parent.resolvedIcon.length === 0
                                 text: modelData.glyph || "󰣆"
                                 color: index === launcher.selectedIndex ? Theme.text : Theme.textMuted
                                 font.family: Theme.fontFamily
