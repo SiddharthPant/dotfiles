@@ -247,7 +247,7 @@ Item {
             ? hints["sound-file"]
             : "";
         if (soundFile.length > 0) {
-            Quickshell.execDetached(["paplay", "--volume=42000", soundFile]);
+            Quickshell.execDetached(["paplay", "--volume=65536", soundFile]);
             return;
         }
 
@@ -262,9 +262,8 @@ Item {
         const isCritical = notif.urgency === NotificationUrgency.Critical;
         const file = isCritical
             ? "/usr/share/sounds/freedesktop/stereo/dialog-warning.oga"
-            : "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga";
-        const vol = isCritical ? "--volume=49152" : "--volume=39321";
-        Quickshell.execDetached(["paplay", vol, file]);
+            : "/usr/share/sounds/freedesktop/stereo/message.oga";
+        Quickshell.execDetached(["paplay", "--volume=65536", file]);
     }
 
     NotificationServer {
