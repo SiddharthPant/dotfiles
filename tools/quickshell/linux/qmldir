@@ -1,0 +1,9 @@
+singleton Theme 1.0 Theme.qml
+SysStats 1.0 SysStats.qml
+Bar 1.0 Bar.qml
+NetworkPopup 1.0 NetworkPopup.qml
+Launcher 1.0 Launcher.qml
+Clipboard 1.0 Clipboard.qml
+Notifications 1.0 Notifications.qml
+Osd 1.0 Osd.qml
+Polkit 1.0 Polkit.qml

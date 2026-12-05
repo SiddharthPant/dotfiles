@@ -1,0 +1,50 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/quickshell",
+  "files": [
+    {
+      "source": "linux/qmldir",
+      "destination": "qmldir"
+    },
+    {
+      "source": "linux/Theme.qml",
+      "destination": "Theme.qml"
+    },
+    {
+      "source": "linux/SysStats.qml",
+      "destination": "SysStats.qml"
+    },
+    {
+      "source": "linux/Bar.qml",
+      "destination": "Bar.qml"
+    },
+    {
+      "source": "linux/NetworkPopup.qml",
+      "destination": "NetworkPopup.qml"
+    },
+    {
+      "source": "linux/Launcher.qml",
+      "destination": "Launcher.qml"
+    },
+    {
+      "source": "linux/Clipboard.qml",
+      "destination": "Clipboard.qml"
+    },
+    {
+      "source": "linux/Notifications.qml",
+      "destination": "Notifications.qml"
+    },
+    {
+      "source": "linux/Osd.qml",
+      "destination": "Osd.qml"
+    },
+    {
+      "source": "linux/Polkit.qml",
+      "destination": "Polkit.qml"
+    },
+    {
+      "source": "linux/shell.qml",
+      "destination": "shell.qml"
+    }
+  ]
+}

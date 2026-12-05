@@ -1,0 +1,18 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/gtk-3.0/settings.ini",
+      "destination": ".config/gtk-3.0/settings.ini"
+    },
+    {
+      "source": "linux/gtk-4.0/settings.ini",
+      "destination": ".config/gtk-4.0/settings.ini"
+    },
+    {
+      "source": "linux/icons/default/index.theme",
+      "destination": ".icons/default/index.theme"
+    }
+  ]
+}

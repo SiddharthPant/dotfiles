@@ -1,0 +1,220 @@
+-- Hyprland 0.57+ Lua configuration for pinaka (RTX 3090 + Acer Predator X34 GS)
+-- Theme: Matte Black / Minimal Monochrome
+
+-- Monitor: Acer Predator X34 GS (3440x1440 @ 180 Hz over DP)
+hl.monitor({
+    output   = "",
+    mode     = "3440x1440@180",
+    position = "0x0",
+    scale    = 1,
+})
+
+-- Environment variables (NVIDIA + Wayland + Cursor)
+hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
+hl.env("XCURSOR_SIZE", "20")
+hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
+hl.env("HYPRCURSOR_SIZE", "20")
+hl.env("GBM_BACKEND", "nvidia-drm")
+hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
+hl.env("QT_QPA_PLATFORM", "wayland")
+hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
+hl.env("XDG_SESSION_TYPE", "wayland")
+hl.env("XDG_SESSION_DESKTOP", "Hyprland")
+
+-- Autostart
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 20")
+    hl.exec_cmd("quickshell")
+    hl.exec_cmd("hypridle")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
+
+-- Look, feel, VRR & input (Matte Black / Minimal Monochrome)
+hl.config({
+    general = {
+        gaps_in          = 4,
+        gaps_out         = 8,
+        border_size      = 2,
+        col              = {
+            active_border   = "rgba(e4e4e7cc)",
+            inactive_border = "rgba(27272acc)",
+        },
+        resize_on_border = false,
+        allow_tearing    = false,
+        layout           = "dwindle",
+    },
+
+    decoration = {
+        rounding = 6,
+        shadow   = { enabled = false },
+        blur     = { enabled = false },
+    },
+
+    animations = {
+        enabled = true,
+    },
+
+    dwindle = {
+        preserve_split = true,
+        force_split    = 2, -- always open new windows on the right / bottom
+    },
+
+    xwayland = {
+        force_zero_scaling = true,
+    },
+
+    misc = {
+        vrr                      = 2, -- fullscreen VRR (G-SYNC Compatible on X34 GS)
+        background_color         = "rgb(0b0b0c)",
+        force_default_wallpaper  = 0,
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+    },
+
+    input = {
+        kb_layout    = "us",
+        kb_options   = "ctrl:nocaps",
+        follow_mouse = 1,
+        sensitivity  = 0,
+    },
+})
+
+hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
+hl.animation({ leaf = "global",     enabled = true, speed = 4,   bezier = "quick" })
+hl.animation({ leaf = "windows",    enabled = true, speed = 3,   bezier = "quick" })
+hl.animation({ leaf = "workspaces", enabled = false })
+
+-- Keybindings
+local mainMod = "SUPER"
+
+-- Core apps & Quickshell IPC
+hl.bind(mainMod .. " + Return",    hl.dsp.exec_cmd("ghostty"))
+hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
+hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("firefox-bin"))
+hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("ghostty -e yazi"))
+
+-- Window management
+hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
+hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + P",         hl.dsp.window.pseudo())
+hl.bind(mainMod .. " + T",         hl.dsp.layout("togglesplit"))
+hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exit())
+
+-- Screenshots (region & full screen -> satty annotation)
+hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty --filename -'))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim - | satty --filename -"))
+
+-- Vim-style focus (H/J/K/L)
+hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "down" }))
+hl.bind(mainMod .. " + K", hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + L", hl.dsp.focus({ direction = "right" }))
+
+-- Move windows (SUPER + SHIFT + H/J/K/L)
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }))
+hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+
+-- Keyboard resize (SUPER + CTRL + H/J/K/L)
+hl.bind(mainMod .. " + CTRL + H", hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + L", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + K", hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + J", hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+
+-- Scratchpad (special workspace)
+hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("scratch"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:scratch" }))
+
+-- Workspaces 1-10
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+
+-- Scroll through workspaces & mouse drag/resize
+hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
+hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + mouse:272",  hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273",  hl.dsp.window.resize(), { mouse = true })
+
+-- Volume & mute (PipeWire / wpctl; Quickshell OSD reacts automatically)
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
+
+-- Media playback (native Quickshell MPRIS IPC)
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("qs ipc call media playPause"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("qs ipc call media playPause"), { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("qs ipc call media next"),      { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("qs ipc call media previous"),  { locked = true })
+
+-- Window rules
+hl.window_rule({
+    name           = "suppress-maximize-events",
+    match          = { class = ".*" },
+    suppress_event = "maximize",
+})
+
+hl.window_rule({
+    name = "fix-xwayland-drags",
+    match = {
+        class      = "^$",
+        title      = "^$",
+        xwayland   = true,
+        float      = true,
+        fullscreen = false,
+        pin        = false,
+    },
+    no_focus = true,
+})
+
+-- Floating centered TUI utilities (wiremix, bluetui, nmtui, btop, nvtop)
+hl.window_rule({
+    name   = "floating-tui",
+    match  = { class = "^com\\.pinaka\\.tui$" },
+    float  = true,
+    center = true,
+    size   = "1000 660",
+})
+
+-- Firefox Picture-in-Picture
+hl.window_rule({
+    name  = "firefox-pip",
+    match = { title = "^Picture-in-Picture$" },
+    float = true,
+    pin   = true,
+    size  = "640 360",
+})
+
+-- Image viewer & screenshot annotator
+hl.window_rule({
+    name   = "floating-media-tools",
+    match  = { class = "^(imv|com\\.gabm\\.satty)$" },
+    float  = true,
+    center = true,
+})
+
+-- Steam games: keep screen awake while fullscreen
+hl.window_rule({
+    name         = "steam-games-idle",
+    match        = { class = "^steam_app_.*$" },
+    idle_inhibit = "fullscreen",
+})
+
+-- Steam utility popups
+hl.window_rule({
+    name   = "steam-popups",
+    match  = { class = "^steam$", title = "^(Friends List|Steam Settings|Special Offers)$" },
+    float  = true,
+    center = true,
+})
