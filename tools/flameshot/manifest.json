@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/flameshot",
+  "files": [
+    {
+      "source": "linux/flameshot.ini",
+      "destination": "flameshot.ini"
+    }
+  ]
+}
