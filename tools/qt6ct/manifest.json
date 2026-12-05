@@ -1,0 +1,14 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/qt6ct",
+  "files": [
+    {
+      "source": "linux/qt6ct.conf",
+      "destination": "qt6ct.conf"
+    },
+    {
+      "source": "linux/colors/matte-black.conf",
+      "destination": "colors/matte-black.conf"
+    }
+  ]
+}
