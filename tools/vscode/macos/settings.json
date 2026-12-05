@@ -10,7 +10,7 @@
   "editor.find.closeOnResult": true,
   "editor.fontFamily": "JetBrainsMono Nerd Font",
   "editor.fontLigatures": true,
-  "editor.fontSize": 14,
+  "editor.fontSize": 13,
   "editor.guides.bracketPairs": false,
   "editor.inlayHints.enabled": "off",
   "editor.linkedEditing": true,
@@ -57,4 +57,10 @@
   },
   "claudeCode.preferredLocation": "panel",
   "telemetry.telemetryLevel": "off",
+  "github.copilot.enable": {
+    "go": true,
+  },
+  "[html]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+  },
 }
