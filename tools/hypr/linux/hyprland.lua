@@ -111,9 +111,9 @@ hl.bind(mainMod .. " + T",         hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd('flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'))
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exit())
 
--- Screenshots (region & full screen -> satty annotation)
-hl.bind("Print",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty --filename -'))
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim - | satty --filename -"))
+-- Screenshots (Flameshot interactive region & instant full screen)
+hl.bind("Print",         hl.dsp.exec_cmd("flameshot gui"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("flameshot full -c -p ~/Pictures/Screenshots"))
 
 -- Vim-style focus (H/J/K/L)
 hl.bind(mainMod .. " + H", hl.dsp.focus({ direction = "left" }))
@@ -198,6 +198,23 @@ hl.window_rule({
     float = true,
     pin   = true,
     size  = "640 360",
+})
+
+-- Flameshot screenshot overlay & pinned captures
+hl.window_rule({
+    name  = "flameshot-float",
+    match = { class = "^(org\\.flameshot\\.Flameshot|flameshot)$" },
+    float = true,
+})
+
+hl.window_rule({
+    name        = "flameshot-overlay",
+    match       = { class = "^(org\\.flameshot\\.Flameshot|flameshot)$", title = "^flameshot$" },
+    float       = true,
+    move        = "0 0",
+    pin         = true,
+    no_anim     = true,
+    border_size = 0,
 })
 
 -- Image viewer & screenshot annotator
