@@ -14,6 +14,11 @@ Item {
     property bool dnd: false
     property var activeToasts: []
     property var timestamps: ({})
+    property int calYear: new Date().getFullYear()
+    property int calMonth: new Date().getMonth()
+    property string clockTimeText: Qt.formatTime(new Date(), "h:mm")
+    property string clockSecAmPmText: Qt.formatTime(new Date(), "ss AP")
+    property string clockDateText: Qt.formatDate(new Date(), "dddd, d MMMM yyyy")
 
     readonly property var history: {
         const vals = server.trackedNotifications ? server.trackedNotifications.values : [];
@@ -26,9 +31,87 @@ Item {
 
     readonly property int count: root.history.length
 
+    readonly property var calendarDays: {
+        const first = new Date(calYear, calMonth, 1);
+        const startDow = first.getDay();
+        const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+        const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+        const now = new Date();
+        const todayY = now.getFullYear();
+        const todayM = now.getMonth();
+        const todayD = now.getDate();
+
+        const cells = [];
+        for (let i = startDow - 1; i >= 0; i--) {
+            cells.push({ day: prevMonthDays - i, inMonth: false, isToday: false });
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+            cells.push({
+                day: d,
+                inMonth: true,
+                isToday: (calYear === todayY && calMonth === todayM && d === todayD)
+            });
+        }
+        let nextDay = 1;
+        while (cells.length < 42) {
+            cells.push({ day: nextDay++, inMonth: false, isToday: false });
+        }
+        return cells;
+    }
+
+    function updateClockNow() {
+        const now = new Date();
+        root.clockTimeText = Qt.formatTime(now, "h:mm");
+        root.clockSecAmPmText = Qt.formatTime(now, "ss AP");
+        root.clockDateText = Qt.formatDate(now, "dddd, d MMMM yyyy");
+    }
+
+    function shiftMonth(delta) {
+        const d = new Date(root.calYear, root.calMonth + delta, 1);
+        root.calYear = d.getFullYear();
+        root.calMonth = d.getMonth();
+    }
+
+    function resetCalendarToToday() {
+        const now = new Date();
+        root.calYear = now.getFullYear();
+        root.calMonth = now.getMonth();
+    }
+
+    function visibleActions(notif) {
+        if (!notif || !notif.actions) return [];
+        const out = [];
+        for (let i = 0; i < notif.actions.length; i++) {
+            const act = notif.actions[i];
+            if (act && act.text && act.text.trim().length > 0) {
+                out.push(act);
+            }
+        }
+        return out;
+    }
+
+    function defaultAction(notif) {
+        if (!notif || !notif.actions) return null;
+        for (let i = 0; i < notif.actions.length; i++) {
+            const act = notif.actions[i];
+            if (act && act.identifier === "default") return act;
+        }
+        return null;
+    }
+
+    Timer {
+        interval: 1000
+        running: root.open
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.updateClockNow()
+    }
+
     onOpenChanged: {
         if (open) {
             root.activeToasts = [];
+            root.resetCalendarToToday();
+            root.updateClockNow();
         }
     }
 
@@ -50,7 +133,7 @@ Item {
             notif.tracked = true;
 
             const nextTimes = Object.assign({}, root.timestamps);
-            nextTimes[notif.id] = Qt.formatTime(new Date(), "HH:mm");
+            nextTimes[notif.id] = Qt.formatTime(new Date(), "h:mm AP");
             root.timestamps = nextTimes;
 
             if (!root.dnd && !root.open) {
@@ -86,22 +169,20 @@ Item {
         return root.timestamps[notif.id] || "";
     }
 
-    // Transient pop-up toast stack (top-right)
+    // Transient pop-up toast stack (centered below top bar)
     PanelWindow {
         id: toastWin
         visible: root.activeToasts.length > 0 && !root.open
 
         anchors {
             top: true
-            right: true
         }
 
         margins {
-            top: Theme.barHeight + 10
-            right: 12
+            top: Theme.barHeight + 8
         }
 
-        implicitWidth: 340
+        implicitWidth: 380
         implicitHeight: toastCol.implicitHeight + 4
         color: "transparent"
 
@@ -124,6 +205,8 @@ Item {
                         const c = modelData.hints && modelData.hints["x-quickshell-color"];
                         return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
                     }
+                    readonly property var shownActions: root.visibleActions(modelData)
+
                     width: toastCol.width
                     height: cardBody.implicitHeight + 20
                     radius: Theme.radius
@@ -155,7 +238,7 @@ Item {
                         }
                     }
 
-                    // Left urgency accent bar
+                    // Left urgency / swatch accent bar
                     Rectangle {
                         width: 3
                         anchors {
@@ -182,9 +265,10 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                // Hide toast now, keep in notification tray
                                 root.removeToast(card.modelData);
                             } else {
+                                const defAct = root.defaultAction(card.modelData);
+                                if (defAct) defAct.invoke();
                                 root.dismissNotification(card.modelData);
                             }
                         }
@@ -265,12 +349,12 @@ Item {
                         }
 
                         Row {
-                            visible: card.modelData.actions && card.modelData.actions.length > 0
+                            visible: card.shownActions.length > 0
                             spacing: 6
                             Layout.topMargin: 4
 
                             Repeater {
-                                model: card.modelData.actions
+                                model: card.shownActions
                                 Rectangle {
                                     id: actBtn
                                     required property var modelData
@@ -312,23 +396,21 @@ Item {
         }
     }
 
-    // Persistent Notification Center / Tray dropdown
+    // Persistent Centered Clock + Calendar + Notification Center dropdown
     PanelWindow {
         id: trayWin
         visible: root.open
 
         anchors {
             top: true
-            right: true
         }
 
         margins {
             top: Theme.barHeight + 6
-            right: 10
         }
 
-        implicitWidth: 360
-        implicitHeight: Math.min(560, trayCol.implicitHeight + 24)
+        implicitWidth: 720
+        implicitHeight: Math.min(520, Math.max(clockCol.implicitHeight, root.count > 0 ? trayCol.implicitHeight : 0) + 28)
         color: "transparent"
 
         WlrLayershell.layer: WlrLayer.Overlay
@@ -352,321 +434,578 @@ Item {
 
             Keys.onEscapePressed: root.open = false
 
-            ColumnLayout {
-                id: trayCol
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
-                    margins: 12
-                }
-                spacing: 10
+            RowLayout {
+                id: mainRow
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 14
 
-                // Header
-                RowLayout {
+                // Left pane: Notifications
+                ColumnLayout {
+                    id: trayCol
                     Layout.fillWidth: true
-                    spacing: 6
+                    Layout.fillHeight: true
+                    spacing: 10
 
-                    Text {
-                        text: "NOTIFICATIONS"
-                        color: Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
+                    // Header
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            text: "NOTIFICATIONS"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSize
+                            font.bold: true
+                        }
+
+                        Rectangle {
+                            visible: root.count > 0
+                            Layout.preferredHeight: 18
+                            Layout.preferredWidth: Math.max(20, countPillText.implicitWidth + 10)
+                            radius: Theme.radiusSm
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.border
+
+                            Text {
+                                id: countPillText
+                                anchors.centerIn: parent
+                                text: `${root.count}`
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        // Do Not Disturb toggle
+                        Rectangle {
+                            Layout.preferredWidth: dndLabel.implicitWidth + 14
+                            Layout.preferredHeight: 22
+                            radius: Theme.radiusSm
+                            color: dndMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                            border.width: 1
+                            border.color: root.dnd ? Theme.warn : Theme.border
+
+                            Text {
+                                id: dndLabel
+                                anchors.centerIn: parent
+                                text: root.dnd ? "󰂛 DND" : "󰂚 DND"
+                                color: root.dnd ? Theme.warn : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                            }
+
+                            MouseArea {
+                                id: dndMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.dnd = !root.dnd
+                            }
+                        }
+
+                        // Clear all button
+                        Rectangle {
+                            visible: root.count > 0
+                            Layout.preferredWidth: clearLabel.implicitWidth + 14
+                            Layout.preferredHeight: 22
+                            radius: Theme.radiusSm
+                            color: clearMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                            border.width: 1
+                            border.color: clearMouse.containsMouse ? Theme.danger : Theme.border
+
+                            Text {
+                                id: clearLabel
+                                anchors.centerIn: parent
+                                text: "Clear"
+                                color: clearMouse.containsMouse ? Theme.danger : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                            }
+
+                            MouseArea {
+                                id: clearMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.clearAll()
+                            }
+                        }
                     }
 
+                    // Empty state card
                     Rectangle {
-                        visible: root.count > 0
-                        height: 18
-                        width: Math.max(20, countPillText.implicitWidth + 10)
+                        visible: root.count === 0
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
                         radius: Theme.radiusSm
                         color: Theme.surface
                         border.width: 1
                         border.color: Theme.border
 
-                        Text {
-                            id: countPillText
+                        Column {
                             anchors.centerIn: parent
-                            text: `${root.count}`
-                            color: Theme.textMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 10
-                            font.bold: true
+                            spacing: 6
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.dnd ? "󰂛" : "󰂚"
+                                color: root.dnd ? Theme.warn : Theme.textDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 22
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.dnd ? "Do Not Disturb" : "No notifications"
+                                color: Theme.textDim
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                            }
                         }
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    // Do Not Disturb toggle
-                    Rectangle {
-                        width: dndLabel.implicitWidth + 14
-                        height: 22
-                        radius: Theme.radiusSm
-                        color: dndMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: 1
-                        border.color: root.dnd ? Theme.warn : Theme.border
-
-                        Text {
-                            id: dndLabel
-                            anchors.centerIn: parent
-                            text: root.dnd ? "󰂛 DND" : "󰂚 DND"
-                            color: root.dnd ? Theme.warn : Theme.textMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                        }
-
-                        MouseArea {
-                            id: dndMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.dnd = !root.dnd
-                        }
-                    }
-
-                    // Clear all button
-                    Rectangle {
+                    // Scrollable notification list
+                    ListView {
+                        id: trayList
                         visible: root.count > 0
-                        width: clearLabel.implicitWidth + 14
-                        height: 22
-                        radius: Theme.radiusSm
-                        color: clearMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: 1
-                        border.color: clearMouse.containsMouse ? Theme.danger : Theme.border
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        implicitHeight: Math.min(440, contentHeight)
+                        clip: true
+                        spacing: 8
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: root.history
 
-                        Text {
-                            id: clearLabel
-                            anchors.centerIn: parent
-                            text: "Clear"
-                            color: clearMouse.containsMouse ? Theme.danger : Theme.textMuted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                        }
+                        delegate: Rectangle {
+                            id: trayCard
+                            required property var modelData
+                            readonly property string swatchColor: {
+                                const c = modelData.hints && modelData.hints["x-quickshell-color"];
+                                return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
+                            }
+                            readonly property var shownActions: root.visibleActions(modelData)
 
-                        MouseArea {
-                            id: clearMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.clearAll()
+                            width: trayList.width
+                            height: trayCardBody.implicitHeight + 18
+                            radius: Theme.radiusSm
+                            color: trayCardMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                            border.width: 1
+                            border.color: modelData.urgency === NotificationUrgency.Critical
+                                ? Theme.danger
+                                : Theme.border
+
+                            // Left urgency / swatch accent bar
+                            Rectangle {
+                                visible: trayCard.swatchColor.length > 0 || trayCard.modelData.urgency === NotificationUrgency.Critical
+                                width: 3
+                                anchors {
+                                    top: parent.top
+                                    bottom: parent.bottom
+                                    left: parent.left
+                                    topMargin: 6
+                                    bottomMargin: 6
+                                    leftMargin: 3
+                                }
+                                radius: 2
+                                color: trayCard.swatchColor.length > 0
+                                    ? trayCard.swatchColor
+                                    : Theme.danger
+                            }
+
+                            MouseArea {
+                                id: trayCardMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                cursorShape: root.defaultAction(trayCard.modelData) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.MiddleButton) {
+                                        root.dismissNotification(trayCard.modelData);
+                                    } else {
+                                        const defAct = root.defaultAction(trayCard.modelData);
+                                        if (defAct) {
+                                            defAct.invoke();
+                                            root.open = false;
+                                            if (!trayCard.modelData.resident) {
+                                                root.dismissNotification(trayCard.modelData);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            ColumnLayout {
+                                id: trayCardBody
+                                anchors {
+                                    top: parent.top
+                                    left: parent.left
+                                    right: parent.right
+                                    topMargin: 9
+                                    leftMargin: (trayCard.swatchColor.length > 0 || trayCard.modelData.urgency === NotificationUrgency.Critical) ? 13 : 10
+                                    rightMargin: 10
+                                }
+                                spacing: 4
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        text: trayCard.modelData.appName || "Notification"
+                                        color: Theme.textDim
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 10
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        visible: text.length > 0
+                                        text: root.timeFor(trayCard.modelData)
+                                        color: Theme.textDim
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 10
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        radius: Theme.radiusSm
+                                        color: dismissMouse.containsMouse ? Theme.surfaceActive : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "×"
+                                            color: dismissMouse.containsMouse ? Theme.text : Theme.textDim
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 12
+                                        }
+
+                                        MouseArea {
+                                            id: dismissMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.dismissNotification(trayCard.modelData)
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+
+                                    Rectangle {
+                                        visible: trayCard.swatchColor.length > 0
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 28
+                                        Layout.alignment: Qt.AlignVCenter
+                                        radius: Theme.radiusSm
+                                        color: trayCard.swatchColor.length > 0 ? trayCard.swatchColor : "transparent"
+                                        border.width: 1
+                                        border.color: Theme.borderActive
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 3
+
+                                        Text {
+                                            visible: text.length > 0
+                                            text: trayCard.modelData.summary || ""
+                                            color: Theme.text
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.fontSize
+                                            font.bold: true
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
+                                        }
+
+                                        Text {
+                                            visible: text.length > 0
+                                            text: trayCard.modelData.body || ""
+                                            color: Theme.textMuted
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: Theme.fontSizeSm
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 6
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
+                                Row {
+                                    visible: trayCard.shownActions.length > 0
+                                    spacing: 6
+                                    Layout.topMargin: 4
+
+                                    Repeater {
+                                        model: trayCard.shownActions
+                                        Rectangle {
+                                            id: trayActBtn
+                                            required property var modelData
+                                            height: 22
+                                            width: trayActLabel.implicitWidth + 14
+                                            radius: Theme.radiusSm
+                                            color: trayActMouse.containsMouse ? Theme.surfaceActive : Theme.bg
+                                            border.width: 1
+                                            border.color: Theme.border
+
+                                            Text {
+                                                id: trayActLabel
+                                                anchors.centerIn: parent
+                                                text: trayActBtn.modelData.text
+                                                color: Theme.text
+                                                font.family: Theme.fontFamily
+                                                font.pixelSize: Theme.fontSizeSm
+                                            }
+
+                                            MouseArea {
+                                                id: trayActMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    trayActBtn.modelData.invoke();
+                                                    if (!trayCard.modelData.resident) {
+                                                        root.dismissNotification(trayCard.modelData);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
 
+                // Clean full-height vertical divider
                 Rectangle {
-                    Layout.fillWidth: true
-                    height: 1
+                    Layout.preferredWidth: 1
+                    Layout.fillHeight: true
                     color: Theme.border
                 }
 
-                // Empty state
-                Item {
-                    visible: root.count === 0
-                    Layout.fillWidth: true
-                    implicitHeight: 72
+                // Right pane: Compact 12h Clock & Calendar (fixed 224px sidebar)
+                ColumnLayout {
+                    id: clockCol
+                    Layout.preferredWidth: 224
+                    Layout.minimumWidth: 224
+                    Layout.maximumWidth: 224
+                    Layout.fillWidth: false
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 8
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.dnd ? "Do Not Disturb — No notifications" : "No notifications"
-                        color: Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                    }
-                }
-
-                // Scrollable notification list
-                ListView {
-                    id: trayList
-                    visible: root.count > 0
-                    Layout.fillWidth: true
-                    implicitHeight: Math.min(460, contentHeight)
-                    clip: true
-                    spacing: 6
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.history
-
-                    delegate: Rectangle {
-                        id: trayCard
-                        required property var modelData
-                        readonly property string swatchColor: {
-                            const c = modelData.hints && modelData.hints["x-quickshell-color"];
-                            return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
-                        }
-
-                        width: trayList.width
-                        height: trayCardBody.implicitHeight + 18
+                    // Clock header card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: clockHeaderCol.implicitHeight + 16
+                        implicitHeight: clockHeaderCol.implicitHeight + 16
                         radius: Theme.radiusSm
-                        color: trayCardMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                        color: Theme.surface
                         border.width: 1
-                        border.color: modelData.urgency === NotificationUrgency.Critical
-                            ? Theme.danger
-                            : Theme.border
-
-                        // Left urgency / swatch accent bar
-                        Rectangle {
-                            width: 3
-                            anchors {
-                                top: parent.top
-                                bottom: parent.bottom
-                                left: parent.left
-                                topMargin: 5
-                                bottomMargin: 5
-                                leftMargin: 3
-                            }
-                            radius: 2
-                            color: trayCard.swatchColor.length > 0
-                                ? trayCard.swatchColor
-                                : (trayCard.modelData.urgency === NotificationUrgency.Critical
-                                    ? Theme.danger
-                                    : (trayCard.modelData.urgency === NotificationUrgency.Low ? Theme.textDim : Theme.accent))
-                        }
-
-                        MouseArea {
-                            id: trayCardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.MiddleButton
-                            onClicked: root.dismissNotification(trayCard.modelData)
-                        }
+                        border.color: Theme.border
 
                         ColumnLayout {
-                            id: trayCardBody
+                            id: clockHeaderCol
                             anchors {
                                 top: parent.top
                                 left: parent.left
                                 right: parent.right
-                                topMargin: 9
-                                leftMargin: 13
-                                rightMargin: 10
+                                margins: 8
                             }
-                            spacing: 4
+                            spacing: 2
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 5
 
                                 Text {
-                                    text: trayCard.modelData.appName || "Notification"
-                                    color: Theme.textDim
+                                    text: root.clockTimeText
+                                    color: Theme.text
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 10
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
+                                    font.pixelSize: 22
+                                    font.bold: true
                                 }
 
                                 Text {
-                                    visible: text.length > 0
-                                    text: root.timeFor(trayCard.modelData)
-                                    color: Theme.textDim
+                                    text: root.clockSecAmPmText
+                                    color: Theme.textMuted
                                     font.family: Theme.fontFamily
-                                    font.pixelSize: 10
+                                    font.pixelSize: Theme.fontSizeSm
+                                    Layout.alignment: Qt.AlignBottom
+                                    Layout.bottomMargin: 3
                                 }
+
+                                Item { Layout.fillWidth: true }
+                            }
+
+                            Text {
+                                text: root.clockDateText
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    // Compact calendar card with integrated header & uniform 7-col GridLayout
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: calCardCol.implicitHeight + 14
+                        implicitHeight: calCardCol.implicitHeight + 14
+                        radius: Theme.radiusSm
+                        color: Theme.surface
+                        border.width: 1
+                        border.color: Theme.border
+
+                        ColumnLayout {
+                            id: calCardCol
+                            anchors {
+                                top: parent.top
+                                left: parent.left
+                                right: parent.right
+                                margins: 7
+                            }
+                            spacing: 6
+
+                            // Month navigation header
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
 
                                 Rectangle {
-                                    width: 18
-                                    height: 18
+                                    Layout.preferredWidth: 20
+                                    Layout.preferredHeight: 20
                                     radius: Theme.radiusSm
-                                    color: dismissMouse.containsMouse ? Theme.surfaceActive : "transparent"
+                                    color: prevMonthMouse.containsMouse ? Theme.surfaceHover : Theme.bg
+                                    border.width: 1
+                                    border.color: Theme.border
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: "×"
-                                        color: dismissMouse.containsMouse ? Theme.text : Theme.textDim
+                                        text: "‹"
+                                        color: Theme.text
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                     }
 
                                     MouseArea {
-                                        id: dismissMouse
+                                        id: prevMonthMouse
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.dismissNotification(trayCard.modelData)
+                                        onClicked: root.shiftMonth(-1)
                                     }
                                 }
-                            }
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                Rectangle {
-                                    visible: trayCard.swatchColor.length > 0
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 28
-                                    Layout.alignment: Qt.AlignVCenter
-                                    radius: Theme.radiusSm
-                                    color: trayCard.swatchColor.length > 0 ? trayCard.swatchColor : "transparent"
-                                    border.width: 1
-                                    border.color: Theme.borderActive
-                                }
-
-                                ColumnLayout {
+                                Item {
                                     Layout.fillWidth: true
-                                    spacing: 3
+                                    Layout.preferredHeight: 20
 
                                     Text {
-                                        visible: text.length > 0
-                                        text: trayCard.modelData.summary || ""
+                                        anchors.centerIn: parent
+                                        text: Qt.formatDate(new Date(root.calYear, root.calMonth, 1), "MMM yyyy")
                                         color: Theme.text
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSize
+                                        font.pixelSize: Theme.fontSizeSm
                                         font.bold: true
-                                        wrapMode: Text.Wrap
-                                        Layout.fillWidth: true
                                     }
 
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.resetCalendarToToday()
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 20
+                                    Layout.preferredHeight: 20
+                                    radius: Theme.radiusSm
+                                    color: nextMonthMouse.containsMouse ? Theme.surfaceHover : Theme.bg
+                                    border.width: 1
+                                    border.color: Theme.border
+
                                     Text {
-                                        visible: text.length > 0
-                                        text: trayCard.modelData.body || ""
-                                        color: Theme.textMuted
+                                        anchors.centerIn: parent
+                                        text: "›"
+                                        color: Theme.text
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSizeSm
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: 6
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
+                                        font.pixelSize: 13
+                                    }
+
+                                    MouseArea {
+                                        id: nextMonthMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.shiftMonth(1)
                                     }
                                 }
                             }
 
-                            Row {
-                                visible: trayCard.modelData.actions && trayCard.modelData.actions.length > 0
-                                spacing: 6
-                                Layout.topMargin: 4
+                            // Full-width internal divider
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 1
+                                color: Theme.border
+                            }
+
+                            // Uniform 7-column weekday + day grid
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 7
+                                rowSpacing: 2
+                                columnSpacing: 2
 
                                 Repeater {
-                                    model: trayCard.modelData.actions
-                                    Rectangle {
-                                        id: trayActBtn
-                                        required property var modelData
-                                        height: 22
-                                        width: trayActLabel.implicitWidth + 14
-                                        radius: Theme.radiusSm
-                                        color: trayActMouse.containsMouse ? Theme.surfaceActive : Theme.bg
-                                        border.width: 1
-                                        border.color: Theme.border
+                                    model: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
+                                    Item {
+                                        required property string modelData
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 16
 
                                         Text {
-                                            id: trayActLabel
                                             anchors.centerIn: parent
-                                            text: trayActBtn.modelData.text
-                                            color: Theme.text
+                                            text: parent.modelData
+                                            color: Theme.textDim
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeSm
+                                            font.pixelSize: 9
+                                            font.bold: true
                                         }
+                                    }
+                                }
 
-                                        MouseArea {
-                                            id: trayActMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                trayActBtn.modelData.invoke();
-                                                if (!trayCard.modelData.resident) {
-                                                    root.dismissNotification(trayCard.modelData);
-                                                }
-                                            }
+                                Repeater {
+                                    model: root.calendarDays
+                                    Rectangle {
+                                        id: dayCell
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 21
+                                        radius: Theme.radiusSm
+                                        color: dayCell.modelData.isToday ? Theme.accent : "transparent"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: `${dayCell.modelData.day}`
+                                            color: dayCell.modelData.isToday
+                                                ? Theme.accentText
+                                                : (dayCell.modelData.inMonth ? Theme.text : Theme.textDim)
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 10
+                                            font.bold: dayCell.modelData.isToday
                                         }
                                     }
                                 }
