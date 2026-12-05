@@ -63,10 +63,6 @@
       "destination": "LockShell.qml"
     },
     {
-      "source": "linux/GreeterShell.qml",
-      "destination": "GreeterShell.qml"
-    },
-    {
       "source": "linux/shell.qml",
       "destination": "shell.qml"
     }
