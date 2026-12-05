@@ -99,6 +99,66 @@ Item {
         return null;
     }
 
+    function activateNotification(notif, closeTray) {
+        if (!notif) return;
+        const defAct = root.defaultAction(notif);
+        const appName = (notif.appName || "").trim();
+        const desktopEntry = (notif.desktopEntry || "").trim();
+        const summary = (notif.summary || "").trim();
+        const senderPid = (notif.hints && notif.hints["sender-pid"]) ? String(notif.hints["sender-pid"]) : "";
+
+        if (closeTray) root.open = false;
+        if (defAct) defAct.invoke();
+
+        // Fallback: if xdg-activation didn't switch focus (or app has no default action),
+        // locate the matching Hyprland client and focus it across workspaces.
+        Quickshell.execDetached([
+            "python3", "-c",
+            "import json, os, subprocess, sys, time\n" +
+            "app, desk, summary, spid, had_def = sys.argv[1:6]\n" +
+            "if had_def == '1':\n" +
+            "  time.sleep(0.12)\n" +
+            "try:\n" +
+            "  clients = json.loads(subprocess.check_output(['hyprctl', 'clients', '-j'], text=True))\n" +
+            "  active = json.loads(subprocess.check_output(['hyprctl', 'activewindow', '-j'], text=True))\n" +
+            "except Exception:\n" +
+            "  sys.exit(0)\n" +
+            "al, dl, sl = app.lower(), desk.lower(), summary.lower()\n" +
+            "if al in ('color picker', 'calculator', 'hyprland', 'notification'): sys.exit(0)\n" +
+            "ancestors = set()\n" +
+            "if spid.isdigit():\n" +
+            "  cur = int(spid)\n" +
+            "  for _ in range(16):\n" +
+            "    if cur <= 1 or cur in ancestors: break\n" +
+            "    ancestors.add(cur)\n" +
+            "    try:\n" +
+            "      s = open(f'/proc/{cur}/stat').read()\n" +
+            "      cur = int(s[s.rfind(')')+2:].split()[1])\n" +
+            "    except Exception:\n" +
+            "      break\n" +
+            "tokens = [t for t in [al, dl, sl] if t]\n" +
+            "if 'antigravity' in al or 'antigravity' in sl:\n" +
+            "  tokens.append('agy')\n" +
+            "def score(c):\n" +
+            "  cls = (c.get('class') or '').lower()\n" +
+            "  title = (c.get('title') or '').lower()\n" +
+            "  pid = c.get('pid') or 0\n" +
+            "  sc = 0\n" +
+            "  if pid in ancestors: sc += 100\n" +
+            "  if dl and (cls == dl or cls.endswith('.' + dl) or dl.endswith('.' + cls)): sc += 80\n" +
+            "  if al and (cls == al or al in cls): sc += 60\n" +
+            "  for t in tokens:\n" +
+            "    if len(t) >= 3 and t in title: sc += 40\n" +
+            "  return sc\n" +
+            "if had_def == '1' and score(active) >= 60:\n" +
+            "  sys.exit(0)\n" +
+            "best = max(clients, key=score, default=None)\n" +
+            "if best and score(best) >= 40 and best.get('address'):\n" +
+            "  subprocess.run(['hyprctl', 'dispatch', 'focuswindow', 'address:' + best['address']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n",
+            appName, desktopEntry, summary, senderPid, defAct ? "1" : "0"
+        ]);
+    }
+
     Timer {
         interval: 1000
         running: root.open
@@ -267,8 +327,7 @@ Item {
                             if (mouse.button === Qt.RightButton) {
                                 root.removeToast(card.modelData);
                             } else {
-                                const defAct = root.defaultAction(card.modelData);
-                                if (defAct) defAct.invoke();
+                                root.activateNotification(card.modelData, false);
                                 root.dismissNotification(card.modelData);
                             }
                         }
@@ -623,18 +682,14 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                                cursorShape: root.defaultAction(trayCard.modelData) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                cursorShape: Qt.PointingHandCursor
                                 onClicked: mouse => {
                                     if (mouse.button === Qt.MiddleButton) {
                                         root.dismissNotification(trayCard.modelData);
                                     } else {
-                                        const defAct = root.defaultAction(trayCard.modelData);
-                                        if (defAct) {
-                                            defAct.invoke();
-                                            root.open = false;
-                                            if (!trayCard.modelData.resident) {
-                                                root.dismissNotification(trayCard.modelData);
-                                            }
+                                        root.activateNotification(trayCard.modelData, true);
+                                        if (!trayCard.modelData.resident) {
+                                            root.dismissNotification(trayCard.modelData);
                                         }
                                     }
                                 }
