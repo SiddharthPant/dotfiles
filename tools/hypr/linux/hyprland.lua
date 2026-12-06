@@ -186,6 +186,50 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Plugins: hyprbars (via hyprpm) — titlebar + close button strictly on floating SSD utility windows
+local hyprbars_so = "/var/cache/hyprpm/" .. (os.getenv("USER") or "sid") .. "/hyprland-plugins/hyprbars.so"
+local hyprbars_file = io.open(hyprbars_so, "r")
+if hyprbars_file then
+    hyprbars_file:close()
+    pcall(hl.plugin.load, hyprbars_so)
+end
+
+if hl.plugin and hl.plugin.hyprbars then
+    hl.config({
+        plugin = {
+            hyprbars = {
+                bar_height                 = 28,
+                bar_color                  = "rgb(141416)",
+                col                        = { text = "rgb(ececef)" },
+                bar_text_font              = "IBM Plex Sans",
+                bar_text_size              = 11,
+                bar_text_weight            = "medium",
+                bar_text_align             = "left",
+                bar_buttons_alignment      = "right",
+                bar_padding                = 12,
+                bar_button_padding         = 8,
+                bar_part_of_window         = true,
+                bar_precedence_over_border = true,
+            },
+        },
+    })
+
+    hl.plugin.hyprbars.add_button({
+        bg_color = "rgb(28282e)",
+        fg_color = "rgb(ececef)",
+        size     = 18,
+        icon     = "󰅖",
+        action   = "hyprctl dispatch 'hl.dsp.window.close()'",
+    })
+
+    -- Hide titlebars everywhere by default; opt in only for floating utility windows below
+    hl.window_rule({
+        name  = "hyprbars-disable-default",
+        match = { class = ".*" },
+        ["hyprbars:no_bar"] = true,
+    })
+end
+
 -- Floating centered TUI utilities (wiremix, bluetui, nmtui, btop, nvtop)
 hl.window_rule({
     name   = "floating-tui",
@@ -193,6 +237,7 @@ hl.window_rule({
     float  = true,
     center = true,
     size   = "1000 660",
+    ["hyprbars:no_bar"] = false,
 })
 
 -- Firefox Picture-in-Picture
@@ -204,11 +249,45 @@ hl.window_rule({
     size  = "640 360",
 })
 
--- Flameshot screenshot overlay & pinned captures
+-- Firefox dialogs, utility windows & extension popups
+hl.window_rule({
+    name   = "firefox-dialogs",
+    match  = {
+        class = "^firefox$",
+        title = "negative:^(.*Mozilla Firefox( Private Browsing)?|Picture-in-Picture)$",
+    },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
+})
+
+hl.window_rule({
+    name   = "firefox-extension-and-about",
+    match  = {
+        class = "^firefox$",
+        title = "^(Extension:|About Mozilla Firefox).*",
+    },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
+})
+
+-- Flameshot screenshot overlay, pinned captures & config dialogs
 hl.window_rule({
     name  = "flameshot-float",
     match = { class = "^(org\\.flameshot\\.Flameshot|flameshot)$" },
     float = true,
+})
+
+hl.window_rule({
+    name   = "flameshot-dialogs",
+    match  = {
+        class = "^(org\\.flameshot\\.Flameshot|flameshot)$",
+        title = "^(Configuration|Information|Capture Launcher|Flameshot).*",
+    },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
 })
 
 hl.window_rule({
@@ -219,6 +298,7 @@ hl.window_rule({
     pin         = true,
     no_anim     = true,
     border_size = 0,
+    ["hyprbars:no_bar"] = true,
 })
 
 -- Image viewer & screenshot annotator
@@ -227,6 +307,7 @@ hl.window_rule({
     match  = { class = "^(imv|com\\.gabm\\.satty)$" },
     float  = true,
     center = true,
+    ["hyprbars:no_bar"] = false,
 })
 
 -- Calculator (Qalculate! Qt)
@@ -236,6 +317,16 @@ hl.window_rule({
     float  = true,
     center = true,
     size   = "620 460",
+    ["hyprbars:no_bar"] = false,
+})
+
+-- Standalone Qt6 utility dialogs (RazerGenie, Qt6 Settings)
+hl.window_rule({
+    name   = "floating-qt-utilities",
+    match  = { class = "^((xyz\\.z3ntu\\.)?razergenie|qt6ct)$" },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
 })
 
 -- Steam games: keep screen awake while fullscreen
