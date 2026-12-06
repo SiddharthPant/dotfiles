@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Inlyne
+Comment=GPU-powered Markdown viewer
+Exec=/home/sid/.local/share/mise/shims/inlyne %f
+Icon=text-markdown
+Terminal=false
+Categories=Utility;Office;TextTools;
+MimeType=text/markdown;text/x-markdown;
+NoDisplay=false

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/inlyne.toml",
+      "destination": ".config/inlyne/inlyne.toml"
+    },
+    {
+      "source": "linux/inlyne.desktop",
+      "destination": ".local/share/applications/inlyne.desktop"
+    }
+  ]
+}

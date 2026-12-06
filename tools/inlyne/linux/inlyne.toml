@@ -1,0 +1,28 @@
+# Inlyne configuration — Matte Black / Matte Paper + IBM Plex
+theme = "Auto"
+page-width = 960
+lines-to-scroll = 3.5
+
+[dark-theme]
+text-color = 0xececef
+background-color = 0x0b0b0c
+code-color = 0xd4d4dc
+quote-block-color = 0x141416
+link-color = 0x93c5fd
+select-color = 0x28282e
+checkbox-color = 0x15803d
+code-highlighter = "base16-ocean-dark"
+
+[light-theme]
+text-color = 0x111114
+background-color = 0xf8f8fa
+code-color = 0x52525b
+quote-block-color = 0xededf0
+link-color = 0x2563eb
+select-color = 0xd4d4dc
+checkbox-color = 0x15803d
+code-highlighter = "github"
+
+[font-options]
+regular-font = "IBM Plex Sans"
+monospace-font = "IBM Plex Mono"

@@ -7,6 +7,10 @@
       "destination": "config.toml"
     },
     {
+      "source": "linux/config.toml",
+      "destination": "config.toml"
+    },
+    {
       "source": "windows/config.toml",
       "destination": "config.toml"
     }
