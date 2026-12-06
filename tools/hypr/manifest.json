@@ -7,10 +7,6 @@
       "destination": "hyprland.lua"
     },
     {
-      "source": "linux/hyprlock.conf",
-      "destination": "hyprlock.conf"
-    },
-    {
       "source": "linux/hypridle.conf",
       "destination": "hypridle.conf"
     }
