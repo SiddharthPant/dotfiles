@@ -1,0 +1,22 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/mpv",
+  "files": [
+    {
+      "source": "linux/mpv.conf",
+      "destination": "mpv.conf"
+    },
+    {
+      "source": "linux/input.conf",
+      "destination": "input.conf"
+    },
+    {
+      "source": "linux/script-opts/uosc.conf",
+      "destination": "script-opts/uosc.conf"
+    },
+    {
+      "source": "linux/script-opts/thumbfast.conf",
+      "destination": "script-opts/thumbfast.conf"
+    }
+  ]
+}
