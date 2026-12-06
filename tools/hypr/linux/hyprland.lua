@@ -154,8 +154,23 @@ local function sync_scrolling_columns()
     end
 
     local tiled = {}
+    local col_xs = {}
     local active_tiled = false
     local prev_active = nil
+
+    local function add_col_x(x)
+        if not x then
+            col_xs[#col_xs + 1] = false
+            return
+        end
+        for _, cx in ipairs(col_xs) do
+            if cx and math.abs(cx - x) < 10 then
+                return
+            end
+        end
+        col_xs[#col_xs + 1] = x
+    end
+
     for _, w in ipairs(hl.get_workspace_windows(ws) or {}) do
         local is_inactive_tab = w and w.group and w.group.current and w.group.current.address ~= w.address
         if w and w.mapped and not w.hidden and not is_inactive_tab then
@@ -164,6 +179,7 @@ local function sync_scrolling_columns()
             end
             if not w.floating then
                 tiled[#tiled + 1] = w
+                add_col_x(w.at and w.at.x)
                 if w.active then
                     active_tiled = true
                 end
@@ -171,7 +187,7 @@ local function sync_scrolling_columns()
         end
     end
 
-    local count = #tiled
+    local count = #col_xs
     local bucket = count >= 4 and 4 or count
     local key = ws.addressable_name or tostring(ws.id)
     if scrolling_bucket[key] == bucket then
@@ -258,7 +274,8 @@ local function toggle_column_stack()
 
     local stacked, has_next, has_prev = false, false, false
     for _, w in ipairs(win.workspace:get_windows() or {}) do
-        if w.mapped and not w.hidden and not w.floating and w.address ~= win.address and w.at then
+        local is_inactive_tab = w.group and w.group.current and w.group.current.address ~= w.address
+        if w.mapped and not w.hidden and not is_inactive_tab and not w.floating and w.address ~= win.address and w.at then
             local dx = w.at.x - ax
             if math.abs(dx) < 10 then
                 stacked = true
@@ -275,8 +292,10 @@ local function toggle_column_stack()
         if (not res or not res.ok) and has_prev then
             hl.dispatch(hl.dsp.layout("consume_or_expel prev"))
         end
+        schedule_scrolling_sync()
     elseif has_prev then
         hl.dispatch(hl.dsp.layout("consume_or_expel prev"))
+        schedule_scrolling_sync()
     end
 end
 
