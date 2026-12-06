@@ -15,6 +15,7 @@ ShellRoot {
         if (except !== mediaPopup) mediaPopup.open = false;
         if (except !== mousePopup) mousePopup.open = false;
         if (except !== launcher) launcher.open = false;
+        if (except !== keybinds) keybinds.open = false;
         if (except !== clipboard) clipboard.open = false;
         if (except !== notifications) notifications.open = false;
         if (except !== wallpaperPicker) wallpaperPicker.open = false;
@@ -129,6 +130,14 @@ ShellRoot {
         }
         onNextWallpaper: wallpaper.nextWallpaper()
         onPreviousWallpaper: wallpaper.previousWallpaper()
+        onOpenKeybinds: {
+            root.closeAllPopups(keybinds);
+            keybinds.open = true;
+        }
+    }
+
+    Keybinds {
+        id: keybinds
     }
 
     WallpaperPicker {
@@ -155,6 +164,14 @@ ShellRoot {
         function toggle() {
             root.closeAllPopups(launcher);
             launcher.open = !launcher.open;
+        }
+    }
+
+    IpcHandler {
+        target: "keybinds"
+        function toggle() {
+            root.closeAllPopups(keybinds);
+            keybinds.open = !keybinds.open;
         }
     }
 

@@ -10,6 +10,7 @@ BluetoothPopup 1.0 BluetoothPopup.qml
 NetworkPopup 1.0 NetworkPopup.qml
 PowerPopup 1.0 PowerPopup.qml
 Launcher 1.0 Launcher.qml
+Keybinds 1.0 Keybinds.qml
 ColorPicker 1.0 ColorPicker.qml
 Wallpaper 1.0 Wallpaper.qml
 WallpaperPicker 1.0 WallpaperPicker.qml

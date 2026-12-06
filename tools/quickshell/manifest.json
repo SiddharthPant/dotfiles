@@ -55,6 +55,10 @@
       "destination": "Launcher.qml"
     },
     {
+      "source": "linux/Keybinds.qml",
+      "destination": "Keybinds.qml"
+    },
+    {
       "source": "linux/ColorPicker.qml",
       "destination": "ColorPicker.qml"
     },

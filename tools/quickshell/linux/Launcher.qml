@@ -21,6 +21,7 @@ PanelWindow {
     signal openWallpaperPicker()
     signal nextWallpaper()
     signal previousWallpaper()
+    signal openKeybinds()
 
     visible: open
 
@@ -44,8 +45,9 @@ PanelWindow {
     }
 
     readonly property var systemActions: [
-        { name: "Color Picker",         subtitle: "hyprpicker",                kind: "colorpicker", glyph: "󰈊", cmd: [] },
-        { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",  kind: "toggle-theme", glyph: "󰔎", cmd: [] },
+        { name: "Color Picker",         subtitle: "hyprpicker",                    kind: "colorpicker", glyph: "󰈊", cmd: [] },
+        { name: "Keyboard Shortcuts",   subtitle: "Search keybinds & shortcut map", kind: "keybinds",    glyph: "󰌌", cmd: [] },
+        { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",      kind: "toggle-theme", glyph: "󰔎", cmd: [] },
         { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
         { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
         { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮", cmd: [] },
@@ -374,6 +376,8 @@ PanelWindow {
             }
         } else if (item.kind === "colorpicker") {
             launcher.pickColor();
+        } else if (item.kind === "keybinds") {
+            launcher.openKeybinds();
         } else if (item.kind === "toggle-theme") {
             Theme.toggleMode();
         } else if (item.kind === "wallpaper") {
