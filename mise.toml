@@ -81,6 +81,10 @@ Get-Content tools/vscode/windows/extensions.txt |
 code --update-extensions
 '''
 
+[tasks.apps]
+description = "Install or update Linux desktop apps (Podman Desktop, Claude Desktop, ChatGPT Desktop) into ~/.local/opt"
+run = "python3 scripts/update-linux-apps.py"
+
 [tasks.lint]
 description = "Run golangci-lint on setup-tool with the lints in .golangci.yml"
 run = "golangci-lint run ./..."
