@@ -48,6 +48,9 @@ Singleton {
         const hyprActive = isDark ? "rgba(e4e4e7cc)" : "rgba(18181bcc)";
         const hyprInactive = isDark ? "rgba(27272acc)" : "rgba(d4d4dccc)";
         const hyprBg = isDark ? "rgb(0b0b0c)" : "rgb(f8f8fa)";
+        const barBg = isDark ? "rgb(141416)" : "rgb(ededf0)";
+        const barText = isDark ? "rgb(ececef)" : "rgb(111114)";
+        const hyprLua = 'hl.config({ general = { col = { active_border = "' + hyprActive + '", inactive_border = "' + hyprInactive + '" } }, misc = { background_color = "' + hyprBg + '" } }); if hl.plugin and hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_color = "' + barBg + '", col = { text = "' + barText + '" } } } }) end';
 
         Quickshell.execDetached([
             "sh", "-c",
@@ -59,8 +62,8 @@ Singleton {
             'if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then ' +
             '  sed -i "s|^color_scheme_path=.*|color_scheme_path=$5|" "$HOME/.config/qt6ct/qt6ct.conf"; ' +
             'fi; ' +
-            'hyprctl --batch "keyword general:col.active_border $6 ; keyword general:col.inactive_border $7 ; keyword misc:background_color $8" >/dev/null 2>&1 || true',
-            "--", stateFile, mode, gscheme, gtkPref, qtPalette, hyprActive, hyprInactive, hyprBg
+            'hyprctl eval "$6" >/dev/null 2>&1 || true',
+            "--", stateFile, mode, gscheme, gtkPref, qtPalette, hyprLua
         ]);
     }
 
@@ -83,6 +86,7 @@ Singleton {
                 const saved = this.text.trim().toLowerCase();
                 if (saved === "light") {
                     theme.dark = false;
+                    applySystemTheme(false);
                 } else if (saved === "dark") {
                     theme.dark = true;
                 }
