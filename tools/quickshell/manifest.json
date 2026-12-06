@@ -27,6 +27,10 @@
       "destination": "MousePopup.qml"
     },
     {
+      "source": "linux/WindowPopup.qml",
+      "destination": "WindowPopup.qml"
+    },
+    {
       "source": "linux/Bar.qml",
       "destination": "Bar.qml"
     },

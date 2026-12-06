@@ -22,11 +22,13 @@ PanelWindow {
     property bool powerOpen: false
     property bool mediaOpen: false
     property bool mouseOpen: false
+    property bool windowOpen: false
     property alias sysStats: stats
     property alias razerMouse: mouseStats
 
     signal toggleMediaPopup(int rightMargin)
     signal toggleMousePopup(int rightMargin)
+    signal toggleWindowPopup(int leftMargin)
     signal toggleStatsPopup(int rightMargin)
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
@@ -41,6 +43,12 @@ PanelWindow {
         if (!item) return 10;
         const p = item.mapToItem(null, item.width, 0);
         return Math.max(10, Math.round(bar.width - p.x));
+    }
+
+    function leftMarginFor(item) {
+        if (!item) return 10;
+        const p = item.mapToItem(null, 0, 0);
+        return Math.max(10, Math.round(p.x));
     }
 
     anchors {
@@ -270,16 +278,51 @@ PanelWindow {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        // Active window title
-        Text {
-            id: activeTitle
+        // Active window title pill (clickable window actions menu)
+        Rectangle {
+            id: activeWindowPill
+            visible: activeTitle.text.length > 0
+            height: 26
+            Layout.preferredWidth: Math.min(480, activeWindowRow.implicitWidth + 16)
             Layout.maximumWidth: 480
             Layout.alignment: Qt.AlignVCenter
-            elide: Text.ElideRight
-            text: Hyprland.activeToplevel ? (Hyprland.activeToplevel.title || "") : ""
-            color: Theme.textMuted
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSizeSm
+            radius: Theme.radiusSm
+            color: (bar.windowOpen || activeWindowMouse.containsMouse) ? Theme.surfaceHover : "transparent"
+            border.width: (bar.windowOpen || activeWindowMouse.containsMouse) ? 1 : 0
+            border.color: bar.windowOpen ? Theme.borderActive : Theme.border
+
+            RowLayout {
+                id: activeWindowRow
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 6
+
+                Text {
+                    id: activeTitle
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: Hyprland.activeToplevel ? (Hyprland.activeToplevel.title || "") : ""
+                    color: (bar.windowOpen || activeWindowMouse.containsMouse) ? Theme.text : Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSm
+                }
+
+                Text {
+                    text: "󰅀"
+                    color: bar.windowOpen ? Theme.text : Theme.textDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 13
+                }
+            }
+
+            MouseArea {
+                id: activeWindowMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: bar.toggleWindowPopup(bar.leftMarginFor(activeWindowPill))
+            }
         }
 
         Item { Layout.fillWidth: true }

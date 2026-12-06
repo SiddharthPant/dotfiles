@@ -14,6 +14,7 @@ ShellRoot {
         if (except !== powerPopup) powerPopup.open = false;
         if (except !== mediaPopup) mediaPopup.open = false;
         if (except !== mousePopup) mousePopup.open = false;
+        if (except !== windowPopup) windowPopup.open = false;
         if (except !== launcher) launcher.open = false;
         if (except !== keybinds) keybinds.open = false;
         if (except !== clipboard) clipboard.open = false;
@@ -37,6 +38,7 @@ ShellRoot {
         powerOpen: powerPopup.open
         mediaOpen: mediaPopup.open
         mouseOpen: mousePopup.open
+        windowOpen: windowPopup.open
 
         onClosePopups: root.closeAllPopups(null)
         onToggleMediaPopup: rightMargin => {
@@ -48,6 +50,11 @@ ShellRoot {
             root.closeAllPopups(mousePopup);
             mousePopup.anchorRightMargin = rightMargin;
             mousePopup.open = !mousePopup.open;
+        }
+        onToggleWindowPopup: leftMargin => {
+            root.closeAllPopups(windowPopup);
+            windowPopup.anchorLeftMargin = leftMargin;
+            windowPopup.open = !windowPopup.open;
         }
         onToggleStatsPopup: rightMargin => {
             root.closeAllPopups(statsPopup);
@@ -99,6 +106,10 @@ ShellRoot {
     MousePopup {
         id: mousePopup
         mouse: bar.razerMouse
+    }
+
+    WindowPopup {
+        id: windowPopup
     }
 
     AudioPopup {
@@ -228,6 +239,14 @@ ShellRoot {
         function toggle() {
             root.closeAllPopups(mousePopup);
             mousePopup.open = !mousePopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "window"
+        function toggle() {
+            root.closeAllPopups(windowPopup);
+            windowPopup.open = !windowPopup.open;
         }
     }
 
