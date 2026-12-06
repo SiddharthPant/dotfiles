@@ -140,6 +140,10 @@ hl.config({
 hl.curve("quick", { type = "bezier", points = { { 0.15, 0 }, { 0.1, 1 } } })
 hl.animation({ leaf = "global",     enabled = true, speed = 4,   bezier = "quick" })
 hl.animation({ leaf = "windows",    enabled = true, speed = 3,   bezier = "quick" })
+hl.animation({ leaf = "windowsIn",  enabled = false })
+hl.animation({ leaf = "windowsOut", enabled = false })
+hl.animation({ leaf = "fadeIn",     enabled = true, speed = 2.5, bezier = "quick" })
+hl.animation({ leaf = "fadeOut",    enabled = true, speed = 2.0, bezier = "quick" })
 hl.animation({ leaf = "workspaces", enabled = false })
 hl.animation({ leaf = "fadeSwitch", enabled = false })
 
