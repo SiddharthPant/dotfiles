@@ -1,0 +1,25 @@
+{
+  "agentMode": "accept-edits",
+  "allowNonWorkspaceAccess": true,
+  "altScreenMode": "always",
+  "artifactReviewPolicy": "agent-decides",
+  "notifications": true,
+  "permissions": {
+    "allow": [
+      "command(ls)",
+      "command(find tools/ghostty -type f)"
+    ]
+  },
+  "queuedMessages": "send-immediately",
+  "showFeedbackSurvey": false,
+  "statusLine": {
+    "type": "command",
+    "command": "node ~/.gemini/antigravity-cli/statusline.js"
+  },
+  "toolPermission": "always-proceed",
+  "trustedWorkspaces": [
+    "/home/sid/dotfiles",
+    "/home/sid/gentoo"
+  ],
+  "verbosity": "high"
+}

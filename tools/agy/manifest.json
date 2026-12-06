@@ -1,0 +1,14 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.gemini/antigravity-cli",
+  "files": [
+    {
+      "source": "common/statusline.js",
+      "destination": "statusline.js"
+    },
+    {
+      "source": "linux/settings.json",
+      "destination": "settings.json"
+    }
+  ]
+}
