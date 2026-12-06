@@ -13,6 +13,10 @@
     {
       "source": "linux/icons/default/index.theme",
       "destination": ".icons/default/index.theme"
+    },
+    {
+      "source": "linux/thumbnailers/ffmpegthumbnailer.thumbnailer",
+      "destination": ".local/share/thumbnailers/ffmpegthumbnailer.thumbnailer"
     }
   ]
 }
