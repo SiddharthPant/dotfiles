@@ -50,7 +50,14 @@ Singleton {
         const hyprBg = isDark ? "rgb(0b0b0c)" : "rgb(f8f8fa)";
         const barBg = isDark ? "rgb(141416)" : "rgb(ededf0)";
         const barText = isDark ? "rgb(ececef)" : "rgb(111114)";
-        const hyprLua = 'hl.config({ general = { col = { active_border = "' + hyprActive + '", inactive_border = "' + hyprInactive + '" } }, misc = { background_color = "' + hyprBg + '" } }); if hl.plugin and hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_color = "' + barBg + '", col = { text = "' + barText + '" } } } }) end';
+        const grpLockActive = isDark ? "rgba(fcd34dcc)" : "rgba(b45309cc)";
+        const grpLockInactive = isDark ? "rgba(715e24cc)" : "rgba(d9b89ccc)";
+        const tabActive = isDark ? "rgb(28282e)" : "rgb(e2e2e7)";
+        const tabInactive = isDark ? "rgb(141416)" : "rgb(f4f4f6)";
+        const tabTextInactive = isDark ? "rgb(8b8b96)" : "rgb(52525b)";
+        const tabTextLockActive = isDark ? "rgb(fcd34d)" : "rgb(b45309)";
+        const tabTextLockInactive = isDark ? "rgb(a18b4a)" : "rgb(92623a)";
+        const hyprLua = 'hl.config({ general = { col = { active_border = "' + hyprActive + '", inactive_border = "' + hyprInactive + '" } }, group = { col = { border_active = "' + hyprActive + '", border_inactive = "' + hyprInactive + '", border_locked_active = "' + grpLockActive + '", border_locked_inactive = "' + grpLockInactive + '" }, groupbar = { text_color = "' + barText + '", text_color_inactive = "' + tabTextInactive + '", text_color_locked_active = "' + tabTextLockActive + '", text_color_locked_inactive = "' + tabTextLockInactive + '", col = { active = "' + tabActive + '", inactive = "' + tabInactive + '", locked_active = "' + tabActive + '", locked_inactive = "' + tabInactive + '" } } }, misc = { background_color = "' + hyprBg + '" } }); if hl.plugin and hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_color = "' + barBg + '", col = { text = "' + barText + '" } } } }) end';
 
         Quickshell.execDetached([
             "sh", "-c",
