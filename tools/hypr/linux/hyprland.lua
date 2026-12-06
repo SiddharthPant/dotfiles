@@ -301,6 +301,14 @@ hl.window_rule({
     ["hyprbars:no_bar"] = true,
 })
 
+-- Nautilus Sushi Quick Look previewer
+hl.window_rule({
+    name   = "floating-sushi",
+    match  = { class = "^(org\\.gnome\\.NautilusPreviewer|sushi)$" },
+    float  = true,
+    center = true,
+})
+
 -- Image viewer & screenshot annotator
 hl.window_rule({
     name   = "floating-media-tools",
@@ -324,6 +332,18 @@ hl.window_rule({
 hl.window_rule({
     name   = "floating-qt-utilities",
     match  = { class = "^((xyz\\.z3ntu\\.)?razergenie|qt6ct)$" },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
+})
+
+-- Strawberry Music Player dialogs (Error, Settings, Edit Tags, About)
+hl.window_rule({
+    name   = "strawberry-dialogs",
+    match  = {
+        class         = "^org\\.strawberrymusicplayer\\.strawberry$",
+        initial_title = "negative:^Strawberry Music Player$",
+    },
     float  = true,
     center = true,
     ["hyprbars:no_bar"] = false,
