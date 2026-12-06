@@ -22,6 +22,7 @@ PanelWindow {
     signal nextWallpaper()
     signal previousWallpaper()
     signal openKeybinds()
+    signal openKeepAwake()
 
     visible: open
 
@@ -47,6 +48,7 @@ PanelWindow {
     readonly property var systemActions: [
         { name: "Color Picker",         subtitle: "hyprpicker",                    kind: "colorpicker", glyph: "󰈊", cmd: [] },
         { name: "Keyboard Shortcuts",   subtitle: "Search keybinds & shortcut map", kind: "keybinds",    glyph: "󰌌", cmd: [] },
+        { name: "Keep Awake",           subtitle: "Pause screen lock, DPMS & sleep", kind: "keepawake",  glyph: "󰅶", cmd: [] },
         { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",      kind: "toggle-theme", glyph: "󰔎", cmd: [] },
         { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
         { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
@@ -378,6 +380,8 @@ PanelWindow {
             launcher.pickColor();
         } else if (item.kind === "keybinds") {
             launcher.openKeybinds();
+        } else if (item.kind === "keepawake") {
+            launcher.openKeepAwake();
         } else if (item.kind === "toggle-theme") {
             Theme.toggleMode();
         } else if (item.kind === "wallpaper") {

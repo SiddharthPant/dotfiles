@@ -23,8 +23,10 @@ PanelWindow {
     property bool mediaOpen: false
     property bool mouseOpen: false
     property bool windowOpen: false
+    property bool keepAwakeOpen: false
     property alias sysStats: stats
     property alias razerMouse: mouseStats
+    property alias keepAwake: keepAwakeCtrl
 
     signal toggleMediaPopup(int rightMargin)
     signal toggleMousePopup(int rightMargin)
@@ -33,6 +35,7 @@ PanelWindow {
     signal toggleAudioPopup(int rightMargin)
     signal toggleBluetoothPopup(int rightMargin)
     signal toggleNetworkPopup(int rightMargin)
+    signal toggleKeepAwakePopup(int rightMargin)
     signal togglePowerPopup(int rightMargin)
     signal toggleLauncher()
     signal toggleNotifications()
@@ -71,6 +74,11 @@ PanelWindow {
 
     RazerMouse {
         id: mouseStats
+    }
+
+    KeepAwake {
+        id: keepAwakeCtrl
+        inhibitWindow: bar
     }
 
     readonly property var defaultSink: Pipewire.defaultAudioSink
@@ -707,6 +715,61 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: bar.toggleNetworkPopup(bar.rightMarginFor(netPill))
+                }
+            }
+
+            // Keep Awake / Caffeine pill
+            Rectangle {
+                id: keepAwakePill
+                height: 26
+                width: keepAwakeRow.implicitWidth + (keepAwakeCtrl.active ? 14 : 12)
+                radius: Theme.radiusSm
+                color: keepAwakeMouse.containsMouse
+                    ? Theme.surfaceHover
+                    : (keepAwakeCtrl.active ? Theme.surfaceActive : Theme.surface)
+                border.width: 1
+                border.color: bar.keepAwakeOpen
+                    ? Theme.borderActive
+                    : (keepAwakeCtrl.active ? Theme.warn : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: keepAwakeRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        text: keepAwakeCtrl.active ? "󰅶" : "󰛊"
+                        color: keepAwakeCtrl.active ? Theme.warn : Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        visible: keepAwakeCtrl.active
+                        text: keepAwakeCtrl.shortLabel
+                        color: Theme.warn
+                        font.family: Theme.fontMono
+                        font.pixelSize: 12
+                        font.bold: true
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: keepAwakeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            keepAwakeCtrl.toggleIndefinite();
+                        } else {
+                            bar.toggleKeepAwakePopup(bar.rightMarginFor(keepAwakePill));
+                        }
+                    }
                 }
             }
 

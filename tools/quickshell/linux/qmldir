@@ -3,6 +3,8 @@ SysStats 1.0 SysStats.qml
 SysStatsPopup 1.0 SysStatsPopup.qml
 RazerMouse 1.0 RazerMouse.qml
 MousePopup 1.0 MousePopup.qml
+KeepAwake 1.0 KeepAwake.qml
+KeepAwakePopup 1.0 KeepAwakePopup.qml
 WindowPopup 1.0 WindowPopup.qml
 Bar 1.0 Bar.qml
 MediaPopup 1.0 MediaPopup.qml

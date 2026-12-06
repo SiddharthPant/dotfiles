@@ -12,6 +12,7 @@ ShellRoot {
         if (except !== bluetoothPopup) bluetoothPopup.open = false;
         if (except !== statsPopup) statsPopup.open = false;
         if (except !== powerPopup) powerPopup.open = false;
+        if (except !== keepAwakePopup) keepAwakePopup.open = false;
         if (except !== mediaPopup) mediaPopup.open = false;
         if (except !== mousePopup) mousePopup.open = false;
         if (except !== windowPopup) windowPopup.open = false;
@@ -39,6 +40,7 @@ ShellRoot {
         mediaOpen: mediaPopup.open
         mouseOpen: mousePopup.open
         windowOpen: windowPopup.open
+        keepAwakeOpen: keepAwakePopup.open
 
         onClosePopups: root.closeAllPopups(null)
         onToggleMediaPopup: rightMargin => {
@@ -75,6 +77,11 @@ ShellRoot {
             root.closeAllPopups(networkPopup);
             networkPopup.anchorRightMargin = rightMargin;
             networkPopup.open = !networkPopup.open;
+        }
+        onToggleKeepAwakePopup: rightMargin => {
+            root.closeAllPopups(keepAwakePopup);
+            keepAwakePopup.anchorRightMargin = rightMargin;
+            keepAwakePopup.open = !keepAwakePopup.open;
         }
         onTogglePowerPopup: rightMargin => {
             root.closeAllPopups(powerPopup);
@@ -124,6 +131,11 @@ ShellRoot {
         id: networkPopup
     }
 
+    KeepAwakePopup {
+        id: keepAwakePopup
+        controller: bar.keepAwake
+    }
+
     PowerPopup {
         id: powerPopup
         onOpenWallpaperPicker: {
@@ -144,6 +156,11 @@ ShellRoot {
         onOpenKeybinds: {
             root.closeAllPopups(keybinds);
             keybinds.open = true;
+        }
+        onOpenKeepAwake: {
+            root.closeAllPopups(keepAwakePopup);
+            keepAwakePopup.anchorRightMargin = 46;
+            keepAwakePopup.open = true;
         }
     }
 
@@ -231,6 +248,23 @@ ShellRoot {
         function toggle() {
             root.closeAllPopups(powerPopup);
             powerPopup.open = !powerPopup.open;
+        }
+    }
+
+    IpcHandler {
+        target: "keepawake"
+        function toggle() {
+            root.closeAllPopups(keepAwakePopup);
+            keepAwakePopup.open = !keepAwakePopup.open;
+        }
+        function on() {
+            bar.keepAwake.enableIndefinite();
+        }
+        function off() {
+            bar.keepAwake.disable();
+        }
+        function minutes(mins: int) {
+            bar.keepAwake.enableForMinutes(mins);
         }
     }
 

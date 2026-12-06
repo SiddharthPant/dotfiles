@@ -27,6 +27,14 @@
       "destination": "MousePopup.qml"
     },
     {
+      "source": "linux/KeepAwake.qml",
+      "destination": "KeepAwake.qml"
+    },
+    {
+      "source": "linux/KeepAwakePopup.qml",
+      "destination": "KeepAwakePopup.qml"
+    },
+    {
       "source": "linux/WindowPopup.qml",
       "destination": "WindowPopup.qml"
     },
