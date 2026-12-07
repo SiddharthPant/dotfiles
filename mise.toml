@@ -18,11 +18,10 @@ taplo = "0.10.0"
 shell = '{% if os() == "windows" %}pwsh -NoProfile -Command{% else %}bash -e -u -o pipefail -c{% endif %}'
 
 [tasks.install]
-description = "Copy every tool's files with setup-tool, then install Vim plugins and VS Code extensions"
+description = "Copy every tool's files with setup-tool, then install VS Code extensions"
 alias = "default"
 run = [
   "setup-tool install",
-  "mise run vim",
   "mise run vscode-extensions",
 ]
 
@@ -45,23 +44,6 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 description = "Run setup-tool from source, passing arguments through; for developing it"
 run = "go run ./setup-tool"
 
-[tasks.vim]
-extends = "platform"
-description = "Install vim-plug and the plugins declared in the posix .vimrc"
-run = '''
-. scripts/dotfiles.sh
-plug="$HOME/.vim/autoload/plug.vim"
-if [ ! -f "$plug" ]; then
-  need curl
-  curl -fLo "$plug" --create-dirs https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-else
-  printf 'ok %s\n' "$plug"
-fi
-need vim
-vim -Nu tools/vim/posix/.vimrc -n -es +'PlugInstall --sync' +qa
-'''
-run_windows = '"No Vim plugins to install: _vimrc declares none"'
-
 [tasks.vscode-extensions]
 extends = "platform"
 description = "Install the VS Code extensions listed in tools/vscode/<os>/extensions.txt"
@@ -80,10 +62,6 @@ Get-Content tools/vscode/windows/extensions.txt |
   ForEach-Object { code --install-extension $_ }
 code --update-extensions
 '''
-
-[tasks.apps]
-description = "Install or update Linux desktop apps (Podman Desktop, Claude Desktop, ChatGPT Desktop) into ~/.local/opt"
-run = "python3 scripts/update-linux-apps.py"
 
 [tasks.lint]
 description = "Run golangci-lint on setup-tool with the lints in .golangci.yml"

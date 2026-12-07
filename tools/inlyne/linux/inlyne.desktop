@@ -2,7 +2,7 @@
 Type=Application
 Name=Inlyne
 Comment=GPU-powered Markdown viewer
-Exec=/home/sid/.local/share/mise/shims/inlyne %f
+Exec=inlyne %f
 Icon=text-markdown
 Terminal=false
 Categories=Utility;Office;TextTools;

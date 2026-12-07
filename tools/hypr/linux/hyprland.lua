@@ -9,31 +9,13 @@ hl.monitor({
     scale    = 1,
 })
 
--- Environment variables (NVIDIA + Wayland + Cursor)
-hl.env("XCURSOR_THEME", "Bibata-Modern-Classic")
-hl.env("XCURSOR_SIZE", "20")
-hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Classic")
-hl.env("HYPRCURSOR_SIZE", "20")
-hl.env("GBM_BACKEND", "nvidia-drm")
-hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
-hl.env("LIBVA_DRIVER_NAME", "nvidia")
-hl.env("NVD_BACKEND", "direct")
-hl.env("QT_QPA_PLATFORM", "wayland")
-hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
-hl.env("QML_DISABLE_DISTANCEFIELD", "1")
-hl.env("FREETYPE_PROPERTIES", "autofitter:no-stem-darkening=0 autofitter:darkening-parameters=500,400,1000,275,1667,275,2333,0")
-hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
-hl.env("XDG_SESSION_TYPE", "wayland")
-hl.env("XDG_SESSION_DESKTOP", "Hyprland")
-
--- Autostart
+-- Autostart (session environment is exported via uwsm: ~/.config/uwsm/{env,env-hyprland})
 hl.on("hyprland.start", function()
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME QML_DISABLE_DISTANCEFIELD FREETYPE_PROPERTIES")
     hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 20")
-    hl.exec_cmd("quickshell")
-    hl.exec_cmd("hypridle")
-    hl.exec_cmd("wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("uwsm app -- quickshell")
+    hl.exec_cmd("uwsm app -- hypridle")
+    hl.exec_cmd("uwsm app -- wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("uwsm app -- wl-paste --type image --watch cliphist store")
 end)
 
 -- Look, feel, VRR & input (Matte Black / Minimal Monochrome)
@@ -548,15 +530,6 @@ hl.window_rule({
     match  = { class = "^(org\\.gnome\\.NautilusPreviewer|sushi)$" },
     float  = true,
     center = true,
-})
-
--- Image viewer & screenshot annotator
-hl.window_rule({
-    name   = "floating-media-tools",
-    match  = { class = "^(imv|com\\.gabm\\.satty)$" },
-    float  = true,
-    center = true,
-    ["hyprbars:no_bar"] = false,
 })
 
 -- Calculator (Qalculate! Qt)

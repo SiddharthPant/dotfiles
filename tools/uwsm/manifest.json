@@ -1,0 +1,14 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/uwsm",
+  "files": [
+    {
+      "source": "linux/env",
+      "destination": "env"
+    },
+    {
+      "source": "linux/env-hyprland",
+      "destination": "env-hyprland"
+    }
+  ]
+}

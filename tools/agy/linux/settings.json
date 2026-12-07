@@ -19,7 +19,7 @@
   "toolPermission": "always-proceed",
   "trustedWorkspaces": [
     "/home/sid/dotfiles",
-    "/home/sid/gentoo"
+    "/home/sid/system"
   ],
   "verbosity": "high"
 }

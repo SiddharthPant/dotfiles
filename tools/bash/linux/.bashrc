@@ -38,9 +38,8 @@ bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 bind 'set completion-ignore-case on'
 
-# fzf (Gentoo paths)
-[[ -r /usr/share/bash-completion/completions/fzf ]] && source /usr/share/bash-completion/completions/fzf
-[[ -r /usr/share/fzf/key-bindings.bash ]] && source /usr/share/fzf/key-bindings.bash
+# fzf
+command -v fzf >/dev/null 2>&1 && eval "$(fzf --bash)"
 
 # Tools
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init bash)"
