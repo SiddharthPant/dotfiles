@@ -56,7 +56,7 @@ PanelWindow {
         { name: "Lock Screen",          subtitle: "quickshell lock",           kind: "action", glyph: "󰌾", cmd: ["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'] },
         { name: "Suspend",              subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
         { name: "Hibernate",            subtitle: "systemctl hibernate",       kind: "action", glyph: "󰜗", cmd: ["systemctl", "hibernate"] },
-        { name: "Audio Mixer",          subtitle: "wiremix",                   kind: "action", glyph: "󰕾", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"] },
+        { name: "Audio Mixer",          subtitle: "pavucontrol",               kind: "action", glyph: "󰕾", cmd: ["pavucontrol"] },
         { name: "Bluetooth",            subtitle: "bluetui",                   kind: "action", glyph: "󰂯", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "bluetui"] },
         { name: "Network TUI",          subtitle: "nmtui",                     kind: "action", glyph: "󰖩", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "nmtui"] },
         { name: "System Monitor",       subtitle: "btop",                      kind: "action", glyph: "󰍛", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "btop"] },

@@ -453,7 +453,7 @@ if hl.plugin and hl.plugin.hyprbars then
     })
 end
 
--- Floating centered TUI utilities (wiremix, bluetui, nmtui, btop, nvtop)
+-- Floating centered TUI utilities (bluetui, nmtui, btop, nvtop)
 hl.window_rule({
     name   = "floating-tui",
     match  = { class = "^com\\.pinaka\\.tui$" },
@@ -540,6 +540,15 @@ hl.window_rule({
     center = true,
     size   = "620 460",
     ["hyprbars:no_bar"] = false,
+})
+
+-- Audio mixer (PulseAudio Volume Control)
+hl.window_rule({
+    name   = "floating-pavucontrol",
+    match  = { class = "^(org\\.pulseaudio\\.)?pavucontrol$" },
+    float  = true,
+    center = true,
+    size   = "900 620",
 })
 
 -- Standalone Qt6 utility dialogs (RazerGenie, Qt6 Settings)

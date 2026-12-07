@@ -608,32 +608,32 @@ PanelWindow {
                 }
             }
 
-            // Footer (Advanced TUI button)
+            // Footer (Advanced mixer button)
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: wiremixLabel.implicitWidth + 16
+                    Layout.preferredWidth: mixerLabel.implicitWidth + 16
                     Layout.preferredHeight: 28
                     radius: Theme.radiusSm
-                    color: wiremixMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    color: mixerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
                     border.color: Theme.border
                     Text {
-                        id: wiremixLabel
+                        id: mixerLabel
                         anchors.centerIn: parent
-                        text: "wiremix"
+                        text: "pavucontrol"
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
                     }
                     MouseArea {
-                        id: wiremixMouse
+                        id: mixerMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             popup.open = false;
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "wiremix"]);
+                            Quickshell.execDetached(["pavucontrol"]);
                         }
                     }
                 }
