@@ -1,5 +1,5 @@
 -- Hyprland 0.57+ Lua configuration for pinaka (RTX 3090 + Acer Predator X34 GS)
--- Theme: Matte Black / Minimal Monochrome
+-- Theme: Vanilla Adwaita (Dark / Light)
 
 -- Monitor: Acer Predator X34 GS (3440x1440 @ 180 Hz over DP)
 hl.monitor({
@@ -11,22 +11,22 @@ hl.monitor({
 
 -- Autostart (session environment is exported via uwsm: ~/.config/uwsm/{env,env-hyprland})
 hl.on("hyprland.start", function()
-    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 20")
+    hl.exec_cmd("hyprctl setcursor Adwaita 24")
     hl.exec_cmd("uwsm app -- quickshell")
     hl.exec_cmd("uwsm app -- hypridle")
     hl.exec_cmd("uwsm app -- wl-paste --type text --watch cliphist store")
     hl.exec_cmd("uwsm app -- wl-paste --type image --watch cliphist store")
 end)
 
--- Look, feel, VRR & input (Matte Black / Minimal Monochrome)
+-- Look, feel, VRR & input (Vanilla Adwaita)
 hl.config({
     general = {
         gaps_in          = 4,
         gaps_out         = 8,
         border_size      = 2,
         col              = {
-            active_border   = "rgba(e4e4e7cc)",
-            inactive_border = "rgba(27272acc)",
+            active_border   = "rgba(3584e4cc)",
+            inactive_border = "rgba(3c3c3ccc)",
         },
         resize_on_border = false,
         allow_tearing    = false,
@@ -58,9 +58,9 @@ hl.config({
         drag_into_group        = 1,
         focus_removed_window   = true,
         col = {
-            border_active          = "rgba(e4e4e7cc)",
-            border_inactive        = "rgba(27272acc)",
-            border_locked_active   = "rgba(fcd34dcc)",
+            border_active          = "rgba(3584e4cc)",
+            border_inactive        = "rgba(3c3c3ccc)",
+            border_locked_active   = "rgba(f8e45ccc)",
             border_locked_inactive = "rgba(715e24cc)",
         },
         groupbar = {
@@ -80,15 +80,15 @@ hl.config({
             render_titles              = true,
             scrolling                  = true,
             middle_click_close         = true,
-            text_color                 = "rgb(ececef)",
-            text_color_inactive        = "rgb(8b8b96)",
-            text_color_locked_active   = "rgb(fcd34d)",
+            text_color                 = "rgb(eeeeec)",
+            text_color_inactive        = "rgb(9a9996)",
+            text_color_locked_active   = "rgb(f8e45c)",
             text_color_locked_inactive = "rgb(a18b4a)",
             col = {
-                active          = "rgb(28282e)",
-                inactive        = "rgb(141416)",
-                locked_active   = "rgb(28282e)",
-                locked_inactive = "rgb(141416)",
+                active          = "rgb(383838)",
+                inactive        = "rgb(242424)",
+                locked_active   = "rgb(383838)",
+                locked_inactive = "rgb(242424)",
             },
         },
     },
@@ -104,7 +104,7 @@ hl.config({
 
     misc = {
         vrr                      = 2, -- fullscreen VRR (G-SYNC Compatible on X34 GS)
-        background_color         = "rgb(0b0b0c)",
+        background_color         = "rgb(1e1e1e)",
         force_default_wallpaper  = 0,
         disable_hyprland_logo    = true,
         disable_splash_rendering = true,
@@ -422,8 +422,8 @@ if hl.plugin and hl.plugin.hyprbars then
         plugin = {
             hyprbars = {
                 bar_height                 = 28,
-                bar_color                  = "rgb(141416)",
-                col                        = { text = "rgb(ececef)" },
+                bar_color                  = "rgb(242424)",
+                col                        = { text = "rgb(eeeeec)" },
                 bar_text_font              = "IBM Plex Sans",
                 bar_text_size              = 11,
                 bar_text_weight            = "medium",
@@ -438,8 +438,8 @@ if hl.plugin and hl.plugin.hyprbars then
     })
 
     hl.plugin.hyprbars.add_button({
-        bg_color = "rgb(28282e)",
-        fg_color = "rgb(ececef)",
+        bg_color = "rgb(383838)",
+        fg_color = "rgb(eeeeec)",
         size     = 18,
         icon     = "󰅖",
         action   = "hyprctl dispatch 'hl.dsp.window.close()'",

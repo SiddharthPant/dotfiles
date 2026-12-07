@@ -59,5 +59,3 @@ cursor-style = block
 cursor-style-blink = false
 shell-integration-features = no-cursor,ssh-env,path
 config-file = ?auto/theme.ghostty
-custom-shader = shaders/cursor_warp.glsl
-custom-shader-animation = true

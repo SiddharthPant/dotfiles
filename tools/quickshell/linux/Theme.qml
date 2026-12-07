@@ -10,25 +10,25 @@ Singleton {
     readonly property string homeDir: Quickshell.env("HOME") || ""
     readonly property string stateFile: homeDir + "/.local/state/theme/mode"
 
-    // Matte Black (Dark) / Matte Paper (Light) palette
-    readonly property color bg: dark ? "#0b0b0c" : "#f8f8fa"
-    readonly property color bgTranslucent: dark ? "#ee0b0b0c" : "#eef8f8fa"
-    readonly property color surface: dark ? "#141416" : "#ffffff"
-    readonly property color surfaceHover: dark ? "#1e1e22" : "#ededf0"
-    readonly property color surfaceActive: dark ? "#28282e" : "#e2e2e7"
-    readonly property color border: dark ? "#26262c" : "#d4d4dc"
-    readonly property color borderActive: dark ? "#52525c" : "#71717a"
+    // Vanilla Adwaita (Dark / Light) palette
+    readonly property color bg: dark ? "#1e1e1e" : "#fafafa"
+    readonly property color bgTranslucent: dark ? "#ee1e1e1e" : "#eefafafa"
+    readonly property color surface: dark ? "#242424" : "#ffffff"
+    readonly property color surfaceHover: dark ? "#303030" : "#ebebeb"
+    readonly property color surfaceActive: dark ? "#3c3c3c" : "#deddda"
+    readonly property color border: dark ? "#3c3c3c" : "#d5d4d0"
+    readonly property color borderActive: dark ? "#626262" : "#9a9996"
 
-    readonly property color text: dark ? "#ececef" : "#111114"
-    readonly property color textMuted: dark ? "#8b8b96" : "#52525b"
-    readonly property color textDim: dark ? "#565660" : "#8e8e98"
+    readonly property color text: dark ? "#eeeeec" : "#1e1e1e"
+    readonly property color textMuted: dark ? "#9a9996" : "#5e5c64"
+    readonly property color textDim: dark ? "#686764" : "#77767b"
 
-    readonly property color accent: dark ? "#f4f4f6" : "#18181b"
-    readonly property color accentText: dark ? "#0b0b0c" : "#fafafa"
+    readonly property color accent: "#3584e4"
+    readonly property color accentText: "#ffffff"
 
-    readonly property color ok: dark ? "#86efac" : "#15803d"
-    readonly property color warn: dark ? "#fcd34d" : "#b45309"
-    readonly property color danger: dark ? "#f87171" : "#dc2626"
+    readonly property color ok: dark ? "#57e389" : "#26a269"
+    readonly property color warn: dark ? "#f8e45c" : "#e5a50a"
+    readonly property color danger: dark ? "#ff7b63" : "#e01b24"
 
     readonly property string fontFamily: "IBM Plex Sans"
     readonly property string fontMono: "IBM Plex Mono"
@@ -44,18 +44,19 @@ Singleton {
         const mode = isDark ? "dark" : "light";
         const gscheme = isDark ? "prefer-dark" : "prefer-light";
         const gtkPref = isDark ? "1" : "0";
-        const qtPalette = homeDir + "/.config/qt6ct/colors/" + (isDark ? "matte-black.conf" : "matte-light.conf");
-        const hyprActive = isDark ? "rgba(e4e4e7cc)" : "rgba(18181bcc)";
-        const hyprInactive = isDark ? "rgba(27272acc)" : "rgba(d4d4dccc)";
-        const hyprBg = isDark ? "rgb(0b0b0c)" : "rgb(f8f8fa)";
-        const barBg = isDark ? "rgb(141416)" : "rgb(ededf0)";
-        const barText = isDark ? "rgb(ececef)" : "rgb(111114)";
-        const grpLockActive = isDark ? "rgba(fcd34dcc)" : "rgba(b45309cc)";
+        const qtPalette = homeDir + "/.config/qt6ct/colors/" + (isDark ? "adwaita-dark.conf" : "adwaita-light.conf");
+        const qtIcons = isDark ? "breeze-dark" : "breeze";
+        const hyprActive = isDark ? "rgba(3584e4cc)" : "rgba(3584e4cc)";
+        const hyprInactive = isDark ? "rgba(3c3c3ccc)" : "rgba(d5d4d0cc)";
+        const hyprBg = isDark ? "rgb(1e1e1e)" : "rgb(fafafa)";
+        const barBg = isDark ? "rgb(242424)" : "rgb(ebebeb)";
+        const barText = isDark ? "rgb(eeeeec)" : "rgb(1e1e1e)";
+        const grpLockActive = isDark ? "rgba(f8e45ccc)" : "rgba(e5a50acc)";
         const grpLockInactive = isDark ? "rgba(715e24cc)" : "rgba(d9b89ccc)";
-        const tabActive = isDark ? "rgb(28282e)" : "rgb(e2e2e7)";
-        const tabInactive = isDark ? "rgb(141416)" : "rgb(f4f4f6)";
-        const tabTextInactive = isDark ? "rgb(8b8b96)" : "rgb(52525b)";
-        const tabTextLockActive = isDark ? "rgb(fcd34d)" : "rgb(b45309)";
+        const tabActive = isDark ? "rgb(383838)" : "rgb(deddda)";
+        const tabInactive = isDark ? "rgb(242424)" : "rgb(ebebeb)";
+        const tabTextInactive = isDark ? "rgb(9a9996)" : "rgb(5e5c64)";
+        const tabTextLockActive = isDark ? "rgb(f8e45c)" : "rgb(b45309)";
         const tabTextLockInactive = isDark ? "rgb(a18b4a)" : "rgb(92623a)";
         const hyprLua = 'hl.config({ general = { col = { active_border = "' + hyprActive + '", inactive_border = "' + hyprInactive + '" } }, group = { col = { border_active = "' + hyprActive + '", border_inactive = "' + hyprInactive + '", border_locked_active = "' + grpLockActive + '", border_locked_inactive = "' + grpLockInactive + '" }, groupbar = { text_color = "' + barText + '", text_color_inactive = "' + tabTextInactive + '", text_color_locked_active = "' + tabTextLockActive + '", text_color_locked_inactive = "' + tabTextLockInactive + '", col = { active = "' + tabActive + '", inactive = "' + tabInactive + '", locked_active = "' + tabActive + '", locked_inactive = "' + tabInactive + '" } } }, misc = { background_color = "' + hyprBg + '" } }); if hl.plugin and hl.plugin.hyprbars then hl.config({ plugin = { hyprbars = { bar_color = "' + barBg + '", col = { text = "' + barText + '" } } } }) end';
 
@@ -67,10 +68,10 @@ Singleton {
             '  [ -f "$f" ] && sed -i "s/^gtk-application-prefer-dark-theme=.*/gtk-application-prefer-dark-theme=$4/" "$f"; ' +
             'done; ' +
             'if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then ' +
-            '  sed -i "s|^color_scheme_path=.*|color_scheme_path=$5|" "$HOME/.config/qt6ct/qt6ct.conf"; ' +
+            '  sed -i -e "s|^color_scheme_path=.*|color_scheme_path=$5|" -e "s|^icon_theme=.*|icon_theme=$6|" "$HOME/.config/qt6ct/qt6ct.conf"; ' +
             'fi; ' +
-            'hyprctl eval "$6" >/dev/null 2>&1 || true',
-            "--", stateFile, mode, gscheme, gtkPref, qtPalette, hyprLua
+            'hyprctl eval "$7" >/dev/null 2>&1 || true',
+            "--", stateFile, mode, gscheme, gtkPref, qtPalette, qtIcons, hyprLua
         ]);
     }
 

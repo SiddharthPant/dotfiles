@@ -66,10 +66,10 @@ Item {
         brightness: -0.22
     }
 
-    // Subtle dark scrim so Matte Black typography and card stay legible over any wallpaper.
+    // Subtle scrim so typography and card stay legible over any wallpaper.
     Rectangle {
         anchors.fill: parent
-        color: root.wallpaperUrl.length > 0 && wallImg.status === Image.Ready ? "#480b0b0c" : "transparent"
+        color: root.wallpaperUrl.length > 0 && wallImg.status === Image.Ready ? Qt.alpha(Theme.bg, 0.28) : "transparent"
     }
 
     ColumnLayout {
@@ -105,7 +105,7 @@ Item {
             Layout.preferredWidth: 340
             Layout.preferredHeight: cardCol.implicitHeight + 36
             radius: 10
-            color: "#d90b0b0c"
+            color: Qt.alpha(Theme.bg, 0.85)
             border.width: 1
             border.color: root.failed ? Theme.danger : Theme.borderActive
 
@@ -165,7 +165,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 42
                     radius: Theme.radius
-                    color: "#e6141416"
+                    color: Qt.alpha(Theme.surface, 0.90)
                     border.width: 1
                     border.color: root.failed
                         ? Theme.danger
@@ -277,7 +277,7 @@ Item {
             Layout.preferredWidth: rebootLabel.implicitWidth + 24
             Layout.preferredHeight: 32
             radius: Theme.radius
-            color: rebootMouse.containsMouse ? Theme.surfaceActive : "#cc0b0b0c"
+            color: rebootMouse.containsMouse ? Theme.surfaceActive : Qt.alpha(Theme.bg, 0.80)
             border.width: 1
             border.color: rebootMouse.containsMouse ? Theme.borderActive : Theme.border
 
@@ -303,7 +303,7 @@ Item {
             Layout.preferredWidth: powerLabel.implicitWidth + 24
             Layout.preferredHeight: 32
             radius: Theme.radius
-            color: powerMouse.containsMouse ? Theme.surfaceActive : "#cc0b0b0c"
+            color: powerMouse.containsMouse ? Theme.surfaceActive : Qt.alpha(Theme.bg, 0.80)
             border.width: 1
             border.color: powerMouse.containsMouse ? Theme.borderActive : Theme.border
 

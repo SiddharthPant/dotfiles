@@ -7,12 +7,12 @@
       "destination": "qt6ct.conf"
     },
     {
-      "source": "linux/colors/matte-black.conf",
-      "destination": "colors/matte-black.conf"
+      "source": "linux/colors/adwaita-dark.conf",
+      "destination": "colors/adwaita-dark.conf"
     },
     {
-      "source": "linux/colors/matte-light.conf",
-      "destination": "colors/matte-light.conf"
+      "source": "linux/colors/adwaita-light.conf",
+      "destination": "colors/adwaita-light.conf"
     }
   ]
 }
