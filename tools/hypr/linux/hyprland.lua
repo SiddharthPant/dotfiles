@@ -244,7 +244,7 @@ hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd("qs ipc call launcher toggle"
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("qs ipc call notifications toggle"))
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("qs ipc call notifications toggleDnd"))
-hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("firefox-bin"))
+hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd("firefox"))
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("nautilus"))
 
 -- Window management
@@ -288,7 +288,7 @@ end
 hl.bind(mainMod .. " + P",         hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + T",         toggle_column_stack)
 hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd('flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'))
-hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exit())
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
 
 -- Screenshots (Flameshot interactive region & instant full screen)
 hl.bind("Print",         hl.dsp.exec_cmd("flameshot gui"))

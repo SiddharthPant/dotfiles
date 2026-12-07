@@ -77,7 +77,7 @@ PanelWindow {
             glyph: "󰍃",
             danger: true,
             confirm: true,
-            cmd: ["hyprctl", "dispatch", "exit"]
+            cmd: ["uwsm", "stop"]
         },
         {
             id: "reboot",
