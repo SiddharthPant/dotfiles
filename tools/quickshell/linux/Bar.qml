@@ -673,7 +673,7 @@ PanelWindow {
                 }
             }
 
-            // Network pill (NetworkManager via Quickshell.Networking)
+            // Network pill (NetworkManager via Quickshell.Networking + live throughput)
             Rectangle {
                 id: netPill
                 height: 26
@@ -686,26 +686,94 @@ PanelWindow {
 
                 readonly property bool wiredUp: bar.wiredDevice ? bar.wiredDevice.connected : false
                 readonly property bool wifiUp: bar.activeWifiNetwork !== null
+                readonly property bool connected: wiredUp || wifiUp || stats.netActive
+
+                TextMetrics {
+                    id: netRateMetrics
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontSizeSm
+                    text: "99.9 MB/s"
+                }
 
                 Row {
                     id: netRow
                     anchors.centerIn: parent
-                    spacing: 5
-                    Text {
-                        text: parent.parent.wiredUp ? "󰈀" : (parent.parent.wifiUp ? "󰖩" : "󰖪")
-                        color: (parent.parent.wiredUp || parent.parent.wifiUp) ? Theme.ok : Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 17
+                    spacing: 6
+                    Row {
+                        spacing: 5
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            text: netPill.wiredUp ? "󰈀" : (netPill.wifiUp ? "󰖩" : (stats.netActive ? "󰈀" : "󰖪"))
+                            color: netPill.connected ? Theme.ok : Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 17
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: netPill.wiredUp
+                                ? "ETH"
+                                : (netPill.wifiUp ? bar.activeWifiNetwork.name : (stats.netActive ? stats.netIface : "OFF"))
+                            color: netPill.connected ? Theme.text : Theme.textDim
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+
+                    Rectangle {
+                        visible: netPill.connected
+                        width: 1
+                        height: 12
+                        color: Theme.border
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text {
-                        text: parent.parent.wiredUp
-                            ? "ETH"
-                            : (parent.parent.wifiUp ? bar.activeWifiNetwork.name : "OFF")
-                        color: (parent.parent.wiredUp || parent.parent.wifiUp) ? Theme.text : Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
+
+                    Row {
+                        visible: netPill.connected
+                        spacing: 10
                         anchors.verticalCenter: parent.verticalCenter
+
+                        Row {
+                            spacing: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text {
+                                text: "↓"
+                                color: stats.netRxBytesPerSec >= 1024 ? Theme.ok : Theme.textDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                width: Math.ceil(netRateMetrics.advanceWidth)
+                                horizontalAlignment: Text.AlignRight
+                                text: stats.netRxText
+                                color: stats.netRxBytesPerSec >= 1024 ? Theme.text : Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        Row {
+                            spacing: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            Text {
+                                text: "↑"
+                                color: stats.netTxBytesPerSec >= 1024 ? Theme.accent : Theme.textDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                width: Math.ceil(netRateMetrics.advanceWidth)
+                                horizontalAlignment: Text.AlignRight
+                                text: stats.netTxText
+                                color: stats.netTxBytesPerSec >= 1024 ? Theme.text : Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
                     }
                 }
 
