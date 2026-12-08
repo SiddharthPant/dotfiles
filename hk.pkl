@@ -1,6 +1,6 @@
-amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.pkl"
+amends "hk:/Config.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl"
+import "hk:/Builtins.pkl"
 // Using a coding agent? See https://hk.jdx.dev/agents
 
 /// old/ is an archive of retired configs; linting it would only add noise.
