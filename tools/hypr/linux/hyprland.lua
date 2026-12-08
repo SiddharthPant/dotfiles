@@ -560,14 +560,6 @@ hl.window_rule({
     ["hyprbars:no_bar"] = false,
 })
 
--- Bluetooth manager (Overskride — GTK4/libadwaita CSD)
-hl.window_rule({
-    name   = "floating-overskride",
-    match  = { class = "^io\\.github\\.kaii_lb\\.Overskride$" },
-    float  = true,
-    center = true,
-})
-
 -- System monitor (Mission Center — GTK4/libadwaita CSD)
 hl.window_rule({
     name   = "floating-mission-center",
@@ -577,27 +569,22 @@ hl.window_rule({
     size   = "1280 820",
 })
 
--- Network connection editor (GTK3 SSD utility)
+-- Floating CSD desktop & system utilities (GTK3/GTK4/libadwaita — native headerbars)
 hl.window_rule({
-    name   = "floating-nm-connection-editor",
-    match  = { class = "^nm-connection-editor$" },
-    float  = true,
-    center = true,
-    ["hyprbars:no_bar"] = false,
-})
-
--- CachyOS Hello (GTK3 CSD welcome/tweaks utility)
-hl.window_rule({
-    name   = "floating-cachyos-hello",
-    match  = { class = "^org\\.cachyos\\.hello$" },
+    name   = "floating-csd-utilities",
+    match  = {
+        class = "^(io\\.github\\.kaii_lb\\.Overskride|org\\.cachyos\\.hello|org\\.gnome\\.(DiskUtility|baobab|FileRoller|Loupe|Snapshot))$",
+    },
     float  = true,
     center = true,
 })
 
--- Standalone Qt6 utility dialogs (RazerGenie, Qt6 Settings, CachyOS utilities)
+-- Floating SSD system utilities & dialogs (Qt6 / GTK3 without headerbars — opt into hyprbars)
 hl.window_rule({
-    name   = "floating-qt-utilities",
-    match  = { class = "^((xyz\\.z3ntu\\.)?razergenie|qt6ct|cachyos-pi|(org\\.cachyos\\.)?(KernelManager|cachyos-kernel-manager|scx-manager))$" },
+    name   = "floating-ssd-utilities",
+    match  = {
+        class = "^(nm-connection-editor|nvidia-settings|btrfs-assistant|BTRFS-Assistant|(xyz\\.z3ntu\\.)?razergenie|qt6ct|cachyos-pi|(org\\.cachyos\\.)?(KernelManager|cachyos-kernel-manager|scx-manager)|qv4l2|qvidcap|cmake-gui|lstopo|zenity|yad)$",
+    },
     float  = true,
     center = true,
     ["hyprbars:no_bar"] = false,
