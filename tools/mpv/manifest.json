@@ -17,6 +17,10 @@
     {
       "source": "linux/script-opts/thumbfast.conf",
       "destination": "script-opts/thumbfast.conf"
+    },
+    {
+      "source": "linux/scripts/eof-reset.lua",
+      "destination": "scripts/eof-reset.lua"
     }
   ]
 }
