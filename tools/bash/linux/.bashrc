@@ -2,22 +2,18 @@
 # ~/.bashrc
 #
 
-# If not running interactively, don't do anything
-[[ $- != *i* ]] && return
+# Prepend user and mise shim paths before the interactive guard so non-interactive
+# shells (SSH commands, login shells, and agents) resolve installed tools.
+[[ ":$PATH:" == *":$HOME/.local/share/mise/shims:"* ]] || export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.pi/agent/bin:$HOME/.cargo/bin:$HOME/go/bin:$PATH"
 
-# PATH (prepend without duplicates)
-for _dir in "$HOME/.cargo/bin" "$HOME/.pi/agent/bin" "$HOME/.local/bin"; do
-        if [[ -d "$_dir" && ":$PATH:" != *":$_dir:"* ]]; then
-                export PATH="$_dir:$PATH"
-        fi
-done
-unset _dir
-
-# Environment
 export EDITOR="nvim"
 export VISUAL="nvim"
 export FZF_DEFAULT_COMMAND='rg --files --ignore-vcs --hidden'
 export MISE_PIN=1
+export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"
+
+# Stop here for non-interactive shells so scp/rsync never see stray output.
+[[ $- != *i* ]] && return
 
 # History
 HISTSIZE=100000
@@ -129,6 +125,3 @@ _set_ps1() {
         PS1="\[\e[34m\]\w${git_part} ${sym_color}\$\[\e[0m\] "
 }
 PROMPT_COMMAND="_set_ps1${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
-
-# Podman rootless Docker-compatible socket
-export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"

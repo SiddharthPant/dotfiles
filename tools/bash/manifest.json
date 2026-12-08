@@ -5,6 +5,10 @@
     {
       "source": "linux/.bashrc",
       "destination": ".bashrc"
+    },
+    {
+      "source": "linux/environment.d/10-path.conf",
+      "destination": ".config/environment.d/10-path.conf"
     }
   ]
 }
