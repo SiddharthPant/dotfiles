@@ -16,6 +16,12 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- hypridle")
     hl.exec_cmd("uwsm app -- wl-paste --type text --watch cliphist store")
     hl.exec_cmd("uwsm app -- wl-paste --type image --watch cliphist store")
+
+    -- One-shot startup layout (no sticky rules; future windows open normally):
+    -- Workspace 1: Firefox (left) + Ghostty 1-tab group (right); Scratchpad: Nautilus
+    hl.exec_cmd("firefox", { workspace = "1 silent", group = "barred" })
+    hl.exec_cmd("sh -c 'sleep 1.5; exec ghostty'", { workspace = "1", group = "new" })
+    hl.exec_cmd("nautilus", { workspace = "special:scratch silent" })
 end)
 
 -- Look, feel, VRR & input (Vanilla Adwaita)
@@ -126,8 +132,11 @@ hl.animation({ leaf = "windowsIn",  enabled = false })
 hl.animation({ leaf = "windowsOut", enabled = false })
 hl.animation({ leaf = "fadeIn",     enabled = true, speed = 2.5, bezier = "quick" })
 hl.animation({ leaf = "fadeOut",    enabled = true, speed = 2.0, bezier = "quick" })
-hl.animation({ leaf = "workspaces", enabled = false })
-hl.animation({ leaf = "fadeSwitch", enabled = false })
+hl.animation({ leaf = "workspaces",    enabled = false })
+hl.animation({ leaf = "fadeSwitch",    enabled = false })
+hl.animation({ leaf = "layers",        enabled = false })
+hl.animation({ leaf = "fadeLayersIn",  enabled = false })
+hl.animation({ leaf = "fadeLayersOut", enabled = false })
 
 -- Dynamic scrolling column sizing: 1 -> full (native), 2 -> 0.5 each, 3+ -> 0.333 scrolling
 local scrolling_bucket = {}
@@ -453,7 +462,7 @@ if hl.plugin and hl.plugin.hyprbars then
     })
 end
 
--- Floating centered TUI utilities (bluetui, nmtui, btop, nvtop)
+-- Floating centered TUI utilities (when launched via ghostty --class=com.pinaka.tui)
 hl.window_rule({
     name   = "floating-tui",
     match  = { class = "^com\\.pinaka\\.tui$" },
@@ -514,13 +523,13 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name        = "flameshot-overlay",
-    match       = { class = "^(org\\.flameshot\\.Flameshot|flameshot)$", title = "^flameshot$" },
-    float       = true,
-    move        = "0 0",
-    pin         = true,
-    no_anim     = true,
-    border_size = 0,
+    name         = "flameshot-overlay",
+    match        = { class = "^(org\\.flameshot\\.Flameshot|flameshot)$", title = "^flameshot$" },
+    fullscreen   = true,
+    stay_focused = true,
+    no_anim      = true,
+    border_size  = 0,
+    rounding     = 0,
     ["hyprbars:no_bar"] = true,
 })
 
@@ -549,6 +558,33 @@ hl.window_rule({
     float  = true,
     center = true,
     size   = "900 620",
+    ["hyprbars:no_bar"] = false,
+})
+
+-- Bluetooth manager (Overskride — GTK4/libadwaita CSD)
+hl.window_rule({
+    name   = "floating-overskride",
+    match  = { class = "^io\\.github\\.kaii_lb\\.Overskride$" },
+    float  = true,
+    center = true,
+})
+
+-- System monitor (Mission Center — GTK4/libadwaita CSD)
+hl.window_rule({
+    name   = "floating-mission-center",
+    match  = { class = "^io\\.missioncenter\\.MissionCenter$" },
+    float  = true,
+    center = true,
+    size   = "1280 820",
+})
+
+-- Network connection editor (GTK3 SSD utility)
+hl.window_rule({
+    name   = "floating-nm-connection-editor",
+    match  = { class = "^nm-connection-editor$" },
+    float  = true,
+    center = true,
+    ["hyprbars:no_bar"] = false,
 })
 
 -- CachyOS Hello (GTK3 CSD welcome/tweaks utility)
