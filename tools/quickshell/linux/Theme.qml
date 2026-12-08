@@ -43,6 +43,7 @@ Singleton {
     function applySystemTheme(isDark) {
         const mode = isDark ? "dark" : "light";
         const gscheme = isDark ? "prefer-dark" : "prefer-light";
+        const gtkTheme = isDark ? "adw-gtk3-dark" : "adw-gtk3";
         const gtkPref = isDark ? "1" : "0";
         const qtPalette = homeDir + "/.config/qt6ct/colors/" + (isDark ? "adwaita-dark.conf" : "adwaita-light.conf");
         const qtIcons = isDark ? "breeze-dark" : "breeze";
@@ -64,14 +65,16 @@ Singleton {
             "sh", "-c",
             'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"; ' +
             'gsettings set org.gnome.desktop.interface color-scheme "$3" 2>/dev/null || true; ' +
+            'gsettings set org.gnome.desktop.interface gtk-theme "$8" 2>/dev/null || true; ' +
             'for f in "$HOME/.config/gtk-3.0/settings.ini" "$HOME/.config/gtk-4.0/settings.ini"; do ' +
             '  [ -f "$f" ] && sed -i "s/^gtk-application-prefer-dark-theme=.*/gtk-application-prefer-dark-theme=$4/" "$f"; ' +
             'done; ' +
+            '[ -f "$HOME/.config/gtk-3.0/settings.ini" ] && sed -i "s/^gtk-theme-name=.*/gtk-theme-name=$8/" "$HOME/.config/gtk-3.0/settings.ini"; ' +
             'if [ -f "$HOME/.config/qt6ct/qt6ct.conf" ]; then ' +
             '  sed -i -e "s|^color_scheme_path=.*|color_scheme_path=$5|" -e "s|^icon_theme=.*|icon_theme=$6|" "$HOME/.config/qt6ct/qt6ct.conf"; ' +
             'fi; ' +
             'hyprctl eval "$7" >/dev/null 2>&1 || true',
-            "--", stateFile, mode, gscheme, gtkPref, qtPalette, qtIcons, hyprLua
+            "--", stateFile, mode, gscheme, gtkPref, qtPalette, qtIcons, hyprLua, gtkTheme
         ]);
     }
 
