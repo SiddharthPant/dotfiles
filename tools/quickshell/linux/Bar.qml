@@ -40,7 +40,6 @@ PanelWindow {
     signal toggleLauncher()
     signal toggleNotifications()
     signal toggleNotificationsDnd()
-    signal openTrayMenu(var menuHandle, int rightMargin)
     signal closePopups()
 
     function rightMarginFor(item) {
@@ -434,6 +433,14 @@ PanelWindow {
                         radius: Theme.radiusSm
                         color: trayMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
+                        QsMenuAnchor {
+                            id: trayMenuAnchor
+                            menu: trayPill.modelData.menu
+                            anchor.item: trayPill
+                            anchor.edges: Edges.Bottom
+                            anchor.gravity: Edges.Bottom
+                        }
+
                         IconImage {
                             anchors.centerIn: parent
                             width: 18
@@ -449,11 +456,13 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton && modelData.hasMenu) {
-                                    bar.openTrayMenu(modelData.menu, bar.rightMarginFor(trayPill));
+                                    bar.closePopups();
+                                    trayMenuAnchor.open();
                                 } else if (mouse.button === Qt.MiddleButton) {
                                     modelData.secondaryActivate();
                                 } else if (modelData.onlyMenu && modelData.hasMenu) {
-                                    bar.openTrayMenu(modelData.menu, bar.rightMarginFor(trayPill));
+                                    bar.closePopups();
+                                    trayMenuAnchor.open();
                                 } else {
                                     modelData.activate();
                                 }

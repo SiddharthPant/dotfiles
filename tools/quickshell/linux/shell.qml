@@ -23,7 +23,6 @@ ShellRoot {
         if (except !== clipboard) clipboard.open = false;
         if (except !== notifications) notifications.open = false;
         if (except !== wallpaperPicker) wallpaperPicker.open = false;
-        if (except !== trayMenuPopup) trayMenuPopup.open = false;
     }
 
     Connections {
@@ -115,10 +114,6 @@ ShellRoot {
         onToggleNotificationsDnd: {
             notifications.dnd = !notifications.dnd;
         }
-        onOpenTrayMenu: (menuHandle, rightMargin) => {
-            root.closeAllPopups(trayMenuPopup);
-            trayMenuPopup.openFor(menuHandle, rightMargin);
-        }
     }
 
     SysStatsPopup {
@@ -162,10 +157,6 @@ ShellRoot {
             root.closeAllPopups(wallpaperPicker);
             wallpaperPicker.open = true;
         }
-    }
-
-    TrayMenuPopup {
-        id: trayMenuPopup
     }
 
     Launcher {
