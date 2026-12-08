@@ -80,6 +80,50 @@ PanelWindow {
         selectedDbusName = list[next].dbusName;
     }
 
+    function focusPlayer(player) {
+        if (!player) return;
+        const clean = s => (s || "").replace(/[\u0000-\u001f]/g, " ").trim().toLowerCase();
+        const desktop = clean(player.desktopEntry);
+        const identity = clean(player.identity);
+        const dbusShort = clean(
+            (player.dbusName || "")
+                .replace(/^org\.mpris\.MediaPlayer2\./, "")
+                .split(".")[0]
+        );
+        const track = clean(player.trackTitle);
+
+        if (player.canRaise) {
+            player.raise();
+        }
+        popup.open = false;
+
+        const lua =
+            "local keys = {" +
+            JSON.stringify(desktop) + "," +
+            JSON.stringify(dbusShort) + "," +
+            JSON.stringify(identity) +
+            "}; local track = " + JSON.stringify(track) + "; " +
+            "local best, bestScore = nil, 0; " +
+            "for _, w in ipairs(hl.get_windows() or {}) do " +
+            "  local cls = (w.class or ''):lower(); " +
+            "  local icls = (w.initial_class or ''):lower(); " +
+            "  local wt = (w.title or ''):lower(); " +
+            "  local s = 0; " +
+            "  for _, k in ipairs(keys) do " +
+            "    if k ~= '' then " +
+            "      if cls == k or icls == k then s = math.max(s, 4) " +
+            "      elseif cls:find(k, 1, true) or icls:find(k, 1, true) then s = math.max(s, 3) " +
+            "      elseif wt:find(k, 1, true) then s = math.max(s, 1) end " +
+            "    end " +
+            "  end; " +
+            "  if s > 0 and track ~= '' and wt:find(track, 1, true) then s = s + 2 end; " +
+            "  if s > bestScore then best, bestScore = w, s end " +
+            "end; " +
+            "if best then hl.dispatch(hl.dsp.focus({ window = 'address:' .. best.address })) end";
+
+        Quickshell.execDetached(["hyprctl", "eval", lua]);
+    }
+
     function formatTime(secs) {
         const s = Math.max(0, Math.floor(secs || 0));
         const h = Math.floor(s / 3600);
@@ -219,14 +263,22 @@ PanelWindow {
                 }
             }
 
-            // Now playing card (artwork + metadata)
+            // Now playing card (artwork + metadata; click to focus player window)
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 86
                 radius: Theme.radiusSm
-                color: Theme.surface
+                color: nowPlayingMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                 border.width: 1
-                border.color: Theme.border
+                border.color: nowPlayingMouse.containsMouse ? Theme.borderActive : Theme.border
+
+                MouseArea {
+                    id: nowPlayingMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: popup.focusPlayer(popup.activePlayer)
+                }
 
                 RowLayout {
                     anchors.fill: parent
