@@ -19,17 +19,41 @@ Item {
 
     signal submitted(string user, string password)
 
+    function ensureFocus() {
+        if (root.busy) return;
+        if (root.allowUsernameEdit && userInput.activeFocus) return;
+        if (root.Window.window) {
+            root.Window.window.requestActivate();
+        }
+        pwInput.forceActiveFocus();
+    }
+
     function clearAndFocus() {
         pwInput.text = "";
-        pwInput.forceActiveFocus();
+        ensureFocus();
     }
 
     Component.onCompleted: focusTimer.restart()
 
     Timer {
         id: focusTimer
-        interval: 40
-        onTriggered: pwInput.forceActiveFocus()
+        interval: 50
+        onTriggered: root.ensureFocus()
+    }
+
+    Connections {
+        target: root.Window.window
+        ignoreUnknownSignals: true
+        function onActiveChanged() {
+            if (root.Window.window && root.Window.window.active) {
+                focusTimer.restart();
+            }
+        }
+        function onVisibleChanged() {
+            if (root.Window.window && root.Window.window.visible) {
+                focusTimer.restart();
+            }
+        }
     }
 
     property date now: new Date()
@@ -70,6 +94,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: root.wallpaperUrl.length > 0 && wallImg.status === Image.Ready ? Qt.alpha(Theme.bg, 0.28) : "transparent"
+
+        MouseArea {
+            anchors.fill: parent
+            onPressed: root.ensureFocus()
+        }
     }
 
     ColumnLayout {
@@ -183,6 +212,7 @@ Item {
 
                         TextInput {
                             id: pwInput
+                            focus: true
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             verticalAlignment: TextInput.AlignVCenter
@@ -194,6 +224,12 @@ Item {
                             passwordCharacter: "●"
                             enabled: !root.busy
                             clip: true
+
+                            onActiveFocusChanged: {
+                                if (!activeFocus && !root.busy && root.Window.window && root.Window.window.active) {
+                                    focusTimer.restart();
+                                }
+                            }
 
                             onAccepted: {
                                 if (root.busy || text.length === 0) return;

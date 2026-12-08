@@ -18,6 +18,38 @@ ShellRoot {
     property string statusText: ""
     property string _pendingPassword: ""
 
+    signal resumeFocusRequested()
+
+    Timer {
+        id: resumeFocusQuick
+        interval: 150
+        onTriggered: root.resumeFocusRequested()
+    }
+
+    Timer {
+        id: resumeFocusDelayed
+        interval: 650
+        onTriggered: root.resumeFocusRequested()
+    }
+
+    Process {
+        id: sleepMonitor
+        running: true
+        command: [
+            "gdbus", "monitor", "--system",
+            "--dest", "org.freedesktop.login1",
+            "--object-path", "/org/freedesktop/login1"
+        ]
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.indexOf("PrepareForSleep") !== -1 && line.indexOf("false") !== -1) {
+                    resumeFocusQuick.restart();
+                    resumeFocusDelayed.restart();
+                }
+            }
+        }
+    }
+
     function fileUrl(path) {
         if (!path || path.length === 0) return "";
         return "file://" + path.split("/").map(encodeURIComponent).join("/");
@@ -119,6 +151,9 @@ ShellRoot {
                     target: root
                     function onFailedChanged() {
                         if (root.failed) authScreen.clearAndFocus();
+                    }
+                    function onResumeFocusRequested() {
+                        authScreen.ensureFocus();
                     }
                 }
             }
