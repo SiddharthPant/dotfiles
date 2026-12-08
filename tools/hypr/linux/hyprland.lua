@@ -500,8 +500,32 @@ hl.window_rule({
     },
     float  = true,
     center = true,
+    size   = "520 680",
     ["hyprbars:no_bar"] = false,
 })
+
+-- Firefox extension popups open with initialTitle "Mozilla Firefox" and rename to
+-- "Extension: ..." after mapping, after static float/center rules have already run
+local floated_firefox_popups = {}
+hl.on("window.title", function(win)
+    if not win or win.floating or win.class ~= "firefox" or floated_firefox_popups[win.address] then
+        return
+    end
+    local t = win.title or ""
+    if t:match("^Extension:") or t:match("^About Mozilla Firefox") then
+        floated_firefox_popups[win.address] = true
+        hl.dispatch(hl.dsp.focus({ window = "address:" .. win.address }))
+        hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
+        hl.dispatch(hl.dsp.window.resize({ x = 520, y = 680 }))
+        hl.dispatch(hl.dsp.window.center())
+        schedule_scrolling_sync()
+    end
+end)
+hl.on("window.destroy", function(win)
+    if win and win.address then
+        floated_firefox_popups[win.address] = nil
+    end
+end)
 
 -- Flameshot screenshot overlay, pinned captures & config dialogs
 hl.window_rule({
@@ -579,11 +603,11 @@ hl.window_rule({
     center = true,
 })
 
--- Floating SSD system utilities & dialogs (Qt6 / GTK3 without headerbars — opt into hyprbars)
+-- Floating SSD system utilities & dialogs (Qt6 / GTK3 / Hyprtoolkit without headerbars — opt into hyprbars)
 hl.window_rule({
     name   = "floating-ssd-utilities",
     match  = {
-        class = "^(nm-connection-editor|nvidia-settings|btrfs-assistant|BTRFS-Assistant|(xyz\\.z3ntu\\.)?razergenie|qt6ct|cachyos-pi|(org\\.cachyos\\.)?(KernelManager|cachyos-kernel-manager|scx-manager)|qv4l2|qvidcap|cmake-gui|lstopo|zenity|yad)$",
+        class = "^(hyprland-share-picker|nm-connection-editor|nvidia-settings|btrfs-assistant|BTRFS-Assistant|(xyz\\.z3ntu\\.)?razergenie|qt6ct|cachyos-pi|(org\\.cachyos\\.)?(KernelManager|cachyos-kernel-manager|scx-manager)|qv4l2|qvidcap|cmake-gui|lstopo|zenity|yad)$",
     },
     float  = true,
     center = true,
