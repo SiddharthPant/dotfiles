@@ -479,62 +479,34 @@ PanelWindow {
                 }
             }
 
-            // Footer (Advanced TUI buttons)
+            // Footer (System Monitor button)
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
 
                 Rectangle {
-                    Layout.preferredWidth: btopLabel.implicitWidth + 16
+                    Layout.preferredWidth: monitorLabel.implicitWidth + 16
                     Layout.preferredHeight: 28
                     radius: Theme.radiusSm
-                    color: btopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    color: monitorMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
                     border.color: Theme.border
                     Text {
-                        id: btopLabel
+                        id: monitorLabel
                         anchors.centerIn: parent
-                        text: "btop"
+                        text: "Mission Center"
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
                     }
                     MouseArea {
-                        id: btopMouse
+                        id: monitorMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             popup.open = false;
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "btop"]);
-                        }
-                    }
-                }
-
-                Rectangle {
-                    visible: popup.stats && popup.stats.hasGpu
-                    Layout.preferredWidth: nvtopLabel.implicitWidth + 16
-                    Layout.preferredHeight: 28
-                    radius: Theme.radiusSm
-                    color: nvtopMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
-                    Text {
-                        id: nvtopLabel
-                        anchors.centerIn: parent
-                        text: "nvtop"
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                    }
-                    MouseArea {
-                        id: nvtopMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            popup.open = false;
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "nvtop"]);
+                            Quickshell.execDetached(["missioncenter"]);
                         }
                     }
                 }

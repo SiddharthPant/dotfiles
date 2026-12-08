@@ -56,11 +56,6 @@ PanelWindow {
         { name: "Lock Screen",          subtitle: "quickshell lock",           kind: "action", glyph: "󰌾", cmd: ["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'] },
         { name: "Suspend",              subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
         { name: "Hibernate",            subtitle: "systemctl hibernate",       kind: "action", glyph: "󰜗", cmd: ["systemctl", "hibernate"] },
-        { name: "Audio Mixer",          subtitle: "pavucontrol",               kind: "action", glyph: "󰕾", cmd: ["pavucontrol"] },
-        { name: "Bluetooth",            subtitle: "bluetui",                   kind: "action", glyph: "󰂯", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "bluetui"] },
-        { name: "Network TUI",          subtitle: "nmtui",                     kind: "action", glyph: "󰖩", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "nmtui"] },
-        { name: "System Monitor",       subtitle: "btop",                      kind: "action", glyph: "󰍛", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "btop"] },
-        { name: "GPU Monitor",          subtitle: "nvtop",                     kind: "action", glyph: "󰢮", cmd: ["ghostty", "--class=com.pinaka.tui", "-e", "nvtop"] },
         { name: "Reload Hyprland",      subtitle: "hyprctl reload",            kind: "action", glyph: "󰑓", cmd: ["sh", "-c", 'hyprctl reload && notify-send -a Hyprland -t 2500 "Hyprland Reloaded" "Configuration reloaded"'] },
         { name: "Reload Quickshell",    subtitle: "Reload shell QML",          kind: "reload", glyph: "󰑓", cmd: [] },
         { name: "Reboot",               subtitle: "systemctl reboot",          kind: "action", glyph: "󰜉", cmd: ["systemctl", "reboot"] },
@@ -142,6 +137,7 @@ PanelWindow {
                     icon: app.icon || "",
                     glyph: "",
                     entry: app,
+                    isTerminal: !!app.runInTerminal,
                     score: score
                 });
             }
@@ -185,6 +181,9 @@ PanelWindow {
 
         items.sort((a, b) => {
             if (b.score !== a.score) return b.score - a.score;
+            const aTerm = a.isTerminal ? 1 : 0;
+            const bTerm = b.isTerminal ? 1 : 0;
+            if (aTerm !== bTerm) return aTerm - bTerm;
             return a.name.localeCompare(b.name);
         });
 
@@ -593,7 +592,6 @@ PanelWindow {
                         }
 
                         Text {
-                            visible: modelData.subtitle && modelData.subtitle.length > 0
                             text: modelData.subtitle || ""
                             color: Theme.textDim
                             font.family: Theme.fontFamily

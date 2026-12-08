@@ -314,28 +314,28 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: btTuiLabel.implicitWidth + 16
+                    Layout.preferredWidth: btAppLabel.implicitWidth + 16
                     Layout.preferredHeight: 28
                     radius: Theme.radiusSm
-                    color: btTuiMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    color: btAppMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
                     border.color: Theme.border
                     Text {
-                        id: btTuiLabel
+                        id: btAppLabel
                         anchors.centerIn: parent
-                        text: "bluetui"
+                        text: "Overskride"
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
                     }
                     MouseArea {
-                        id: btTuiMouse
+                        id: btAppMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             popup.open = false;
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "bluetui"]);
+                            Quickshell.execDetached(["overskride"]);
                         }
                     }
                 }

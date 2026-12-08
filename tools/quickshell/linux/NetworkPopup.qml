@@ -371,28 +371,28 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
-                    Layout.preferredWidth: nmtuiLabel.implicitWidth + 16
+                    Layout.preferredWidth: netEditorLabel.implicitWidth + 16
                     Layout.preferredHeight: 28
                     radius: Theme.radiusSm
-                    color: nmtuiMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                    color: netEditorMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
                     border.color: Theme.border
                     Text {
-                        id: nmtuiLabel
+                        id: netEditorLabel
                         anchors.centerIn: parent
-                        text: "nmtui"
+                        text: "Network Editor"
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
                     }
                     MouseArea {
-                        id: nmtuiMouse
+                        id: netEditorMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             popup.open = false;
-                            Quickshell.execDetached(["ghostty", "--class=com.pinaka.tui", "-e", "nmtui"]);
+                            Quickshell.execDetached(["nm-connection-editor"]);
                         }
                     }
                 }
