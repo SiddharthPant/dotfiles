@@ -551,10 +551,18 @@ hl.window_rule({
     size   = "900 620",
 })
 
--- Standalone Qt6 utility dialogs (RazerGenie, Qt6 Settings)
+-- CachyOS Hello (GTK3 CSD welcome/tweaks utility)
+hl.window_rule({
+    name   = "floating-cachyos-hello",
+    match  = { class = "^org\\.cachyos\\.hello$" },
+    float  = true,
+    center = true,
+})
+
+-- Standalone Qt6 utility dialogs (RazerGenie, Qt6 Settings, CachyOS utilities)
 hl.window_rule({
     name   = "floating-qt-utilities",
-    match  = { class = "^((xyz\\.z3ntu\\.)?razergenie|qt6ct)$" },
+    match  = { class = "^((xyz\\.z3ntu\\.)?razergenie|qt6ct|cachyos-pi|(org\\.cachyos\\.)?(KernelManager|cachyos-kernel-manager|scx-manager))$" },
     float  = true,
     center = true,
     ["hyprbars:no_bar"] = false,
