@@ -403,7 +403,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰒟"
                         color: (popup.activePlayer && popup.activePlayer.shuffle) ? Theme.ok : Theme.textMuted
-                        font.family: Theme.fontFamily
+                        font.family: "Symbols Nerd Font"
                         font.pixelSize: 16
                     }
 
@@ -434,7 +434,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰒮"
                         color: Theme.text
-                        font.family: Theme.fontFamily
+                        font.family: "Symbols Nerd Font"
                         font.pixelSize: 18
                     }
 
@@ -463,7 +463,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: (popup.activePlayer && popup.activePlayer.isPlaying) ? "󰏤" : "󰐊"
                         color: Theme.accentText
-                        font.family: Theme.fontFamily
+                        font.family: "Symbols Nerd Font"
                         font.pixelSize: 20
                     }
 
@@ -490,7 +490,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: "󰒭"
                         color: Theme.text
-                        font.family: Theme.fontFamily
+                        font.family: "Symbols Nerd Font"
                         font.pixelSize: 18
                     }
 
@@ -522,7 +522,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: (popup.activePlayer && popup.activePlayer.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
                         color: (popup.activePlayer && popup.activePlayer.loopState !== MprisLoopState.None) ? Theme.ok : Theme.textMuted
-                        font.family: Theme.fontFamily
+                        font.family: "Symbols Nerd Font"
                         font.pixelSize: 16
                     }
 

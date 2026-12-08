@@ -12,6 +12,7 @@ AudioPopup 1.0 AudioPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
 NetworkPopup 1.0 NetworkPopup.qml
 PowerPopup 1.0 PowerPopup.qml
+TrayMenuPopup 1.0 TrayMenuPopup.qml
 Launcher 1.0 Launcher.qml
 Keybinds 1.0 Keybinds.qml
 ColorPicker 1.0 ColorPicker.qml

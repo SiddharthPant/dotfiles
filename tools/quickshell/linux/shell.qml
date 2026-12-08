@@ -1,5 +1,7 @@
 //@ pragma UseQApplication
+import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Mpris
 
@@ -21,6 +23,20 @@ ShellRoot {
         if (except !== clipboard) clipboard.open = false;
         if (except !== notifications) notifications.open = false;
         if (except !== wallpaperPicker) wallpaperPicker.open = false;
+        if (except !== trayMenuPopup) trayMenuPopup.open = false;
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "openwindow") return;
+            const parts = event.data.split(",");
+            const cls = (parts[2] || "").toLowerCase();
+            const title = parts.slice(3).join(",");
+            if ((cls === "flameshot" || cls === "org.flameshot.flameshot") && title === "flameshot") {
+                root.closeAllPopups(null);
+            }
+        }
     }
 
     Wallpaper {
@@ -99,6 +115,10 @@ ShellRoot {
         onToggleNotificationsDnd: {
             notifications.dnd = !notifications.dnd;
         }
+        onOpenTrayMenu: (menuHandle, rightMargin) => {
+            root.closeAllPopups(trayMenuPopup);
+            trayMenuPopup.openFor(menuHandle, rightMargin);
+        }
     }
 
     SysStatsPopup {
@@ -142,6 +162,10 @@ ShellRoot {
             root.closeAllPopups(wallpaperPicker);
             wallpaperPicker.open = true;
         }
+    }
+
+    TrayMenuPopup {
+        id: trayMenuPopup
     }
 
     Launcher {
