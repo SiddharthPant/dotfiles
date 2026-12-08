@@ -278,7 +278,6 @@ PanelWindow {
         "                })",
         "",
         "builtin = [",
-        "    ('Shell & Input', ['Caps Lock'], 'Acts as Control (ctrl:nocaps)', 'Hyprland input kb_options'),",
         "    ('Shell & Input', ['Ctrl', 'N'], 'Next Item in Launcher / Shortcuts', 'Quickshell modal navigation'),",
         "    ('Shell & Input', ['Ctrl', 'P'], 'Previous Item in Launcher / Shortcuts', 'Quickshell modal navigation'),",
         "    ('Shell & Input', ['Tab'], 'Cycle Forward in Launcher / Shortcuts', 'Shift+Tab cycles backward'),",
