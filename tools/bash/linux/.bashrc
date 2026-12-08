@@ -45,6 +45,7 @@ alias grep='grep --color=auto'
 # Git aliases (Oh My Zsh git plugin subset)
 alias gst='git status'
 alias ga='git add'
+alias gd='git diff'
 alias gco='git checkout'
 alias gfa='git fetch --all --tags --prune --jobs=10'
 alias glog='git log --oneline --decorate --graph'
