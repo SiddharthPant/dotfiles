@@ -3,4 +3,5 @@ export XCURSOR_SIZE=24
 export QT_QPA_PLATFORM=wayland
 export QT_QPA_PLATFORMTHEME=qt6ct
 export QML_DISABLE_DISTANCEFIELD=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
 export FREETYPE_PROPERTIES="autofitter:no-stem-darkening=0 autofitter:darkening-parameters=500,400,1000,275,1667,275,2333,0"
