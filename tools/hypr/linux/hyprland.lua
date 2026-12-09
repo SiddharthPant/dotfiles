@@ -614,6 +614,19 @@ hl.window_rule({
     ["hyprbars:no_bar"] = false,
 })
 
+-- Telegram Media viewer (centered floating window instead of forced fullscreen)
+hl.window_rule({
+    name           = "telegram-media-viewer",
+    match          = {
+        class = "^org\\.telegram\\.desktop$",
+        title = "^Media viewer$",
+    },
+    float          = true,
+    center         = true,
+    size           = "1280 800",
+    suppress_event = "fullscreen",
+})
+
 -- Strawberry Music Player dialogs (Error, Settings, Edit Tags, About)
 hl.window_rule({
     name   = "strawberry-dialogs",
