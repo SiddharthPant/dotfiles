@@ -7,7 +7,6 @@ KeepAwake 1.0 KeepAwake.qml
 KeepAwakePopup 1.0 KeepAwakePopup.qml
 WindowPopup 1.0 WindowPopup.qml
 Bar 1.0 Bar.qml
-MediaPopup 1.0 MediaPopup.qml
 AudioPopup 1.0 AudioPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
 NetworkPopup 1.0 NetworkPopup.qml

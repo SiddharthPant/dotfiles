@@ -15,7 +15,6 @@ ShellRoot {
         if (except !== statsPopup) statsPopup.open = false;
         if (except !== powerPopup) powerPopup.open = false;
         if (except !== keepAwakePopup) keepAwakePopup.open = false;
-        if (except !== mediaPopup) mediaPopup.open = false;
         if (except !== mousePopup) mousePopup.open = false;
         if (except !== windowPopup) windowPopup.open = false;
         if (except !== launcher) launcher.open = false;
@@ -52,16 +51,16 @@ ShellRoot {
         bluetoothOpen: bluetoothPopup.open
         networkOpen: networkPopup.open
         powerOpen: powerPopup.open
-        mediaOpen: mediaPopup.open
         mouseOpen: mousePopup.open
         windowOpen: windowPopup.open
         keepAwakeOpen: keepAwakePopup.open
 
         onClosePopups: root.closeAllPopups(null)
         onToggleMediaPopup: rightMargin => {
-            root.closeAllPopups(mediaPopup);
-            mediaPopup.anchorRightMargin = rightMargin;
-            mediaPopup.open = !mediaPopup.open;
+            root.closeAllPopups(audioPopup);
+            audioPopup.anchorRightMargin = rightMargin;
+            audioPopup.scrollToMediaOnOpen = !audioPopup.open;
+            audioPopup.open = !audioPopup.open;
         }
         onToggleMousePopup: rightMargin => {
             root.closeAllPopups(mousePopup);
@@ -81,6 +80,7 @@ ShellRoot {
         onToggleAudioPopup: rightMargin => {
             root.closeAllPopups(audioPopup);
             audioPopup.anchorRightMargin = rightMargin;
+            audioPopup.scrollToMediaOnOpen = false;
             audioPopup.open = !audioPopup.open;
         }
         onToggleBluetoothPopup: rightMargin => {
@@ -119,10 +119,6 @@ ShellRoot {
     SysStatsPopup {
         id: statsPopup
         stats: bar.sysStats
-    }
-
-    MediaPopup {
-        id: mediaPopup
     }
 
     MousePopup {
@@ -371,8 +367,9 @@ ShellRoot {
             return fallback;
         }
         function toggle() {
-            root.closeAllPopups(mediaPopup);
-            mediaPopup.open = !mediaPopup.open;
+            root.closeAllPopups(audioPopup);
+            audioPopup.scrollToMediaOnOpen = !audioPopup.open;
+            audioPopup.open = !audioPopup.open;
         }
         function playPause() {
             const p = _activePlayer();

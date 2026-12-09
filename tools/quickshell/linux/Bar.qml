@@ -20,7 +20,6 @@ PanelWindow {
     property bool bluetoothOpen: false
     property bool networkOpen: false
     property bool powerOpen: false
-    property bool mediaOpen: false
     property bool mouseOpen: false
     property bool windowOpen: false
     property bool keepAwakeOpen: false
@@ -335,87 +334,10 @@ PanelWindow {
 
         Item { Layout.fillWidth: true }
 
-        // Right: Media + System Tray + Stats + Audio + Bluetooth + Network + Power
+        // Right: System Tray + Stats + Network + Media/Audio + Mouse + Bluetooth + Keep Awake + Power
         Row {
             spacing: 6
             Layout.alignment: Qt.AlignVCenter
-
-            // Compact Media Controller pill (MPRIS — visible when a media player is active)
-            Rectangle {
-                id: mediaPill
-                visible: bar.activeMediaPlayer !== null
-                height: 26
-                width: mediaRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: mediaPillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.mediaOpen ? Theme.borderActive : Theme.border
-                anchors.verticalCenter: parent.verticalCenter
-
-                Row {
-                    id: mediaRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    // Direct 1-click Play/Pause button
-                    Item {
-                        width: 18
-                        height: 20
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? "󰏤" : "󰐊"
-                            color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.ok : Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 17
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
-                            }
-                        }
-                    }
-
-                    // Track label (click to open full MediaPopup dropdown)
-                    Text {
-                        readonly property string rawTitle: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackTitle || bar.activeMediaPlayer.identity || "Media") : ""
-                        readonly property string rawArtist: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackArtist || "") : ""
-                        text: rawArtist.length > 0 ? `${rawTitle} · ${rawArtist}` : rawTitle
-                        width: Math.min(implicitWidth, 210)
-                        elide: Text.ElideRight
-                        color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.text : Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        MouseArea {
-                            id: mediaPillMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mouse => {
-                                if (mouse.button === Qt.MiddleButton) {
-                                    if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
-                                } else if (mouse.button === Qt.RightButton) {
-                                    if (bar.activeMediaPlayer && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
-                                } else {
-                                    bar.toggleMediaPopup(bar.rightMarginFor(mediaPill));
-                                }
-                            }
-                            onWheel: wheel => {
-                                if (!bar.activeMediaPlayer) return;
-                                if (wheel.angleDelta.y > 0 && bar.activeMediaPlayer.canGoPrevious) bar.activeMediaPlayer.previous();
-                                else if (wheel.angleDelta.y < 0 && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
-                            }
-                        }
-                    }
-                }
-            }
 
             // System Tray
             Row {
@@ -472,59 +394,6 @@ PanelWindow {
                 }
             }
 
-            // Mouse battery pill (OpenRazer — visible when mouse is detected)
-            Rectangle {
-                id: mousePill
-                visible: mouseStats.available && mouseStats.battery >= 0
-                height: 26
-                width: mouseRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: mousePillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.mouseOpen
-                    ? Theme.borderActive
-                    : (mouseStats.battery <= 15 && !mouseStats.charging ? Theme.danger : Theme.border)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Row {
-                    id: mouseRow
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text {
-                        text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.textMuted;
-                        }
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 17
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: `${mouseStats.battery}%`
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.text;
-                        }
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: mousePillMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.toggleMousePopup(bar.rightMarginFor(mousePill))
-                }
-            }
-
             // CPU / MEM / GPU compact pill
             Rectangle {
                 id: statsPill
@@ -558,116 +427,6 @@ PanelWindow {
                             Quickshell.execDetached(["missioncenter"]);
                         } else {
                             bar.toggleStatsPopup(bar.rightMarginFor(statsPill));
-                        }
-                    }
-                }
-            }
-
-            // Audio pill (PipeWire)
-            Rectangle {
-                id: audioPill
-                height: 26
-                width: audioRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: audioMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.audioOpen
-                    ? Theme.borderActive
-                    : (bar.audioMuted ? Theme.danger : Theme.border)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Row {
-                    id: audioRow
-                    anchors.centerIn: parent
-                    spacing: 5
-                    Text {
-                        text: bar.audioMuted ? "󰖁" : (bar.audioVolume > 50 ? "󰕾" : "󰖀")
-                        color: bar.audioMuted ? Theme.danger : Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 17
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: bar.audioMuted ? "MUTE" : `${bar.audioVolume}%`
-                        color: bar.audioMuted ? Theme.danger : Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: audioMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.MiddleButton || mouse.button === Qt.RightButton) {
-                            if (bar.defaultSink && bar.defaultSink.audio) {
-                                bar.defaultSink.audio.muted = !bar.defaultSink.audio.muted;
-                            }
-                        } else {
-                            bar.toggleAudioPopup(bar.rightMarginFor(audioPill));
-                        }
-                    }
-                    onWheel: wheel => {
-                        if (!bar.defaultSink || !bar.defaultSink.audio) return;
-                        const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
-                        bar.defaultSink.audio.volume = Math.max(0, Math.min(1.0, (bar.defaultSink.audio.volume || 0) + step));
-                    }
-                }
-            }
-
-            // Bluetooth pill
-            Rectangle {
-                id: btPill
-                height: 26
-                width: btRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: btMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.bluetoothOpen ? Theme.borderActive : Theme.border
-                anchors.verticalCenter: parent.verticalCenter
-
-                readonly property bool btEnabled: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
-
-                Row {
-                    id: btRow
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text {
-                        text: parent.parent.btEnabled ? "󰂯" : "󰂲"
-                        color: parent.parent.btEnabled
-                            ? (bar.btConnectedCount > 0 ? Theme.ok : Theme.text)
-                            : Theme.textDim
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 17
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        visible: bar.btConnectedCount > 0
-                        text: `${bar.btConnectedCount}`
-                        color: Theme.ok
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: btMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: mouse => {
-                        if (mouse.button === Qt.RightButton) {
-                            if (Bluetooth.defaultAdapter) {
-                                Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
-                            }
-                        } else {
-                            bar.toggleBluetoothPopup(bar.rightMarginFor(btPill));
                         }
                     }
                 }
@@ -783,6 +542,270 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: bar.toggleNetworkPopup(bar.rightMarginFor(netPill))
+                }
+            }
+
+            // Merged Media (MPRIS) + Audio (PipeWire) pill
+            Rectangle {
+                id: mediaAudioPill
+                height: 26
+                width: mediaAudioRow.implicitWidth + 4
+                radius: Theme.radiusSm
+                color: Theme.surface
+                border.width: 1
+                border.color: bar.audioOpen
+                    ? Theme.borderActive
+                    : (bar.audioMuted ? Theme.danger : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: mediaAudioRow
+                    anchors.centerIn: parent
+                    spacing: 2
+
+                    // Media segment (visible when a controllable MPRIS player is active)
+                    Rectangle {
+                        visible: bar.activeMediaPlayer !== null
+                        height: 22
+                        width: mediaRow.implicitWidth + 10
+                        radius: Math.max(2, Theme.radiusSm - 1)
+                        color: (mediaPlayMouse.containsMouse || mediaPillMouse.containsMouse)
+                            ? Theme.surfaceHover
+                            : "transparent"
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Row {
+                            id: mediaRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            // Direct 1-click Play/Pause button
+                            Item {
+                                width: 18
+                                height: 20
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? "󰏤" : "󰐊"
+                                    color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.ok : Theme.text
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 17
+                                }
+
+                                MouseArea {
+                                    id: mediaPlayMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
+                                    }
+                                }
+                            }
+
+                            // Track label (click to open unified Audio & Media popup scrolled to Media)
+                            Text {
+                                readonly property string rawTitle: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackTitle || bar.activeMediaPlayer.identity || "Media") : ""
+                                readonly property string rawArtist: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackArtist || "") : ""
+                                text: rawArtist.length > 0 ? `${rawTitle} · ${rawArtist}` : rawTitle
+                                width: Math.min(implicitWidth, 210)
+                                elide: Text.ElideRight
+                                color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.text : Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+
+                                MouseArea {
+                                    id: mediaPillMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mouse => {
+                                        if (mouse.button === Qt.MiddleButton) {
+                                            if (bar.activeMediaPlayer) bar.activeMediaPlayer.togglePlaying();
+                                        } else if (mouse.button === Qt.RightButton) {
+                                            if (bar.activeMediaPlayer && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
+                                        } else {
+                                            bar.toggleMediaPopup(bar.rightMarginFor(mediaAudioPill));
+                                        }
+                                    }
+                                    onWheel: wheel => {
+                                        if (!bar.activeMediaPlayer) return;
+                                        if (wheel.angleDelta.y > 0 && bar.activeMediaPlayer.canGoPrevious) bar.activeMediaPlayer.previous();
+                                        else if (wheel.angleDelta.y < 0 && bar.activeMediaPlayer.canGoNext) bar.activeMediaPlayer.next();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: bar.activeMediaPlayer !== null
+                        width: 1
+                        height: 12
+                        color: Theme.border
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    // Audio segment (click to open AudioPopup, scroll for volume, right/middle-click mute)
+                    Rectangle {
+                        height: 22
+                        width: audioRow.implicitWidth + 10
+                        radius: Math.max(2, Theme.radiusSm - 1)
+                        color: audioMouse.containsMouse ? Theme.surfaceHover : "transparent"
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Row {
+                            id: audioRow
+                            anchors.centerIn: parent
+                            spacing: 5
+                            Text {
+                                text: bar.audioMuted ? "󰖁" : (bar.audioVolume > 50 ? "󰕾" : "󰖀")
+                                color: bar.audioMuted ? Theme.danger : Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 17
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Text {
+                                text: bar.audioMuted ? "MUTE" : `${bar.audioVolume}%`
+                                color: bar.audioMuted ? Theme.danger : Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: audioMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.MiddleButton || mouse.button === Qt.RightButton) {
+                                    if (bar.defaultSink && bar.defaultSink.audio) {
+                                        bar.defaultSink.audio.muted = !bar.defaultSink.audio.muted;
+                                    }
+                                } else {
+                                    bar.toggleAudioPopup(bar.rightMarginFor(mediaAudioPill));
+                                }
+                            }
+                            onWheel: wheel => {
+                                if (!bar.defaultSink || !bar.defaultSink.audio) return;
+                                const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                                bar.defaultSink.audio.volume = Math.max(0, Math.min(1.0, (bar.defaultSink.audio.volume || 0) + step));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Mouse battery pill (OpenRazer — visible when mouse is detected)
+            Rectangle {
+                id: mousePill
+                visible: mouseStats.available && mouseStats.battery >= 0
+                height: 26
+                width: mouseRow.implicitWidth + 14
+                radius: Theme.radiusSm
+                color: mousePillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.mouseOpen
+                    ? Theme.borderActive
+                    : (mouseStats.battery <= 15 && !mouseStats.charging ? Theme.danger : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: mouseRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.textMuted;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: `${mouseStats.battery}%`
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.text;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: mousePillMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.toggleMousePopup(bar.rightMarginFor(mousePill))
+                }
+            }
+
+            // Bluetooth pill
+            Rectangle {
+                id: btPill
+                height: 26
+                width: btRow.implicitWidth + 14
+                radius: Theme.radiusSm
+                color: btMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.bluetoothOpen ? Theme.borderActive : Theme.border
+                anchors.verticalCenter: parent.verticalCenter
+
+                readonly property bool btEnabled: Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
+
+                Row {
+                    id: btRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: parent.parent.btEnabled ? "󰂯" : "󰂲"
+                        color: parent.parent.btEnabled
+                            ? (bar.btConnectedCount > 0 ? Theme.ok : Theme.text)
+                            : Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        visible: bar.btConnectedCount > 0
+                        text: `${bar.btConnectedCount}`
+                        color: Theme.ok
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: btMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => {
+                        if (mouse.button === Qt.RightButton) {
+                            if (Bluetooth.defaultAdapter) {
+                                Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;
+                            }
+                        } else {
+                            bar.toggleBluetoothPopup(bar.rightMarginFor(btPill));
+                        }
+                    }
                 }
             }
 
