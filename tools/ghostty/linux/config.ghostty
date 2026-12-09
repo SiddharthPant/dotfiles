@@ -53,6 +53,7 @@
 
 # Font
 font-family = IBM Plex Mono
+font-size = 11.25
 
 # Cursor
 cursor-style = block
