@@ -1,0 +1,3 @@
+#!/bin/sh
+# Electron skips GNOME Keyring under XDG_CURRENT_DESKTOP=Hyprland unless passed explicitly.
+exec /usr/bin/claude-desktop --password-store=gnome-libsecret "$@"

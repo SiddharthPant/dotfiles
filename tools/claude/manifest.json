@@ -13,6 +13,10 @@
     {
       "source": "windows/settings.json",
       "destination": "settings.json"
+    },
+    {
+      "source": "linux/claude-desktop",
+      "destination": "$HOME/.local/bin/claude-desktop"
     }
   ]
 }
