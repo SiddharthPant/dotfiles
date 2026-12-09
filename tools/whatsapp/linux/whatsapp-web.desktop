@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WhatsApp
+Comment=WhatsApp Web standalone app via Firefox
+Exec=sh -c 'exec "$HOME/.local/bin/whatsapp-web"'
+Icon=whatsapp-web
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+Keywords=whatsapp;chat;messaging;
+StartupWMClass=whatsapp-web
+StartupNotify=true
+NoDisplay=false

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Standalone WhatsApp Web launcher using an isolated, chromeless Firefox profile.
+if command -v hyprctl >/dev/null 2>&1 && hyprctl clients 2>/dev/null | grep -q '^[[:space:]]*class: whatsapp-web$'; then
+	exec hyprctl dispatch focuswindow 'class:^whatsapp-web$'
+fi
+
+profile="$HOME/.local/share/webapps/whatsapp"
+mkdir -p "$profile"
+export MOZ_APP_REMOTINGNAME=whatsapp-web
+exec firefox --name whatsapp-web --class whatsapp-web --profile "$profile" "https://web.whatsapp.com"

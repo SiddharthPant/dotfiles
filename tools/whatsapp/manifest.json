@@ -1,0 +1,26 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/whatsapp-web",
+      "destination": ".local/bin/whatsapp-web"
+    },
+    {
+      "source": "linux/whatsapp-web.desktop",
+      "destination": ".local/share/applications/whatsapp-web.desktop"
+    },
+    {
+      "source": "linux/whatsapp-web.svg",
+      "destination": ".local/share/icons/hicolor/scalable/apps/whatsapp-web.svg"
+    },
+    {
+      "source": "linux/user.js",
+      "destination": ".local/share/webapps/whatsapp/user.js"
+    },
+    {
+      "source": "linux/userChrome.css",
+      "destination": ".local/share/webapps/whatsapp/chrome/userChrome.css"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+/* Strip browser chrome so WhatsApp Web renders as a standalone app window. */
+#TabsToolbar,
+#nav-bar,
+#PersonalToolbar,
+#sidebar-box,
+#sidebar-main {
+  visibility: collapse !important;
+}
