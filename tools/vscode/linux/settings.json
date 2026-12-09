@@ -1,0 +1,68 @@
+{
+  "[rust]": {
+    "editor.inlayHints.enabled": "off",
+    "editor.semanticHighlighting.enabled": true
+  },
+  "chat.disableAIFeatures": true,
+  "chat.fontSize": 13,
+  "claudeCode.preferredLocation": "panel",
+  "diffEditor.ignoreTrimWhitespace": false,
+  "editor.bracketPairColorization.enabled": false,
+  "editor.cursorBlinking": "solid",
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.find.closeOnResult": true,
+  "editor.fontFamily": "'IBM Plex Mono Text', 'IBM Plex Mono', monospace",
+  "editor.fontLigatures": true,
+  "editor.fontSize": 15,
+  "editor.guides.bracketPairs": false,
+  "editor.inlayHints.enabled": "off",
+  "editor.linkedEditing": true,
+  "editor.smoothScrolling": true,
+  "editor.stickyTabStops": true,
+  "editor.wordWrap": "bounded",
+  "editor.wordWrapColumn": 100,
+  "emmet.includeLanguages": {
+    "templ": "html"
+  },
+  "extensions.ignoreRecommendations": true,
+  "files.exclude": {
+    "**/.jj": true
+  },
+  "git.autofetch": true,
+  "git.confirmSync": false,
+  "github.copilot.enable": {
+    "go": true
+  },
+  "json.schemaDownload.trustedDomains": {
+    "https://aka.ms": true,
+    "https://biomejs.dev": true,
+    "https://developer.microsoft.com/json-schemas/": true,
+    "https://json-schema.org/": true,
+    "https://json.schemastore.org/": true,
+    "https://raw.githubusercontent.com": true,
+    "https://raw.githubusercontent.com/devcontainers/spec/": true,
+    "https://raw.githubusercontent.com/microsoft/vscode/": true,
+    "https://schemastore.azurewebsites.net/": true,
+    "https://spec.openapis.org/": true,
+    "https://www.schemastore.org/": true
+  },
+  "security.workspace.trust.enabled": false,
+  "telemetry.telemetryLevel": "off",
+  "terminal.integrated.fontFamily": "'IBM Plex Mono Text', 'IBM Plex Mono', 'Symbols Nerd Font Mono', monospace",
+  "terminal.integrated.fontSize": 14,
+  "window.autoDetectColorScheme": true,
+  "workbench.activityBar.location": "top",
+  "workbench.diffEditorAssociations": {
+    "*.md": "vscode.markdown.preview.editor"
+  },
+  "workbench.editor.wrapTabs": true,
+  "workbench.editorAssociations": {
+    "*.md": "vscode.markdown.preview.editor"
+  },
+  "workbench.experimental.modernUI": true,
+  "workbench.iconTheme": "vscode-modern-icons",
+  "workbench.startupEditor": "none",
+  "[html]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
+}

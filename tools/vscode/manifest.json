@@ -13,6 +13,14 @@
     {
       "source": "windows/settings.jsonc",
       "destination": "$APPDATA/Code/User/settings.json"
+    },
+    {
+      "source": "linux/settings.json",
+      "destination": ".config/Code - OSS/User/settings.json"
+    },
+    {
+      "source": "linux/code-flags.conf",
+      "destination": ".config/code-flags.conf"
     }
   ]
 }
