@@ -46,6 +46,8 @@
     "https://spec.openapis.org/": true,
     "https://www.schemastore.org/": true
   },
+  "markdown.preview.fontFamily": "'IBM Plex Sans', system-ui, sans-serif",
+  "markdown.preview.fontSize": 16,
   "security.workspace.trust.enabled": false,
   "telemetry.telemetryLevel": "off",
   "terminal.integrated.fontFamily": "'IBM Plex Mono Text', 'IBM Plex Mono', 'Symbols Nerd Font Mono', monospace",
