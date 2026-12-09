@@ -1,3 +1,15 @@
+# uwsm exports PATH to systemd --user on session start, overriding environment.d/10-path.conf
+case ":$PATH:" in
+  *":$HOME/.local/share/mise/shims:"*) ;;
+  *)
+    if [ -r "$HOME/.config/environment.d/10-path.conf" ]; then
+      # shellcheck source=/dev/null
+      . "$HOME/.config/environment.d/10-path.conf"
+      export PATH
+    fi
+    ;;
+esac
+
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
 export QT_QPA_PLATFORM=wayland

@@ -2,9 +2,13 @@
 # ~/.bashrc
 #
 
-# Prepend user and mise shim paths before the interactive guard so non-interactive
+# Source the single PATH definition before the interactive guard so non-interactive
 # shells (SSH commands, login shells, and agents) resolve installed tools.
-[[ ":$PATH:" == *":$HOME/.local/share/mise/shims:"* ]] || export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.pi/agent/bin:$HOME/.cargo/bin:$HOME/go/bin:$PATH"
+if [[ ":$PATH:" != *":$HOME/.local/share/mise/shims:"* && -r "$HOME/.config/environment.d/10-path.conf" ]]; then
+        # shellcheck source=/dev/null
+        source "$HOME/.config/environment.d/10-path.conf"
+        export PATH
+fi
 
 export EDITOR="nvim"
 export VISUAL="nvim"
