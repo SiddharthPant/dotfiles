@@ -584,10 +584,10 @@ hl.window_rule({
     ["hyprbars:no_bar"] = false,
 })
 
--- System monitor (Mission Center — GTK4/libadwaita CSD)
+-- System monitor (GNOME Circle Resources — GTK4/libadwaita CSD)
 hl.window_rule({
-    name   = "floating-mission-center",
-    match  = { class = "^io\\.missioncenter\\.MissionCenter$" },
+    name   = "floating-resources",
+    match  = { class = "^(org\\.gnome|net\\.nokyan)\\.Resources$" },
     float  = true,
     center = true,
     size   = "1280 820",

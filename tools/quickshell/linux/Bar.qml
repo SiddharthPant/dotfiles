@@ -424,7 +424,7 @@ PanelWindow {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => {
                         if (mouse.button === Qt.RightButton) {
-                            Quickshell.execDetached(["missioncenter"]);
+                            Quickshell.execDetached(["resources"]);
                         } else {
                             bar.toggleStatsPopup(bar.rightMarginFor(statsPill));
                         }

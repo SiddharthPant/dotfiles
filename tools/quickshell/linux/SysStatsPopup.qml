@@ -494,7 +494,7 @@ PanelWindow {
                     Text {
                         id: monitorLabel
                         anchors.centerIn: parent
-                        text: "Mission Center"
+                        text: "Resources"
                         color: Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
@@ -506,7 +506,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             popup.open = false;
-                            Quickshell.execDetached(["missioncenter"]);
+                            Quickshell.execDetached(["resources"]);
                         }
                     }
                 }
