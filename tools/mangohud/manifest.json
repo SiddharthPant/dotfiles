@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/MangoHud",
+  "files": [
+    {
+      "source": "linux/MangoHud.conf",
+      "destination": "MangoHud.conf"
+    }
+  ]
+}
