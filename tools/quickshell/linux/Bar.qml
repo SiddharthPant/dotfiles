@@ -334,7 +334,7 @@ PanelWindow {
 
         Item { Layout.fillWidth: true }
 
-        // Right: System Tray + Stats + Network + Media/Audio + Mouse + Bluetooth + Keep Awake + Power
+        // Right: System Tray + Mouse + Stats + Network + Media/Audio + Bluetooth + Keep Awake + Power
         Row {
             spacing: 6
             Layout.alignment: Qt.AlignVCenter
@@ -391,6 +391,59 @@ PanelWindow {
                             }
                         }
                     }
+                }
+            }
+
+            // Mouse battery pill (OpenRazer — visible when mouse is detected)
+            Rectangle {
+                id: mousePill
+                visible: mouseStats.available && mouseStats.battery >= 0
+                height: 26
+                width: mouseRow.implicitWidth + 14
+                radius: Theme.radiusSm
+                color: mousePillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+                border.width: 1
+                border.color: bar.mouseOpen
+                    ? Theme.borderActive
+                    : (mouseStats.battery <= 15 && !mouseStats.charging ? Theme.danger : Theme.border)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Row {
+                    id: mouseRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.textMuted;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 17
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: `${mouseStats.battery}%`
+                        color: {
+                            if (mouseStats.charging) return Theme.ok;
+                            if (mouseStats.battery <= 15) return Theme.danger;
+                            if (mouseStats.battery <= 25) return Theme.warn;
+                            return Theme.text;
+                        }
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                MouseArea {
+                    id: mousePillMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bar.toggleMousePopup(bar.rightMarginFor(mousePill))
                 }
             }
 
@@ -699,59 +752,6 @@ PanelWindow {
                             }
                         }
                     }
-                }
-            }
-
-            // Mouse battery pill (OpenRazer — visible when mouse is detected)
-            Rectangle {
-                id: mousePill
-                visible: mouseStats.available && mouseStats.battery >= 0
-                height: 26
-                width: mouseRow.implicitWidth + 14
-                radius: Theme.radiusSm
-                color: mousePillMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.mouseOpen
-                    ? Theme.borderActive
-                    : (mouseStats.battery <= 15 && !mouseStats.charging ? Theme.danger : Theme.border)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Row {
-                    id: mouseRow
-                    anchors.centerIn: parent
-                    spacing: 4
-                    Text {
-                        text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.textMuted;
-                        }
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 17
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Text {
-                        text: `${mouseStats.battery}%`
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.text;
-                        }
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: mousePillMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.toggleMousePopup(bar.rightMarginFor(mousePill))
                 }
             }
 
