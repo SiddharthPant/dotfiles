@@ -1,12 +1,29 @@
 -- Hyprland 0.57+ Lua configuration for pinaka (RTX 3090 + Acer Predator X34 GS)
 -- Theme: Vanilla Adwaita (Dark / Light)
 
--- Monitor: Acer Predator X34 GS (3440x1440 @ 180 Hz over DP)
+-- Monitors (matched by description so either monitor works on any port)
+-- Acer Predator X34 GS (3440x1440 @ 144 Hz native SDR)
 hl.monitor({
-    output   = "",
-    mode     = "3440x1440@180",
+    output   = "desc:Acer Technologies X34 GS",
+    mode     = "3440x1440@144",
     position = "0x0",
     scale    = 1,
+})
+
+-- LG 27UK650 (3840x2160 @ 60 Hz SDR, 1.5x -> 2560x1440 logical)
+hl.monitor({
+    output   = "desc:LG Electronics LG HDR 4K",
+    mode     = "3840x2160@60",
+    position = "0x0",
+    scale    = 1.5,
+})
+
+-- Fallback for any other display
+hl.monitor({
+    output   = "",
+    mode     = "preferred",
+    position = "auto",
+    scale    = "auto",
 })
 
 -- Autostart (session environment is exported via uwsm: ~/.config/uwsm/{env,env-hyprland})
@@ -36,7 +53,11 @@ hl.config({
         },
         resize_on_border = false,
         allow_tearing    = false,
-        layout           = "scrolling",
+        layout           = "dwindle",
+    },
+
+    dwindle = {
+        preserve_split = true,
     },
 
     decoration = {
@@ -47,15 +68,6 @@ hl.config({
 
     animations = {
         enabled = true,
-    },
-
-    scrolling = {
-        fullscreen_on_one_column = true,
-        column_width             = 0.3333,
-        explicit_column_widths   = "0.3333, 0.5, 0.6667, 1.0",
-        focus_fit_method         = 1,
-        follow_focus             = 1,
-        wrap_focus               = false,
     },
 
     group = {
@@ -99,11 +111,6 @@ hl.config({
         },
     },
 
-    dwindle = {
-        preserve_split = true,
-        force_split    = 2, -- fallback if switching a workspace to dwindle
-    },
-
     xwayland = {
         force_zero_scaling = true,
     },
@@ -137,112 +144,6 @@ hl.animation({ leaf = "layers",        enabled = false })
 hl.animation({ leaf = "fadeLayersIn",  enabled = false })
 hl.animation({ leaf = "fadeLayersOut", enabled = false })
 
--- Dynamic scrolling column sizing: 1 -> full (native), 2 -> 0.5 each, 3+ -> 0.333 scrolling
-local scrolling_bucket = {}
-local scrolling_sync_pending = false
-
-local function sync_scrolling_columns()
-    local ws = hl.get_active_workspace()
-    if not ws or ws.special or ws.tiled_layout ~= "scrolling" then
-        return
-    end
-
-    local tiled = {}
-    local col_xs = {}
-    local active_tiled = false
-    local prev_active = nil
-
-    local function add_col_x(x)
-        if not x then
-            col_xs[#col_xs + 1] = false
-            return
-        end
-        for _, cx in ipairs(col_xs) do
-            if cx and math.abs(cx - x) < 10 then
-                return
-            end
-        end
-        col_xs[#col_xs + 1] = x
-    end
-
-    for _, w in ipairs(hl.get_workspace_windows(ws) or {}) do
-        local is_inactive_tab = w and w.group and w.group.current and w.group.current.address ~= w.address
-        if w and w.mapped and not w.hidden and not is_inactive_tab then
-            if w.active then
-                prev_active = w
-            end
-            if not w.floating then
-                tiled[#tiled + 1] = w
-                add_col_x(w.at and w.at.x)
-                if w.active then
-                    active_tiled = true
-                end
-            end
-        end
-    end
-
-    local count = #col_xs
-    local bucket = count >= 4 and 4 or count
-    local key = ws.addressable_name or tostring(ws.id)
-    if scrolling_bucket[key] == bucket then
-        return
-    end
-    local prev = scrolling_bucket[key]
-    scrolling_bucket[key] = bucket
-
-    if bucket < 2 then
-        return
-    end
-
-    -- 2 -> exact 50/50 edge-to-edge, 3 -> exact 33/33/33 edge-to-edge, 4+ -> 0.3333 scrolling
-    local target = nil
-    if bucket == 2 or bucket == 3 then
-        target = "fit all"
-    elseif prev ~= nil and prev ~= 3 then
-        target = "colresize all 0.3333"
-    end
-    if not target then
-        return
-    end
-
-    if not active_tiled and tiled[1] then
-        hl.dispatch(hl.dsp.focus({ window = "address:" .. tiled[1].address }))
-        hl.dispatch(hl.dsp.layout(target))
-        if prev_active and prev_active.floating then
-            hl.dispatch(hl.dsp.focus({ window = "address:" .. prev_active.address }))
-        end
-    else
-        hl.dispatch(hl.dsp.layout(target))
-    end
-end
-
--- Defer one tick so Hyprland finishes adding/removing columns before fit/colresize runs
-local function schedule_scrolling_sync()
-    if scrolling_sync_pending then
-        return
-    end
-    scrolling_sync_pending = true
-    hl.timer(function()
-        scrolling_sync_pending = false
-        sync_scrolling_columns()
-    end, { timeout = 15, type = "oneshot" })
-end
-
-hl.on("window.open", schedule_scrolling_sync)
-hl.on("window.close", schedule_scrolling_sync)
-hl.on("window.destroy", schedule_scrolling_sync)
-hl.on("window.move_to_workspace", schedule_scrolling_sync)
-hl.on("window.update_state", function(_, changes)
-    if changes and changes.float ~= nil then
-        schedule_scrolling_sync()
-    end
-end)
-hl.on("workspace.active", schedule_scrolling_sync)
-hl.on("config.reloaded", function()
-    scrolling_bucket = {}
-    schedule_scrolling_sync()
-end)
-
 -- Keybindings
 local mainMod = "SUPER"
 
@@ -259,42 +160,8 @@ hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd("nautilus"))
 hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
-local function toggle_column_stack()
-    local win = hl.get_active_window()
-    if not win or win.floating or not win.workspace then return end
-
-    local ax = win.at and win.at.x
-    if not ax then return end
-
-    local stacked, has_next, has_prev = false, false, false
-    for _, w in ipairs(win.workspace:get_windows() or {}) do
-        local is_inactive_tab = w.group and w.group.current and w.group.current.address ~= w.address
-        if w.mapped and not w.hidden and not is_inactive_tab and not w.floating and w.address ~= win.address and w.at then
-            local dx = w.at.x - ax
-            if math.abs(dx) < 10 then
-                stacked = true
-            elseif dx > 10 then
-                has_next = true
-            else
-                has_prev = true
-            end
-        end
-    end
-
-    if stacked or has_next then
-        local res = hl.dispatch(hl.dsp.layout("consume_or_expel next"))
-        if (not res or not res.ok) and has_prev then
-            hl.dispatch(hl.dsp.layout("consume_or_expel prev"))
-        end
-        schedule_scrolling_sync()
-    elseif has_prev then
-        hl.dispatch(hl.dsp.layout("consume_or_expel prev"))
-        schedule_scrolling_sync()
-    end
-end
-
 hl.bind(mainMod .. " + P",         hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + T",         toggle_column_stack)
+hl.bind(mainMod .. " + T",         hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + Escape",    hl.dsp.exec_cmd('flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'))
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
 
@@ -312,32 +179,27 @@ hl.bind(mainMod .. " + Down",  hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + Up",    hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + Right", hl.dsp.focus({ direction = "right" }))
 
--- Move / swap columns & windows (SUPER + SHIFT + H/J/K/L or arrow keys)
-hl.bind(mainMod .. " + SHIFT + H",     hl.dsp.layout("swapcol l"))
+-- Move / swap windows (SUPER + SHIFT + H/J/K/L or arrow keys)
+hl.bind(mainMod .. " + SHIFT + H",     hl.dsp.window.move({ direction = "left" }))
 hl.bind(mainMod .. " + SHIFT + J",     hl.dsp.window.move({ direction = "down" }))
 hl.bind(mainMod .. " + SHIFT + K",     hl.dsp.window.move({ direction = "up" }))
-hl.bind(mainMod .. " + SHIFT + L",     hl.dsp.layout("swapcol r"))
-hl.bind(mainMod .. " + SHIFT + Left",  hl.dsp.layout("swapcol l"))
+hl.bind(mainMod .. " + SHIFT + L",     hl.dsp.window.move({ direction = "right" }))
+hl.bind(mainMod .. " + SHIFT + Left",  hl.dsp.window.move({ direction = "left" }))
 hl.bind(mainMod .. " + SHIFT + Down",  hl.dsp.window.move({ direction = "down" }))
 hl.bind(mainMod .. " + SHIFT + Up",    hl.dsp.window.move({ direction = "up" }))
-hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.layout("swapcol r"))
+hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.window.move({ direction = "right" }))
 
--- Keyboard column/window resize (SUPER + CTRL + H/J/K/L or arrow keys)
-hl.bind(mainMod .. " + CTRL + H",     hl.dsp.layout("colresize -conf"))
-hl.bind(mainMod .. " + CTRL + L",     hl.dsp.layout("colresize +conf"))
+-- Keyboard window resize (SUPER + CTRL + H/J/K/L or arrow keys)
+hl.bind(mainMod .. " + CTRL + H",     hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + L",     hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + K",     hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + J",     hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
-hl.bind(mainMod .. " + CTRL + Left",  hl.dsp.layout("colresize -conf"))
-hl.bind(mainMod .. " + CTRL + Right", hl.dsp.layout("colresize +conf"))
+hl.bind(mainMod .. " + CTRL + Left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + CTRL + Right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + Up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
 hl.bind(mainMod .. " + CTRL + Down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
 
 -- Window groups (tabs)
-local function toggle_window_group()
-    hl.dispatch(hl.dsp.group.toggle())
-    schedule_scrolling_sync()
-end
-
 local function group_move(dir)
     return function()
         local win = hl.get_active_window()
@@ -347,11 +209,10 @@ local function group_move(dir)
         else
             hl.dispatch(hl.dsp.window.move({ into_or_create_group = dir }))
         end
-        schedule_scrolling_sync()
     end
 end
 
-hl.bind(mainMod .. " + G",           toggle_window_group)
+hl.bind(mainMod .. " + G",           hl.dsp.group.toggle())
 hl.bind(mainMod .. " + SHIFT + G",   hl.dsp.group.lock())
 hl.bind(mainMod .. " + Tab",          hl.dsp.group.next())
 hl.bind(mainMod .. " + SHIFT + Tab",  hl.dsp.group.prev())
@@ -518,7 +379,6 @@ hl.on("window.title", function(win)
         hl.dispatch(hl.dsp.window.float({ action = "toggle" }))
         hl.dispatch(hl.dsp.window.resize({ x = 520, y = 680 }))
         hl.dispatch(hl.dsp.window.center())
-        schedule_scrolling_sync()
     end
 end)
 hl.on("window.destroy", function(win)
