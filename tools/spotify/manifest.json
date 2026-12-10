@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config",
+  "files": [
+    {
+      "source": "linux/spotify-launcher.conf",
+      "destination": "spotify-launcher.conf"
+    }
+  ]
+}
