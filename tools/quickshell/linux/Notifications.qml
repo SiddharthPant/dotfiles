@@ -350,8 +350,8 @@ Item {
             top: Theme.barHeight + 8
         }
 
-        implicitWidth: 430
-        implicitHeight: toastCol.implicitHeight + 4
+        implicitWidth: 432
+        implicitHeight: Theme.snapEven(toastCol.implicitHeight + 4)
         color: "transparent"
 
         WlrLayershell.layer: WlrLayer.Overlay
@@ -566,7 +566,7 @@ Item {
         }
 
         implicitWidth: 820
-        implicitHeight: Math.min(580, Math.max(clockCol.implicitHeight, root.count > 0 ? trayCol.implicitHeight : 0) + 32)
+        implicitHeight: Math.min(580, Theme.snapEven(Math.max(clockCol.implicitHeight, root.count > 0 ? trayCol.implicitHeight : 0) + 32))
         color: "transparent"
 
         WlrLayershell.layer: WlrLayer.Overlay

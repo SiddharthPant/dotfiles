@@ -40,6 +40,12 @@ Singleton {
     readonly property int radius: 6
     readonly property int radiusSm: 4
 
+    // Snap PanelWindow margins/dimensions to even logical pixels so fractional
+    // scaling (e.g. 1.5x on 4K) lands on exact integer physical pixels.
+    function snapEven(v) {
+        return Math.ceil(v / 2) * 2;
+    }
+
     function applySystemTheme(isDark) {
         const mode = isDark ? "dark" : "light";
         const gscheme = isDark ? "prefer-dark" : "prefer-light";

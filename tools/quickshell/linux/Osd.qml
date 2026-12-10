@@ -77,7 +77,7 @@ Item {
             bottom: 48
         }
 
-        implicitWidth: 230
+        implicitWidth: 232
         implicitHeight: 42
         color: "transparent"
 

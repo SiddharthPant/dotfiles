@@ -30,11 +30,11 @@ PanelWindow {
 
     margins {
         top: Theme.barHeight + 6
-        left: Math.max(10, anchorLeftMargin)
+        left: Theme.snapEven(Math.max(10, anchorLeftMargin))
     }
 
     implicitWidth: 320
-    implicitHeight: contentCol.implicitHeight + 28
+    implicitHeight: Theme.snapEven(contentCol.implicitHeight + 28)
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
