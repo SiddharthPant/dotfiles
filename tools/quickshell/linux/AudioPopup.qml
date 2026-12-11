@@ -300,28 +300,34 @@ PanelWindow {
 
     // --- Label helpers ---
 
+    function singleLine(s) {
+        return (s || "").replace(/\s+/g, " ").trim();
+    }
+
     function nodePrimaryLabel(node) {
         if (!node) return "None";
         if (node.isStream && node.properties) {
-            const appName = node.properties["application.name"] || node.properties["media.name"];
-            if (appName && appName.length > 0) return appName;
+            const appName = singleLine(node.properties["application.name"] || node.properties["media.name"]);
+            if (appName.length > 0) return appName;
         }
-        if (node.nickname && node.nickname.length > 0) return node.nickname;
-        if (node.description && node.description.length > 0) return node.description;
-        return node.name || "Audio Device";
+        const nick = singleLine(node.nickname);
+        if (nick.length > 0) return nick;
+        const desc = singleLine(node.description);
+        if (desc.length > 0) return desc;
+        return singleLine(node.name) || "Audio Device";
     }
 
     function nodeDetailLabel(node) {
         if (!node || !node.properties) return "";
         if (node.isStream) {
-            const appName = node.properties["application.name"] || "";
-            const mediaName = node.properties["media.name"] || "";
+            const appName = singleLine(node.properties["application.name"]);
+            const mediaName = singleLine(node.properties["media.name"]);
             if (mediaName.length > 0 && mediaName.toLowerCase() !== appName.toLowerCase()) {
                 return mediaName;
             }
             return "";
         }
-        const prof = node.properties["device.profile.description"] || "";
+        const prof = singleLine(node.properties["device.profile.description"]);
         const primary = nodePrimaryLabel(node);
         if (prof.length > 0 && primary.toLowerCase().indexOf(prof.toLowerCase()) === -1) {
             return prof;
@@ -820,10 +826,12 @@ PanelWindow {
                                             }
                                             Text {
                                                 text: otherCard.primaryText
+                                                textFormat: Text.PlainText
                                                 color: Theme.text
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: Theme.fontSizeSm
                                                 font.bold: otherCard.detailText.length > 0
+                                                maximumLineCount: 1
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: otherCard.detailText.length === 0
                                                 Layout.maximumWidth: otherCard.detailText.length > 0 ? 140 : Number.POSITIVE_INFINITY
@@ -831,9 +839,11 @@ PanelWindow {
                                             Text {
                                                 visible: otherCard.detailText.length > 0
                                                 text: `· ${otherCard.detailText}`
+                                                textFormat: Text.PlainText
                                                 color: Theme.textMuted
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: Theme.fontSizeSm
+                                                maximumLineCount: 1
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
                                             }
@@ -1036,6 +1046,7 @@ PanelWindow {
                                         color: nowPlayingMouse.containsMouse ? Theme.surfaceHover : Theme.bg
                                         border.width: 1
                                         border.color: nowPlayingMouse.containsMouse ? Theme.borderActive : Theme.border
+                                        clip: true
 
                                         MouseArea {
                                             id: nowPlayingMouse
@@ -1080,34 +1091,44 @@ PanelWindow {
 
                                             ColumnLayout {
                                                 Layout.fillWidth: true
+                                                Layout.minimumWidth: 0
                                                 spacing: 2
 
                                                 Text {
-                                                    text: (popup.activePlayer && popup.activePlayer.trackTitle) ? popup.activePlayer.trackTitle : "No track playing"
+                                                    readonly property string cleanTitle: popup.activePlayer ? popup.singleLine(popup.activePlayer.trackTitle) : ""
+                                                    text: cleanTitle.length > 0 ? cleanTitle : "No track playing"
+                                                    textFormat: Text.PlainText
                                                     color: Theme.text
                                                     font.family: Theme.fontFamily
                                                     font.pixelSize: Theme.fontSizeSm
                                                     font.bold: true
+                                                    maximumLineCount: 1
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
                                                 }
 
                                                 Text {
-                                                    visible: text.length > 0
-                                                    text: (popup.activePlayer && popup.activePlayer.trackArtist) ? popup.activePlayer.trackArtist : ""
+                                                    readonly property string cleanArtist: popup.activePlayer ? popup.singleLine(popup.activePlayer.trackArtist) : ""
+                                                    visible: cleanArtist.length > 0
+                                                    text: cleanArtist
+                                                    textFormat: Text.PlainText
                                                     color: Theme.textMuted
                                                     font.family: Theme.fontFamily
                                                     font.pixelSize: 12
+                                                    maximumLineCount: 1
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
                                                 }
 
                                                 Text {
-                                                    visible: text.length > 0
-                                                    text: (popup.activePlayer && popup.activePlayer.trackAlbum) ? popup.activePlayer.trackAlbum : ""
+                                                    readonly property string cleanAlbum: popup.activePlayer ? popup.singleLine(popup.activePlayer.trackAlbum) : ""
+                                                    visible: cleanAlbum.length > 0
+                                                    text: cleanAlbum
+                                                    textFormat: Text.PlainText
                                                     color: Theme.textDim
                                                     font.family: Theme.fontFamily
                                                     font.pixelSize: 11
+                                                    maximumLineCount: 1
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
                                                 }
@@ -1441,9 +1462,11 @@ PanelWindow {
                                                                     }
                                                                     Text {
                                                                         text: mediaStreamCard.detailText.length > 0 ? mediaStreamCard.detailText : mediaStreamCard.primaryText
+                                                                        textFormat: Text.PlainText
                                                                         color: Theme.text
                                                                         font.family: Theme.fontFamily
                                                                         font.pixelSize: Theme.fontSizeSm
+                                                                        maximumLineCount: 1
                                                                         elide: Text.ElideRight
                                                                         Layout.fillWidth: true
                                                                     }

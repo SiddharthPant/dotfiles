@@ -118,6 +118,10 @@ PanelWindow {
         return count;
     }
 
+    function singleLine(s) {
+        return (s || "").replace(/\s+/g, " ").trim();
+    }
+
     readonly property var activeMediaPlayer: {
         const list = Mpris.players ? Mpris.players.values : [];
         let fallback = null;
@@ -626,6 +630,7 @@ PanelWindow {
                             ? Theme.surfaceHover
                             : "transparent"
                         anchors.verticalCenter: parent.verticalCenter
+                        clip: true
 
                         Row {
                             id: mediaRow
@@ -659,11 +664,16 @@ PanelWindow {
 
                             // Track label (click to open unified Audio & Media popup scrolled to Media)
                             Text {
-                                readonly property string rawTitle: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackTitle || bar.activeMediaPlayer.identity || "Media") : ""
-                                readonly property string rawArtist: bar.activeMediaPlayer ? (bar.activeMediaPlayer.trackArtist || "") : ""
+                                readonly property string rawTitle: bar.activeMediaPlayer
+                                    ? (bar.singleLine(bar.activeMediaPlayer.trackTitle) || bar.singleLine(bar.activeMediaPlayer.identity) || "Media")
+                                    : ""
+                                readonly property string rawArtist: bar.activeMediaPlayer ? bar.singleLine(bar.activeMediaPlayer.trackArtist) : ""
                                 text: rawArtist.length > 0 ? `${rawTitle} · ${rawArtist}` : rawTitle
+                                textFormat: Text.PlainText
                                 width: Math.min(implicitWidth, 210)
+                                maximumLineCount: 1
                                 elide: Text.ElideRight
+                                clip: true
                                 color: (bar.activeMediaPlayer && bar.activeMediaPlayer.isPlaying) ? Theme.text : Theme.textMuted
                                 font.family: Theme.fontFamily
                                 font.pixelSize: Theme.fontSizeSm
