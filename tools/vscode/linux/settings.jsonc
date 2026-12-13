@@ -59,7 +59,7 @@
   },
   "workbench.editor.wrapTabs": true,
   "workbench.editorAssociations": {
-    "*.md": "vscode.markdown.editor"
+    "*.md": "vscode.markdown.editor",
   },
   "workbench.experimental.modernUI": true,
   "workbench.iconTheme": "vscode-modern-icons",
@@ -68,4 +68,5 @@
     "editor.defaultFormatter": "oxc.oxc-vscode",
   },
   "explorer.confirmDragAndDrop": false,
+  "go.toolsManagement.autoUpdate": true,
 }
