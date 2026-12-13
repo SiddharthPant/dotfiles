@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/aymanbagabas/go-udiff"
@@ -80,7 +81,7 @@ func run(args []string) error {
 		if cmd == "pull" {
 			src, dst = dst, src
 		}
-		out, err := syncFile(cmd, src, dst)
+		out, err := syncFile(cmd, src, dst, f.ignoreFields...)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			failed++
@@ -96,15 +97,17 @@ func run(args []string) error {
 
 // file pairs a file in the repo with where it is installed.
 type file struct {
-	repo, home string
+	repo, home   string
+	ignoreFields []string
 }
 
 type manifest struct {
 	Schema          string `json:"$schema"`
 	DestinationRoot string `json:"destinationRoot"`
 	Files           []struct {
-		Source      string `json:"source"`
-		Destination string `json:"destination"`
+		Source       string   `json:"source"`
+		Destination  string   `json:"destination"`
+		IgnoreFields []string `json:"ignoreFields,omitempty"`
 	} `json:"files"`
 }
 
@@ -147,6 +150,11 @@ func loadManifest(path, sys string) ([]file, error) {
 
 	var files []file
 	for _, entry := range m.Files {
+		for i, name := range entry.IgnoreFields {
+			if name == "" || slices.Contains(entry.IgnoreFields[:i], name) {
+				return nil, fmt.Errorf("%s: ignoreFields requires unique, nonempty field names", entry.Source)
+			}
+		}
 		platform, _, _ := strings.Cut(entry.Source, "/")
 		applies, known := platforms[platform]
 		if !known {
@@ -169,11 +177,14 @@ func loadManifest(path, sys string) ([]file, error) {
 		}
 		src := filepath.Join(filepath.Dir(path), filepath.FromSlash(entry.Source))
 		err = filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() && len(entry.IgnoreFields) > 0 {
+				return fmt.Errorf("%s: ignoreFields requires a single JSON file", path)
+			}
 			if err != nil || d.IsDir() {
 				return err
 			}
 			rel, err := filepath.Rel(src, path)
-			files = append(files, file{repo: path, home: filepath.Join(dst, rel)})
+			files = append(files, file{repo: path, home: filepath.Join(dst, rel), ignoreFields: entry.IgnoreFields})
 			return err
 		})
 		if err != nil {
@@ -231,7 +242,7 @@ func expand(path string) (string, error) {
 }
 
 // syncFile copies src over dst when they differ, or for diff only describes the difference.
-func syncFile(cmd, src, dst string) (string, error) {
+func syncFile(cmd, src, dst string, ignoreFields ...string) (string, error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return "", err
@@ -242,6 +253,17 @@ func syncFile(cmd, src, dst string) (string, error) {
 		return "", err
 	}
 
+	modeFrom := src
+	if len(ignoreFields) != 0 {
+		data, old, err = syncJSON(cmd, src, dst, data, old, ignoreFields)
+		if err != nil {
+			return "", err
+		}
+		if exists {
+			modeFrom = dst
+		}
+	}
+
 	switch {
 	case exists && bytes.Equal(old, data):
 		return paint("same", dim) + " " + dst + "\n", nil
@@ -250,7 +272,7 @@ func syncFile(cmd, src, dst string) (string, error) {
 	case cmd == "diff":
 		return renderDiff(dst, src, string(old), string(data)), nil
 	}
-	if err := writeFile(dst, data, src); err != nil {
+	if err := writeFile(dst, data, modeFrom); err != nil {
 		return "", fmt.Errorf("copy to %s: %w", dst, err)
 	}
 	return paint("copied", green) + " " + src + " -> " + dst + "\n", nil

@@ -26,6 +26,12 @@
           "destination": {
             "description": "Where the source is installed: relative to destinationRoot, or absolute, e.g. $APPDATA/Code/User/settings.json. Uses the same variables as destinationRoot.",
             "type": "string"
+          },
+          "ignoreFields": {
+            "description": "Local-only top-level keys in one JSON object. Diff hides them, pull omits them, and install preserves the values already on that machine.",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
           }
         }
       }
