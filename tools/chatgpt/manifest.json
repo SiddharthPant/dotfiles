@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/chatgpt.desktop",
+      "destination": ".local/share/applications/chatgpt.desktop"
+    }
+  ]
+}
