@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
+import Quickshell.Io
+import Quickshell.Services.UPower
 
 PanelWindow {
     id: popup
@@ -41,6 +43,131 @@ PanelWindow {
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: adapter ? adapter.enabled : false
     readonly property bool btScanning: adapter ? adapter.discovering : false
+    property bool ownsScan: false
+    property var signalLevels: ({})
+    property string pendingPath: ""
+    property string pendingStatus: ""
+    property BluetoothDevice failedLink: null
+    property string errorText: ""
+
+    // Discovering is shared by all clients, but StopDiscovery is per client.
+    function stopScan() {
+        if (ownsScan && btScanning) {
+            ownsScan = false;
+            adapter.discovering = false;
+        }
+    }
+
+    onOpenChanged: if (!open) stopScan()
+    onBtScanningChanged: {
+        if (!btScanning) ownsScan = false;
+        else if (!open) stopScan();
+    }
+    onBtEnabledChanged: if (!btEnabled) ownsScan = false
+
+    // Quickshell 0.3.2 doesn't expose Device1.RSSI. Read all devices in one call.
+    Timer {
+        id: signalTimer
+        interval: 1500
+        repeat: true
+        triggeredOnStart: true
+        running: popup.open && popup.btEnabled && popup.btScanning
+        onTriggered: if (!signalRead.running) signalRead.running = true
+        onRunningChanged: if (!running) popup.signalLevels = {}
+    }
+
+    Process {
+        id: signalRead
+        command: ["busctl", "--system", "--json=short", "--timeout=2s", "call",
+                  "org.bluez", "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!signalTimer.running) return;
+                const levels = {};
+                try {
+                    const objects = JSON.parse(this.text).data[0];
+                    for (const path in objects) {
+                        const rssi = objects[path]["org.bluez.Device1"]?.RSSI?.data;
+                        if (Number.isFinite(rssi) && rssi < 0) levels[path] = rssi;
+                    }
+                } catch (e) {
+                    // A stopped Bluetooth service can return an empty response.
+                }
+                popup.signalLevels = levels;
+            }
+        }
+    }
+
+    function batteryPercent(dev) {
+        if (!dev.connected) return -1;
+        if (dev.batteryAvailable) return Math.round(dev.battery * 100);
+        // Linux HID devices can report a battery through UPower alone.
+        const prefix = "hid-" + dev.address.toLowerCase() + "-battery";
+        for (const power of UPower.devices.values) {
+            if (!power.ready || !power.nativePath.toLowerCase().split("/").pop().startsWith(prefix)) continue;
+            if ((power.percentage > 0 && power.percentage <= 1) || power.state === UPowerDeviceState.Empty)
+                return Math.round(power.percentage * 100);
+        }
+        return -1;
+    }
+
+    function isConnected(dev) {
+        return dev.connected && !dev.pairing && dev.dbusPath !== pendingPath && dev !== failedLink;
+    }
+
+    // A failed profile connection can leave the pairing link up for a few seconds.
+    Connections {
+        target: popup.failedLink
+        function onConnectedChanged() {
+            if (!popup.failedLink?.connected) popup.failedLink = null;
+        }
+    }
+
+    function toggleDevice(dev) {
+        if (dev.pairing || dev.state === BluetoothDeviceState.Connecting
+                || dev.state === BluetoothDeviceState.Disconnecting || dev.dbusPath === pendingPath) return;
+        errorText = "";
+        if (dev.connected && dev !== failedLink) {
+            dev.disconnect();
+        } else if (dev.paired && dev !== failedLink) {
+            dev.connect();
+        } else if (!pendingPath) {
+            pendingPath = dev.dbusPath;
+            if (dev === failedLink) failedLink = null;
+            pendingStatus = dev.paired ? "Connecting..." : "Pairing...";
+            pairProcess.exec(["/usr/bin/python3", Quickshell.shellPath("bluetooth-pair.py"), pendingPath]);
+        }
+    }
+
+    // Pair creates a temporary link. Only count it once Connect has completed.
+    Process {
+        id: pairProcess
+        stdout: SplitParser {
+            onRead: line => {
+                if (line === "connecting") popup.pendingStatus = "Connecting...";
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: if (this.text.trim()) console.warn("Bluetooth pairing", this.text.trim())
+        }
+        onExited: (code, status) => {
+            if (code !== 0 || status !== 0) {
+                const link = popup.sortedDevices.find(d => d.dbusPath === popup.pendingPath);
+                if (link?.connected) popup.failedLink = link;
+                popup.errorText = popup.pendingStatus === "Connecting..."
+                    ? "Connection failed — retry"
+                    : "Pairing failed — try Overskride";
+                clearError.restart();
+            }
+            popup.pendingPath = "";
+        }
+    }
+
+    Timer {
+        id: clearError
+        interval: 8000
+        onTriggered: popup.errorText = ""
+    }
 
     readonly property var sortedDevices: {
         const raw = Bluetooth.devices ? Bluetooth.devices.values : [];
@@ -53,7 +180,7 @@ PanelWindow {
             list.push(d);
         }
         list.sort((a, b) => {
-            if (a.connected !== b.connected) return a.connected ? -1 : 1;
+            if (isConnected(a) !== isConnected(b)) return isConnected(a) ? -1 : 1;
             if (a.paired !== b.paired) return a.paired ? -1 : 1;
             const an = (a.name || a.deviceName || a.address || "").toLowerCase();
             const bn = (b.name || b.deviceName || b.address || "").toLowerCase();
@@ -65,7 +192,7 @@ PanelWindow {
     readonly property int connectedCount: {
         let c = 0;
         for (let i = 0; i < sortedDevices.length; i++) {
-            if (sortedDevices[i].connected) c++;
+            if (isConnected(sortedDevices[i])) c++;
         }
         return c;
     }
@@ -83,21 +210,14 @@ PanelWindow {
 
     function deviceStatus(dev) {
         if (!dev) return "";
+        if (dev.dbusPath === pendingPath) return pendingStatus;
+        if (dev === failedLink) return "Retry";
         if (dev.pairing) return "Pairing...";
         if (dev.state === BluetoothDeviceState.Connecting) return "Connecting...";
         if (dev.state === BluetoothDeviceState.Disconnecting) return "Disconnecting...";
-        if (dev.connected) {
-            if (dev.batteryAvailable) return `${Math.round(dev.battery * 100)}%`;
-            return "Connected";
-        }
+        if (dev.connected) return "Connected";
         if (dev.paired) return "Paired";
         return "Pair";
-    }
-
-    onOpenChanged: {
-        if (!open && adapter && adapter.discovering) {
-            adapter.discovering = false;
-        }
     }
 
     Rectangle {
@@ -147,7 +267,7 @@ PanelWindow {
                     Text {
                         id: scanLabel
                         anchors.centerIn: parent
-                        text: popup.btScanning ? "Stop Scan" : "Scan"
+                        text: popup.btScanning ? (popup.ownsScan ? "Stop Scan" : "Scanning...") : "Scan"
                         color: popup.btScanning ? Theme.text : Theme.textMuted
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
@@ -155,11 +275,17 @@ PanelWindow {
 
                     MouseArea {
                         id: scanMouse
+                        enabled: !popup.btScanning || popup.ownsScan
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (popup.adapter) popup.adapter.discovering = !popup.adapter.discovering;
+                            if (popup.btScanning) {
+                                popup.stopScan();
+                            } else if (popup.adapter) {
+                                popup.ownsScan = true;
+                                popup.adapter.discovering = true;
+                            }
                         }
                     }
                 }
@@ -226,13 +352,19 @@ PanelWindow {
                 model: popup.sortedDevices
 
                 delegate: Rectangle {
+                    id: deviceRow
                     required property var modelData
+                    readonly property bool connected: popup.isConnected(modelData)
+                    readonly property bool pending: popup.pendingPath === modelData.dbusPath
+                    readonly property int battery: connected ? popup.batteryPercent(modelData) : -1
+                    readonly property var rssi: popup.signalLevels[modelData.dbusPath]
+                    readonly property bool canForget: modelData.paired && !modelData.connected && !pending
                     width: ListView.view.width
                     height: 42
                     radius: Theme.radiusSm
                     color: devMouse.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.width: 1
-                    border.color: modelData.connected ? Theme.ok : Theme.border
+                    border.color: connected ? Theme.ok : Theme.border
 
                     RowLayout {
                         anchors.fill: parent
@@ -242,31 +374,79 @@ PanelWindow {
 
                         Text {
                             text: popup.deviceGlyph(modelData.icon)
-                            color: modelData.connected ? Theme.ok : Theme.textMuted
+                            color: deviceRow.connected ? Theme.ok : Theme.textMuted
                             font.family: Theme.fontFamily
                             font.pixelSize: 17
                         }
 
                         Text {
                             text: modelData.name || modelData.deviceName || modelData.address
-                            color: modelData.connected ? Theme.text : Theme.textMuted
+                            textFormat: Text.PlainText
+                            color: deviceRow.connected ? Theme.text : Theme.textMuted
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
-                            font.bold: modelData.connected
+                            font.bold: deviceRow.connected
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
 
                         Text {
+                            visible: deviceRow.battery >= 0
+                            readonly property var icons: ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+                            text: visible ? `${icons[Math.round(deviceRow.battery / 10)]} ${deviceRow.battery}%` : ""
+                            color: deviceRow.battery <= 15 ? Theme.danger : Theme.textMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                        }
+
+                        Text {
+                            visible: deviceRow.rssi !== undefined
+                            text: visible ? `${deviceRow.rssi} dBm` : ""
+                            color: Theme.textMuted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                        }
+
+                        Item {
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 16
+
+                            Repeater {
+                                model: [-90, -80, -70, -60]
+                                Rectangle {
+                                    required property int index
+                                    required property int modelData
+                                    x: index * 5
+                                    anchors.bottom: parent.bottom
+                                    width: 3
+                                    height: 4 + index * 4
+                                    radius: 1
+                                    color: deviceRow.rssi >= modelData ? Theme.text : Theme.borderActive
+                                }
+                            }
+                            Rectangle {
+                                visible: deviceRow.rssi === undefined
+                                anchors.centerIn: parent
+                                width: 22
+                                height: 2
+                                rotation: 45
+                                radius: 1
+                                color: Theme.textMuted
+                            }
+                        }
+
+                        Text {
                             text: popup.deviceStatus(modelData)
-                            color: modelData.connected ? Theme.ok : Theme.textDim
+                            Layout.minimumWidth: deviceRow.canForget ? 42 : 72
+                            horizontalAlignment: Text.AlignRight
+                            color: deviceRow.connected ? Theme.ok : Theme.textDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
                         }
 
                         // Forget button for paired disconnected devices
                         Rectangle {
-                            visible: modelData.paired && !modelData.connected
+                            visible: deviceRow.canForget
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
                             radius: Theme.radiusSm
@@ -293,24 +473,16 @@ PanelWindow {
                     MouseArea {
                         id: devMouse
                         anchors.fill: parent
-                        anchors.rightMargin: (modelData.paired && !modelData.connected) ? 28 : 0
+                        anchors.rightMargin: deviceRow.canForget ? 30 : 0
+                        enabled: !deviceRow.pending && (!popup.pendingPath || modelData.paired || modelData.connected)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (modelData.connected) {
-                                modelData.disconnect();
-                            } else if (modelData.paired) {
-                                modelData.connect();
-                            } else {
-                                modelData.trusted = true;
-                                modelData.pair();
-                            }
-                        }
+                        onClicked: popup.toggleDevice(modelData)
                     }
                 }
             }
 
-            // Footer (Advanced TUI button)
+            // Footer
             RowLayout {
                 Layout.fillWidth: true
                 Rectangle {
@@ -342,10 +514,10 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: popup.btEnabled
-                    text: popup.btScanning
+                    text: popup.errorText || (popup.btScanning
                         ? "Scanning..."
-                        : (popup.connectedCount > 0 ? `${popup.connectedCount} connected` : "Ready")
-                    color: Theme.textDim
+                        : (popup.connectedCount > 0 ? `${popup.connectedCount} connected` : "Ready"))
+                    color: popup.errorText ? Theme.danger : Theme.textDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
                 }

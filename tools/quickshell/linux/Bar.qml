@@ -18,6 +18,7 @@ PanelWindow {
     property bool statsOpen: false
     property bool audioOpen: false
     property bool bluetoothOpen: false
+    property int btConnectedCount: 0
     property bool networkOpen: false
     property bool powerOpen: false
     property bool mouseOpen: false
@@ -107,15 +108,6 @@ PanelWindow {
             if (nets[i] && nets[i].connected) return nets[i];
         }
         return null;
-    }
-
-    readonly property int btConnectedCount: {
-        const devs = Bluetooth.devices ? Bluetooth.devices.values : [];
-        let count = 0;
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i] && devs[i].connected) count++;
-        }
-        return count;
     }
 
     function singleLine(s) {

@@ -49,6 +49,7 @@ ShellRoot {
         statsOpen: statsPopup.open
         audioOpen: audioPopup.open
         bluetoothOpen: bluetoothPopup.open
+        btConnectedCount: bluetoothPopup.connectedCount
         networkOpen: networkPopup.open
         powerOpen: powerPopup.open
         mouseOpen: mousePopup.open

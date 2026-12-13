@@ -47,6 +47,10 @@
       "destination": "AudioPopup.qml"
     },
     {
+      "source": "linux/bluetooth-pair.py",
+      "destination": "bluetooth-pair.py"
+    },
+    {
       "source": "linux/BluetoothPopup.qml",
       "destination": "BluetoothPopup.qml"
     },
