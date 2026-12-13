@@ -13,6 +13,7 @@ PanelWindow {
     property int notificationCount: 0
     property bool notificationsDnd: false
     property bool notificationsOpen: false
+    property bool clipboardOpen: false
     property bool statsOpen: false
     property bool audioOpen: false
     property bool bluetoothOpen: false
@@ -35,10 +36,15 @@ PanelWindow {
     signal toggleNetworkPopup(int rightMargin)
     signal toggleKeepAwakePopup(int rightMargin)
     signal togglePowerPopup(int rightMargin)
+    signal toggleClipboardPopup(int rightMargin)
     signal toggleLauncher()
     signal toggleNotifications()
     signal toggleNotificationsDnd()
     signal closePopups()
+
+    function toggleClipboard() {
+        toggleClipboardPopup(rightMarginFor(clipboardPill));
+    }
 
     function rightMarginFor(item) {
         if (!item) return 10;
@@ -354,6 +360,13 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            PanelIconButton {
+                id: clipboardPill
+                glyph: "󰅌"
+                selected: bar.clipboardOpen
+                onClicked: bar.toggleClipboard()
             }
 
             // Mouse battery pill (OpenRazer — visible when mouse is detected)

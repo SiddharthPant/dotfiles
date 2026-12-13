@@ -11,6 +11,14 @@
       "destination": "Theme.qml"
     },
     {
+      "source": "linux/clipboard.sh",
+      "destination": "clipboard.sh"
+    },
+    {
+      "source": "linux/clipboard.cpp",
+      "destination": "clipboard.cpp"
+    },
+    {
       "source": "linux/stats.py",
       "destination": "stats.py"
     },

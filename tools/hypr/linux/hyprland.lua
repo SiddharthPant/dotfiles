@@ -31,8 +31,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprctl setcursor Adwaita 24")
     hl.exec_cmd("uwsm app -- quickshell")
     hl.exec_cmd("uwsm app -- hypridle")
-    hl.exec_cmd("uwsm app -- wl-paste --type text --watch cliphist store")
-    hl.exec_cmd("uwsm app -- wl-paste --type image --watch cliphist store")
 
     -- One-shot startup layout (no sticky rules; future windows open normally):
     -- Workspace 1: Firefox (left) + Ghostty 1-tab group (right); Scratchpad: Nautilus

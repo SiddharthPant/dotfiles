@@ -49,6 +49,7 @@ ShellRoot {
         activeMediaPlayer: audioPopup.activePlayer
         wiredDevice: networkPopup.wiredDevice
         wifiDevice: networkPopup.wifiDevice
+        clipboardOpen: clipboard.open
         notificationCount: notifications.count
         notificationsDnd: notifications.dnd
         notificationsOpen: notifications.open
@@ -79,6 +80,7 @@ ShellRoot {
         onToggleKeepAwakePopup: margin => root.togglePopup(keepAwakePopup, margin)
         onTogglePowerPopup: margin => root.togglePopup(powerPopup, margin)
         onToggleLauncher: root.togglePopup(launcher)
+        onToggleClipboardPopup: margin => root.togglePopup(clipboard, margin)
         onToggleNotifications: root.togglePopup(notifications)
         onToggleNotificationsDnd: notifications.dnd = !notifications.dnd
     }
@@ -159,6 +161,7 @@ ShellRoot {
 
     Clipboard {
         id: clipboard
+        screen: bar.screen
     }
 
     Notifications {
@@ -180,7 +183,7 @@ ShellRoot {
 
     IpcHandler {
         target: "clipboard"
-        function toggle() { root.togglePopup(clipboard); }
+        function toggle() { bar.toggleClipboard(); }
     }
 
     IpcHandler {
