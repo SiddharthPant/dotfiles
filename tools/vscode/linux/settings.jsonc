@@ -1,7 +1,7 @@
 {
   "[rust]": {
     "editor.inlayHints.enabled": "off",
-    "editor.semanticHighlighting.enabled": true
+    "editor.semanticHighlighting.enabled": true,
   },
   "chat.disableAIFeatures": true,
   "chat.fontSize": 13,
@@ -22,16 +22,16 @@
   "editor.wordWrap": "bounded",
   "editor.wordWrapColumn": 100,
   "emmet.includeLanguages": {
-    "templ": "html"
+    "templ": "html",
   },
   "extensions.ignoreRecommendations": true,
   "files.exclude": {
-    "**/.jj": true
+    "**/.jj": true,
   },
   "git.autofetch": true,
   "git.confirmSync": false,
   "github.copilot.enable": {
-    "go": true
+    "go": true,
   },
   "json.schemaDownload.trustedDomains": {
     "https://aka.ms": true,
@@ -44,7 +44,7 @@
     "https://raw.githubusercontent.com/microsoft/vscode/": true,
     "https://schemastore.azurewebsites.net/": true,
     "https://spec.openapis.org/": true,
-    "https://www.schemastore.org/": true
+    "https://www.schemastore.org/": true,
   },
   "markdown.preview.fontFamily": "'IBM Plex Sans', system-ui, sans-serif",
   "markdown.preview.fontSize": 16,
@@ -55,16 +55,17 @@
   "window.autoDetectColorScheme": true,
   "workbench.activityBar.location": "top",
   "workbench.diffEditorAssociations": {
-    "*.md": "vscode.markdown.preview.editor"
+    "*.md": "vscode.markdown.preview.editor",
   },
   "workbench.editor.wrapTabs": true,
   "workbench.editorAssociations": {
-    "*.md": "vscode.markdown.preview.editor"
+    "*.md": "vscode.markdown.editor"
   },
   "workbench.experimental.modernUI": true,
   "workbench.iconTheme": "vscode-modern-icons",
   "workbench.startupEditor": "none",
   "[html]": {
-    "editor.defaultFormatter": "oxc.oxc-vscode"
-  }
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+  },
+  "explorer.confirmDragAndDrop": false,
 }

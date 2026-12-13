@@ -15,12 +15,8 @@
       "destination": "$APPDATA/Code/User/settings.json"
     },
     {
-      "source": "linux/settings.json",
+      "source": "linux/settings.jsonc",
       "destination": ".config/Code - OSS/User/settings.json"
-    },
-    {
-      "source": "linux/code-flags.conf",
-      "destination": ".config/code-flags.conf"
     }
   ]
 }
