@@ -195,6 +195,7 @@ ShellRoot {
 
     Notifications {
         id: notifications
+        mouse: bar.razerMouse
     }
     Osd {}
     Polkit {}

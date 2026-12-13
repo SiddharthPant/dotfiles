@@ -6,32 +6,51 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Notifications
 
-Item {
+Scope {
     id: root
-    visible: false
+    reloadableId: "notificationCenter"
 
     property bool open: false
-    property bool dnd: false
+    property var mouse: null
+    property alias dnd: prefs.dnd
     property var activeToasts: []
     property var toastDeadlines: ({})
     property int hoveredToastId: -1
-    property var timestamps: ({})
+    readonly property var timestamps: JSON.parse(prefs.savedTimes)
+
+    PersistentProperties {
+        id: prefs
+        reloadableId: "notificationState"
+        property bool dnd: false
+        // JS objects belong to the old QML engine after reload.
+        property string savedTimes: "{}"
+        property string warnedMouse: ""
+        property int batteryTier: 0
+    }
+
+    readonly property bool batteryRecovered: !!mouse && (mouse.charging || mouse.battery > 33)
+    onBatteryRecoveredChanged: if (batteryRecovered) prefs.batteryTier = 0
+
+    // OpenRazer repeats its warning every ten minutes, even at the same level.
+    function repeatedBatteryWarning(n) {
+        if (n.appName !== "OpenRazer" || !mouse || n.summary !== mouse.deviceName) return false;
+        const match = /^Battery is (?:(\d+)%|low \((\d+)%\)\. Please charge your device)$/.exec(n.body);
+        if (!match) return false;
+        const level = Number(match[1] || match[2]);
+        if (level > 33) return false;
+        const tier = level <= 5 ? 3 : level <= 15 ? 2 : 1;
+        if (mouse.charging || (n.summary === prefs.warnedMouse && tier <= prefs.batteryTier)) return true;
+        prefs.warnedMouse = n.summary;
+        prefs.batteryTier = tier;
+        return false;
+    }
+
     property double lastSoundMs: 0
     property int calYear: new Date().getFullYear()
     property int calMonth: new Date().getMonth()
-    property string clockTimeText: Qt.formatTime(new Date(), "h:mm")
-    property string clockSecAmPmText: Qt.formatTime(new Date(), "ss AP")
-    property string clockDateText: Qt.formatDate(new Date(), "dddd, d MMMM yyyy")
+    SystemClock { id: clock; enabled: root.open }
 
-    readonly property var history: {
-        const vals = server.trackedNotifications ? server.trackedNotifications.values : [];
-        const list = [];
-        for (let i = vals.length - 1; i >= 0; i--) {
-            if (vals[i] && !vals[i].transient) list.push(vals[i]);
-        }
-        return list;
-    }
-
+    readonly property var history: server.trackedNotifications.values.filter(n => !n.transient).reverse()
     readonly property int count: root.history.length
 
     readonly property var calendarDays: {
@@ -62,13 +81,6 @@ Item {
         return cells;
     }
 
-    function updateClockNow() {
-        const now = new Date();
-        root.clockTimeText = Qt.formatTime(now, "h:mm");
-        root.clockSecAmPmText = Qt.formatTime(now, "ss AP");
-        root.clockDateText = Qt.formatDate(now, "dddd, d MMMM yyyy");
-    }
-
     function shiftMonth(delta) {
         const d = new Date(root.calYear, root.calMonth + delta, 1);
         root.calYear = d.getFullYear();
@@ -81,153 +93,79 @@ Item {
         root.calMonth = now.getMonth();
     }
 
-    function visibleActions(notif) {
-        if (!notif || !notif.actions) return [];
-        const out = [];
-        for (let i = 0; i < notif.actions.length; i++) {
-            const act = notif.actions[i];
-            if (act && act.text && act.text.trim().length > 0) {
-                out.push(act);
+    function activate(n, action = null) {
+        if (!action) {
+            open = false;
+            action = n.actions.find(a => a.identifier === "default");
+            focusFallback.sender = {
+                app: n.appName.trim().toLowerCase(), desktop: n.desktopEntry.trim().toLowerCase(),
+                summary: n.summary.trim().toLowerCase(), pid: Number(n.hints["sender-pid"])
+            };
+            Hyprland.refreshToplevels();
+            focusFallback.restart();
+        }
+
+        // Quickshell dismisses non-resident notifications during invoke().
+        const resident = n.resident;
+        if (action) action.invoke();
+        else if (!resident) n.dismiss();
+        if (resident) hideToast(n);
+    }
+
+    // Give the app's default action a chance to activate its own window first.
+    Timer {
+        id: focusFallback
+        property var sender
+        interval: 120
+        onTriggered: {
+            const { app, desktop, summary, pid } = sender;
+            sender = null;
+            if (["color picker", "calculator", "hyprland", "notification"].includes(app)) return;
+            const tokens = [app, desktop, summary].filter(t => t.length >= 3);
+            if (app.includes("antigravity") || summary.includes("antigravity")) tokens.push("agy");
+            let best = null, high = 0;
+            for (const win of Hyprland.toplevels.values) {
+                const info = win.lastIpcObject;
+                const cls = (info.class || "").toLowerCase();
+                const title = win.title.toLowerCase();
+                let score = pid && pid === info.pid ? 100 : 0;
+                if (desktop && (cls === desktop || cls.endsWith("." + desktop) || desktop.endsWith("." + cls))) score += 80;
+                if (app && cls.includes(app)) score += 60;
+                if (tokens.some(t => title.includes(t))) score += 40;
+                if (score >= 60 && win.activated) return;
+                if (score > high) {
+                    best = win;
+                    high = score;
+                }
             }
+            const addr = best?.lastIpcObject.address;
+            if (best && !best.activated && /^0x[0-9a-f]+$/i.test(addr))
+                Hyprland.dispatch(`hl.dsp.focus({ window = "address:${addr}" })`);
         }
-        return out;
     }
 
-    function defaultAction(notif) {
-        if (!notif || !notif.actions) return null;
-        for (let i = 0; i < notif.actions.length; i++) {
-            const act = notif.actions[i];
-            if (act && act.identifier === "default") return act;
-        }
-        return null;
+    onOpenChanged: if (open) {
+        hideAllToasts();
+        resetCalendarToToday();
     }
+    onDndChanged: if (dnd) hideAllToasts()
 
-    function activateNotification(notif, closeTray) {
-        if (!notif) return;
-        const defAct = root.defaultAction(notif);
-        const appName = (notif.appName || "").trim();
-        const desktopEntry = (notif.desktopEntry || "").trim();
-        const summary = (notif.summary || "").trim();
-        const senderPid = (notif.hints && notif.hints["sender-pid"]) ? String(notif.hints["sender-pid"]) : "";
-
-        if (closeTray) root.open = false;
-        if (defAct) defAct.invoke();
-
-        // Fallback: if xdg-activation didn't switch focus (or app has no default action),
-        // locate the matching Hyprland client and focus it across workspaces.
-        Quickshell.execDetached([
-            "python3", "-c",
-            "import json, os, subprocess, sys, time\n" +
-            "app, desk, summary, spid, had_def = sys.argv[1:6]\n" +
-            "if had_def == '1':\n" +
-            "  time.sleep(0.12)\n" +
-            "try:\n" +
-            "  clients = json.loads(subprocess.check_output(['hyprctl', 'clients', '-j'], text=True))\n" +
-            "  active = json.loads(subprocess.check_output(['hyprctl', 'activewindow', '-j'], text=True))\n" +
-            "except Exception:\n" +
-            "  sys.exit(0)\n" +
-            "al, dl, sl = app.lower(), desk.lower(), summary.lower()\n" +
-            "if al in ('color picker', 'calculator', 'hyprland', 'notification'): sys.exit(0)\n" +
-            "ancestors = set()\n" +
-            "if spid.isdigit():\n" +
-            "  cur = int(spid)\n" +
-            "  for _ in range(16):\n" +
-            "    if cur <= 1 or cur in ancestors: break\n" +
-            "    ancestors.add(cur)\n" +
-            "    try:\n" +
-            "      s = open(f'/proc/{cur}/stat').read()\n" +
-            "      cur = int(s[s.rfind(')')+2:].split()[1])\n" +
-            "    except Exception:\n" +
-            "      break\n" +
-            "tokens = [t for t in [al, dl, sl] if t]\n" +
-            "if 'antigravity' in al or 'antigravity' in sl:\n" +
-            "  tokens.append('agy')\n" +
-            "def score(c):\n" +
-            "  cls = (c.get('class') or '').lower()\n" +
-            "  title = (c.get('title') or '').lower()\n" +
-            "  pid = c.get('pid') or 0\n" +
-            "  sc = 0\n" +
-            "  if pid in ancestors: sc += 100\n" +
-            "  if dl and (cls == dl or cls.endswith('.' + dl) or dl.endswith('.' + cls)): sc += 80\n" +
-            "  if al and (cls == al or al in cls): sc += 60\n" +
-            "  for t in tokens:\n" +
-            "    if len(t) >= 3 and t in title: sc += 40\n" +
-            "  return sc\n" +
-            "if had_def == '1' and score(active) >= 60:\n" +
-            "  sys.exit(0)\n" +
-            "best = max(clients, key=score, default=None)\n" +
-            "if best and score(best) >= 40 and best.get('address'):\n" +
-            "  subprocess.run(['hyprctl', 'dispatch', 'focuswindow', 'address:' + best['address']], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n",
-            appName, desktopEntry, summary, senderPid, defAct ? "1" : "0"
-        ]);
+    function toastDurationMs(n) {
+        if (n.urgency === NotificationUrgency.Critical) return 7000;
+        if (n.urgency === NotificationUrgency.Low) return 3000;
+        // Quickshell 0.3.2 forwards the notification spec's milliseconds unchanged.
+        return n.expireTimeout > 0 ? Math.max(2000, Math.min(6000, n.expireTimeout)) : 4500;
     }
 
     Timer {
-        interval: 1000
-        running: root.open
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.updateClockNow()
-    }
-
-    onOpenChanged: {
-        if (open) {
-            root.activeToasts = [];
-            root.toastDeadlines = ({});
-            root.hoveredToastId = -1;
-            root.resetCalendarToToday();
-            root.updateClockNow();
-        }
-    }
-
-    function toastDurationMs(notif) {
-        if (!notif) return 4500;
-        if (notif.urgency === NotificationUrgency.Critical) return 7000;
-        if (notif.urgency === NotificationUrgency.Low) return 3000;
-        if (notif.expireTimeout > 0) {
-            return Math.max(2000, Math.min(6000, Math.round(notif.expireTimeout * 1000)));
-        }
-        return 4500;
-    }
-
-    Timer {
-        id: toastExpiryTick
         interval: 500
-        running: root.activeToasts.length > 0 && !root.open
+        running: root.activeToasts.length > 0
         repeat: true
         onTriggered: {
             const now = Date.now();
-            const kept = [];
-            const nextDeadlines = Object.assign({}, root.toastDeadlines);
-            let changed = false;
-
-            for (let i = 0; i < root.activeToasts.length; i++) {
-                const n = root.activeToasts[i];
-                if (!n) {
-                    changed = true;
-                    continue;
-                }
-                if (n.id === root.hoveredToastId) {
-                    // Hold toast while mouse hovers over it
-                    nextDeadlines[n.id] = now + 1500;
-                    kept.push(n);
-                    continue;
-                }
-                const deadline = nextDeadlines[n.id] || 0;
-                if (deadline > 0 && now >= deadline) {
-                    changed = true;
-                    delete nextDeadlines[n.id];
-                    if (n.transient) {
-                        n.expire();
-                    }
-                } else {
-                    kept.push(n);
-                }
-            }
-
-            if (changed) {
-                root.toastDeadlines = nextDeadlines;
-                root.activeToasts = kept;
+            for (const n of root.activeToasts) {
+                if (n.id === root.hoveredToastId) root.toastDeadlines[n.id] = now + 1500;
+                else if (now >= root.toastDeadlines[n.id]) root.hideToast(n);
             }
         }
     }
@@ -275,66 +213,249 @@ Item {
         imageSupported: true
         extraHints: ["x-quickshell-color", "suppress-sound", "sound-file", "sound-name"]
 
-        onNotification: notif => {
-            if (root.dnd && notif.transient) {
-                notif.expire();
+        onNotification: n => {
+            if ((n.transient && (n.lastGeneration || root.dnd || root.open))
+                    || (!n.lastGeneration && root.repeatedBatteryWarning(n))) {
+                n.expire();
                 return;
             }
+            n.tracked = true;
+            if (n.lastGeneration) return;
 
-            notif.tracked = true;
-
-            const nextTimes = Object.assign({}, root.timestamps);
-            nextTimes[notif.id] = Qt.formatTime(new Date(), "h:mm AP");
-            root.timestamps = nextTimes;
-
-            root.playNotificationSound(notif);
-
-            if (!root.dnd && !root.open) {
-                const nextDeadlines = Object.assign({}, root.toastDeadlines);
-                nextDeadlines[notif.id] = Date.now() + root.toastDurationMs(notif);
-                root.toastDeadlines = nextDeadlines;
-
-                const list = root.activeToasts.filter(n => n && n.id !== notif.id);
-                list.unshift(notif);
-                if (list.length > 5) {
-                    const dropped = list.pop();
-                    if (dropped) delete nextDeadlines[dropped.id];
-                }
-                root.activeToasts = list;
+            if (!n.transient) {
+                root.timestamps[n.id] = Qt.formatTime(new Date(), "h:mm AP");
+                prefs.savedTimes = JSON.stringify(root.timestamps);
             }
+            root.playNotificationSound(n);
+            if (root.dnd || root.open) return;
+            if (root.activeToasts.length === 5) root.hideToast(root.activeToasts[4]);
+            root.toastDeadlines[n.id] = Date.now() + root.toastDurationMs(n);
+            root.activeToasts = [n].concat(root.activeToasts);
         }
     }
 
-    function removeToast(notif) {
-        if (notif) {
-            const nextDeadlines = Object.assign({}, root.toastDeadlines);
-            delete nextDeadlines[notif.id];
-            root.toastDeadlines = nextDeadlines;
-            if (root.hoveredToastId === notif.id) root.hoveredToastId = -1;
+    Connections {
+        target: server.trackedNotifications
+        function onObjectRemovedPre(n) {
+            if (n.id in root.timestamps) {
+                delete root.timestamps[n.id];
+                prefs.savedTimes = JSON.stringify(root.timestamps);
+            }
+            root.removeToast(n);
         }
-        root.activeToasts = root.activeToasts.filter(n => n !== notif);
     }
 
-    function dismissNotification(notif) {
-        if (!notif) return;
-        root.removeToast(notif);
-        notif.dismiss();
+    function removeToast(n) {
+        if (!(n.id in toastDeadlines)) return;
+        delete toastDeadlines[n.id];
+        if (hoveredToastId === n.id) hoveredToastId = -1;
+        activeToasts = activeToasts.filter(item => item !== n);
+    }
+
+    function hideToast(n) {
+        if (n.transient) n.expire();
+        else removeToast(n);
+    }
+
+    function hideAllToasts() {
+        for (const n of activeToasts) hideToast(n);
     }
 
     function clearAll() {
-        root.activeToasts = [];
-        root.toastDeadlines = ({});
-        root.hoveredToastId = -1;
-        const list = root.history.slice();
-        for (let i = 0; i < list.length; i++) {
-            if (list[i]) list[i].dismiss();
-        }
-        root.timestamps = ({});
+        hideAllToasts();
+        for (const n of history) n.dismiss();
     }
 
-    function timeFor(notif) {
-        if (!notif) return "";
-        return root.timestamps[notif.id] || "";
+    component AlertCard: Rectangle {
+        id: card
+        required property bool toast
+        required property var modelData
+        readonly property string swatchColor: {
+            const c = modelData.hints && modelData.hints["x-quickshell-color"];
+            return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
+        }
+        readonly property var shownActions: modelData.actions.filter(a => a.text.trim())
+        readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
+
+        height: cardBody.implicitHeight + (toast ? 20 : 18)
+        radius: toast ? Theme.radius : Theme.radiusSm
+        color: toast ? Theme.bg : cardMouse.containsMouse ? Theme.surfaceHover : Theme.surface
+        border.width: 1
+        border.color: critical ? Theme.danger : toast ? Theme.borderActive : Theme.border
+
+        Rectangle {
+            visible: card.toast || card.swatchColor.length > 0 || card.critical
+            width: 3
+            anchors {
+                top: parent.top
+                bottom: parent.bottom
+                left: parent.left
+                topMargin: 6
+                bottomMargin: 6
+                leftMargin: 3
+            }
+            radius: 2
+            color: card.swatchColor || (card.critical ? Theme.danger
+                : card.modelData.urgency === NotificationUrgency.Low ? Theme.textDim : Theme.accent)
+        }
+
+        MouseArea {
+            id: cardMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | (card.toast ? Qt.RightButton : Qt.MiddleButton)
+            cursorShape: Qt.PointingHandCursor
+            onEntered: if (card.toast) root.hoveredToastId = card.modelData.id
+            onExited: if (card.toast && root.hoveredToastId === card.modelData.id) root.hoveredToastId = -1
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) root.hideToast(card.modelData);
+                else if (mouse.button === Qt.MiddleButton) card.modelData.dismiss();
+                else root.activate(card.modelData);
+            }
+        }
+
+        ColumnLayout {
+            id: cardBody
+            anchors {
+                top: parent.top
+                left: parent.left
+                right: parent.right
+                topMargin: card.toast ? 10 : 9
+                leftMargin: (card.toast || card.swatchColor || card.critical) ? 14 : 10
+                rightMargin: 10
+            }
+            spacing: 4
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: card.modelData.appName || "Notification"
+                    color: Theme.textDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    visible: text.length > 0
+                    text: card.toast ? "" : root.timestamps[card.modelData.id] || ""
+                    color: Theme.textDim
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
+                }
+
+                Rectangle {
+                    Layout.preferredWidth: 18
+                    Layout.preferredHeight: 18
+                    radius: Theme.radiusSm
+                    color: dismissMouse.containsMouse ? Theme.surfaceActive : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "×"
+                        color: dismissMouse.containsMouse ? Theme.text : Theme.textDim
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
+                    }
+
+                    MouseArea {
+                        id: dismissMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: card.modelData.dismiss()
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Rectangle {
+                    visible: card.swatchColor.length > 0
+                    Layout.preferredWidth: card.toast ? 32 : 28
+                    Layout.preferredHeight: card.toast ? 32 : 28
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.radiusSm
+                    color: card.swatchColor.length > 0 ? card.swatchColor : "transparent"
+                    border.width: 1
+                    border.color: Theme.borderActive
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+
+                    Text {
+                        visible: text.length > 0
+                        textFormat: Text.PlainText
+                        text: card.modelData.summary || ""
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        font.bold: true
+                        wrapMode: Text.Wrap
+                        Layout.fillWidth: true
+                    }
+
+                    Text {
+                        visible: text.length > 0
+                        textFormat: Text.PlainText
+                        text: card.modelData.body || ""
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSizeSm
+                        wrapMode: Text.Wrap
+                        maximumLineCount: card.toast ? 4 : 6
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            Row {
+                visible: card.shownActions.length > 0
+                spacing: 6
+                Layout.topMargin: 4
+
+                Repeater {
+                    model: card.shownActions
+                    Rectangle {
+                        id: actBtn
+                        required property var modelData
+                        height: 22
+                        width: actLabel.implicitWidth + 14
+                        radius: Theme.radiusSm
+                        color: actMouse.containsMouse ? Theme.surfaceActive : card.toast ? Theme.surface : Theme.bg
+                        border.width: 1
+                        border.color: Theme.border
+
+                        Text {
+                            id: actLabel
+                            anchors.centerIn: parent
+                            textFormat: Text.PlainText
+                            text: actBtn.modelData.text
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                        }
+
+                        MouseArea {
+                            id: actMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.activate(card.modelData, actBtn.modelData)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Transient pop-up toast stack (centered below top bar)
@@ -366,188 +487,7 @@ Item {
             Repeater {
                 model: root.activeToasts
 
-                Rectangle {
-                    id: card
-                    required property var modelData
-                    readonly property string swatchColor: {
-                        const c = modelData.hints && modelData.hints["x-quickshell-color"];
-                        return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
-                    }
-                    readonly property var shownActions: root.visibleActions(modelData)
-
-                    width: toastCol.width
-                    height: cardBody.implicitHeight + 20
-                    radius: Theme.radius
-                    color: Theme.bg
-                    border.width: 1
-                    border.color: modelData.urgency === NotificationUrgency.Critical
-                        ? Theme.danger
-                        : Theme.borderActive
-
-                    Connections {
-                        target: card.modelData
-                        function onClosed() {
-                            root.removeToast(card.modelData);
-                        }
-                    }
-
-                    // Left urgency / swatch accent bar
-                    Rectangle {
-                        width: 3
-                        anchors {
-                            top: parent.top
-                            bottom: parent.bottom
-                            left: parent.left
-                            topMargin: 6
-                            bottomMargin: 6
-                            leftMargin: 3
-                        }
-                        radius: 2
-                        color: card.swatchColor.length > 0
-                            ? card.swatchColor
-                            : (card.modelData.urgency === NotificationUrgency.Critical
-                                ? Theme.danger
-                                : (card.modelData.urgency === NotificationUrgency.Low ? Theme.textDim : Theme.accent))
-                    }
-
-                    MouseArea {
-                        id: cardMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: root.hoveredToastId = card.modelData.id
-                        onExited: {
-                            if (root.hoveredToastId === card.modelData.id) root.hoveredToastId = -1;
-                        }
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) {
-                                root.removeToast(card.modelData);
-                            } else {
-                                root.activateNotification(card.modelData, false);
-                                root.dismissNotification(card.modelData);
-                            }
-                        }
-                    }
-
-                    ColumnLayout {
-                        id: cardBody
-                        anchors {
-                            top: parent.top
-                            left: parent.left
-                            right: parent.right
-                            topMargin: 10
-                            leftMargin: 14
-                            rightMargin: 12
-                        }
-                        spacing: 4
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                text: card.modelData.appName || "Notification"
-                                color: Theme.textDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 10
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                text: "×"
-                                color: Theme.textDim
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 12
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 10
-
-                            Rectangle {
-                                visible: card.swatchColor.length > 0
-                                Layout.preferredWidth: 32
-                                Layout.preferredHeight: 32
-                                Layout.alignment: Qt.AlignVCenter
-                                radius: Theme.radiusSm
-                                color: card.swatchColor.length > 0 ? card.swatchColor : "transparent"
-                                border.width: 1
-                                border.color: Theme.borderActive
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 4
-
-                                Text {
-                                    visible: text.length > 0
-                                    text: card.modelData.summary || ""
-                                    color: Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSize
-                                    font.bold: true
-                                    wrapMode: Text.Wrap
-                                    Layout.fillWidth: true
-                                }
-
-                                Text {
-                                    visible: text.length > 0
-                                    text: card.modelData.body || ""
-                                    color: Theme.textMuted
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSizeSm
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: 4
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                            }
-                        }
-
-                        Row {
-                            visible: card.shownActions.length > 0
-                            spacing: 6
-                            Layout.topMargin: 4
-
-                            Repeater {
-                                model: card.shownActions
-                                Rectangle {
-                                    id: actBtn
-                                    required property var modelData
-                                    height: 22
-                                    width: actLabel.implicitWidth + 14
-                                    radius: Theme.radiusSm
-                                    color: actMouse.containsMouse ? Theme.surfaceActive : Theme.surface
-                                    border.width: 1
-                                    border.color: Theme.border
-
-                                    Text {
-                                        id: actLabel
-                                        anchors.centerIn: parent
-                                        text: actBtn.modelData.text
-                                        color: Theme.text
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSizeSm
-                                    }
-
-                                    MouseArea {
-                                        id: actMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            actBtn.modelData.invoke();
-                                            root.removeToast(card.modelData);
-                                            if (!card.modelData.resident) {
-                                                card.modelData.dismiss();
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                AlertCard { width: toastCol.width; toast: true }
             }
         }
     }
@@ -738,204 +678,7 @@ Item {
                         boundsBehavior: Flickable.StopAtBounds
                         model: root.history
 
-                        delegate: Rectangle {
-                            id: trayCard
-                            required property var modelData
-                            readonly property string swatchColor: {
-                                const c = modelData.hints && modelData.hints["x-quickshell-color"];
-                                return (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c)) ? c : "";
-                            }
-                            readonly property var shownActions: root.visibleActions(modelData)
-
-                            width: trayList.width
-                            height: trayCardBody.implicitHeight + 18
-                            radius: Theme.radiusSm
-                            color: trayCardMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                            border.width: 1
-                            border.color: modelData.urgency === NotificationUrgency.Critical
-                                ? Theme.danger
-                                : Theme.border
-
-                            // Left urgency / swatch accent bar
-                            Rectangle {
-                                visible: trayCard.swatchColor.length > 0 || trayCard.modelData.urgency === NotificationUrgency.Critical
-                                width: 3
-                                anchors {
-                                    top: parent.top
-                                    bottom: parent.bottom
-                                    left: parent.left
-                                    topMargin: 6
-                                    bottomMargin: 6
-                                    leftMargin: 3
-                                }
-                                radius: 2
-                                color: trayCard.swatchColor.length > 0
-                                    ? trayCard.swatchColor
-                                    : Theme.danger
-                            }
-
-                            MouseArea {
-                                id: trayCardMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.MiddleButton) {
-                                        root.dismissNotification(trayCard.modelData);
-                                    } else {
-                                        root.activateNotification(trayCard.modelData, true);
-                                        if (!trayCard.modelData.resident) {
-                                            root.dismissNotification(trayCard.modelData);
-                                        }
-                                    }
-                                }
-                            }
-
-                            ColumnLayout {
-                                id: trayCardBody
-                                anchors {
-                                    top: parent.top
-                                    left: parent.left
-                                    right: parent.right
-                                    topMargin: 9
-                                    leftMargin: (trayCard.swatchColor.length > 0 || trayCard.modelData.urgency === NotificationUrgency.Critical) ? 13 : 10
-                                    rightMargin: 10
-                                }
-                                spacing: 4
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    Text {
-                                        text: trayCard.modelData.appName || "Notification"
-                                        color: Theme.textDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        visible: text.length > 0
-                                        text: root.timeFor(trayCard.modelData)
-                                        color: Theme.textDim
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: 10
-                                    }
-
-                                    Rectangle {
-                                        Layout.preferredWidth: 18
-                                        Layout.preferredHeight: 18
-                                        radius: Theme.radiusSm
-                                        color: dismissMouse.containsMouse ? Theme.surfaceActive : "transparent"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "×"
-                                            color: dismissMouse.containsMouse ? Theme.text : Theme.textDim
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 12
-                                        }
-
-                                        MouseArea {
-                                            id: dismissMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.dismissNotification(trayCard.modelData)
-                                        }
-                                    }
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-
-                                    Rectangle {
-                                        visible: trayCard.swatchColor.length > 0
-                                        Layout.preferredWidth: 28
-                                        Layout.preferredHeight: 28
-                                        Layout.alignment: Qt.AlignVCenter
-                                        radius: Theme.radiusSm
-                                        color: trayCard.swatchColor.length > 0 ? trayCard.swatchColor : "transparent"
-                                        border.width: 1
-                                        border.color: Theme.borderActive
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 3
-
-                                        Text {
-                                            visible: text.length > 0
-                                            text: trayCard.modelData.summary || ""
-                                            color: Theme.text
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSize
-                                            font.bold: true
-                                            wrapMode: Text.Wrap
-                                            Layout.fillWidth: true
-                                        }
-
-                                        Text {
-                                            visible: text.length > 0
-                                            text: trayCard.modelData.body || ""
-                                            color: Theme.textMuted
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSizeSm
-                                            wrapMode: Text.Wrap
-                                            maximumLineCount: 6
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                        }
-                                    }
-                                }
-
-                                Row {
-                                    visible: trayCard.shownActions.length > 0
-                                    spacing: 6
-                                    Layout.topMargin: 4
-
-                                    Repeater {
-                                        model: trayCard.shownActions
-                                        Rectangle {
-                                            id: trayActBtn
-                                            required property var modelData
-                                            height: 22
-                                            width: trayActLabel.implicitWidth + 14
-                                            radius: Theme.radiusSm
-                                            color: trayActMouse.containsMouse ? Theme.surfaceActive : Theme.bg
-                                            border.width: 1
-                                            border.color: Theme.border
-
-                                            Text {
-                                                id: trayActLabel
-                                                anchors.centerIn: parent
-                                                text: trayActBtn.modelData.text
-                                                color: Theme.text
-                                                font.family: Theme.fontFamily
-                                                font.pixelSize: Theme.fontSizeSm
-                                            }
-
-                                            MouseArea {
-                                                id: trayActMouse
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    trayActBtn.modelData.invoke();
-                                                    if (!trayCard.modelData.resident) {
-                                                        root.dismissNotification(trayCard.modelData);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        delegate: AlertCard { width: trayList.width; toast: false }
                     }
                 }
 
@@ -981,7 +724,7 @@ Item {
                                 spacing: 5
 
                                 Text {
-                                    text: root.clockTimeText
+                                    text: Qt.formatTime(clock.date, "h:mm")
                                     color: Theme.text
                                     font.family: Theme.fontMono
                                     font.pixelSize: 26
@@ -989,7 +732,7 @@ Item {
                                 }
 
                                 Text {
-                                    text: root.clockSecAmPmText
+                                    text: Qt.formatTime(clock.date, "ss AP")
                                     color: Theme.textMuted
                                     font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontSizeSm
@@ -1001,7 +744,7 @@ Item {
                             }
 
                             Text {
-                                text: root.clockDateText
+                                text: Qt.formatDate(clock.date, "dddd, d MMMM yyyy")
                                 color: Theme.textMuted
                                 font.family: Theme.fontFamily
                                 font.pixelSize: 12

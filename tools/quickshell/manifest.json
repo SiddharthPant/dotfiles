@@ -11,6 +11,14 @@
       "destination": "Theme.qml"
     },
     {
+      "source": "linux/stats.py",
+      "destination": "stats.py"
+    },
+    {
+      "source": "linux/mouse.py",
+      "destination": "mouse.py"
+    },
+    {
       "source": "linux/SysStats.qml",
       "destination": "SysStats.qml"
     },

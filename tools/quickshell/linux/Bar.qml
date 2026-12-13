@@ -410,24 +410,14 @@ PanelWindow {
                     spacing: 4
                     Text {
                         text: mouseStats.charging ? "󰍽󱐋" : "󰍽"
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.textMuted;
-                        }
+                        color: mouseStats.batteryColor(Theme.textMuted)
                         font.family: Theme.fontFamily
                         font.pixelSize: 17
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Text {
                         text: `${mouseStats.battery}%`
-                        color: {
-                            if (mouseStats.charging) return Theme.ok;
-                            if (mouseStats.battery <= 15) return Theme.danger;
-                            if (mouseStats.battery <= 25) return Theme.warn;
-                            return Theme.text;
-                        }
+                        color: mouseStats.batteryColor(Theme.text)
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
                         anchors.verticalCenter: parent.verticalCenter

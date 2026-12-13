@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -9,9 +10,9 @@ PanelWindow {
 
     property bool open: false
     property int anchorRightMargin: 10
-    property var mouse: null
+    required property RazerMouse mouse
 
-    visible: open && mouse && mouse.available
+    visible: open && mouse.available
 
     anchors {
         top: true
@@ -38,20 +39,69 @@ PanelWindow {
         onCleared: popup.open = false
     }
 
-    readonly property var dpiPresets: {
-        const base = [800, 1200, 1600, 1800, 2400, 3200];
-        if (mouse && mouse.dpiStages) {
-            for (let i = 0; i < mouse.dpiStages.length; i++) {
-                const v = mouse.dpiStages[i];
-                if (v > 0 && base.indexOf(v) === -1) base.push(v);
-            }
+    readonly property var dpiPresets: Array.from(new Set(
+        [800, 1200, 1600, 1800, 2400, 3200].concat(mouse.dpiStages.filter(v => v > 0))
+    )).sort((a, b) => a - b)
+
+    onOpenChanged: if (open) mouse.refresh()
+
+    component MouseButton: Rectangle {
+        id: button
+
+        required property string label
+        property bool selected: false
+        property color labelColor: Theme.textMuted
+        signal clicked()
+
+        Layout.preferredWidth: caption.implicitWidth + 16
+        Layout.preferredHeight: 28
+        radius: Theme.radiusSm
+        color: selected ? Theme.accent : (hover.containsMouse ? Theme.surfaceHover : Theme.surface)
+        border.width: 1
+        border.color: selected ? Theme.accent : Theme.border
+
+        Text {
+            id: caption
+            anchors.centerIn: parent
+            text: button.label
+            color: button.selected ? Theme.accentText : button.labelColor
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeSm
+            font.bold: button.selected
         }
-        base.sort((a, b) => a - b);
-        return base;
+
+        MouseArea {
+            id: hover
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: button.clicked()
+        }
     }
 
-    onOpenChanged: {
-        if (open && mouse) mouse.refresh();
+    component Presets: GridLayout {
+        id: grid
+
+        required property var choices
+        required property int current
+        signal picked(int value)
+
+        Layout.fillWidth: true
+        rowSpacing: 4
+        columnSpacing: 4
+
+        Repeater {
+            model: grid.choices
+            MouseButton {
+                required property int modelData
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.preferredHeight: 30
+                label: String(modelData)
+                selected: grid.current === modelData
+                onClicked: grid.picked(modelData)
+            }
+        }
     }
 
     Rectangle {
@@ -89,17 +139,9 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
 
                 Text {
-                    visible: popup.mouse && popup.mouse.battery >= 0
-                    text: popup.mouse
-                        ? (popup.mouse.charging ? `󱐋 ${popup.mouse.battery}%` : `${popup.mouse.battery}%`)
-                        : ""
-                    color: {
-                        if (!popup.mouse) return Theme.textMuted;
-                        if (popup.mouse.charging) return Theme.ok;
-                        if (popup.mouse.battery <= 15) return Theme.danger;
-                        if (popup.mouse.battery <= 25) return Theme.warn;
-                        return Theme.text;
-                    }
+                    visible: popup.mouse.battery >= 0
+                    text: (popup.mouse.charging ? "󱐋 " : "") + popup.mouse.battery + "%"
+                    color: popup.mouse.batteryColor(Theme.text)
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
                     font.bold: true
@@ -135,7 +177,8 @@ PanelWindow {
                             font.pixelSize: 17
                         }
                         Text {
-                            text: popup.mouse ? popup.mouse.deviceName : "Razer Mouse"
+                            text: popup.mouse.deviceName
+                            textFormat: Text.PlainText
                             color: Theme.text
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
@@ -145,7 +188,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        visible: popup.mouse && popup.mouse.battery >= 0
+                        visible: popup.mouse.battery >= 0
                         Layout.fillWidth: true
                         Layout.preferredHeight: 5
                         radius: 3
@@ -155,15 +198,9 @@ PanelWindow {
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: parent.width * Math.max(0, Math.min(1, (popup.mouse ? popup.mouse.battery : 0) / 100))
+                            width: parent.width * Math.max(0, Math.min(1, popup.mouse.battery / 100))
                             radius: 2
-                            color: {
-                                if (!popup.mouse) return Theme.accent;
-                                if (popup.mouse.charging) return Theme.ok;
-                                if (popup.mouse.battery <= 15) return Theme.danger;
-                                if (popup.mouse.battery <= 25) return Theme.warn;
-                                return Theme.accent;
-                            }
+                            color: popup.mouse.batteryColor(Theme.accent)
                         }
                     }
                 }
@@ -188,33 +225,16 @@ PanelWindow {
 
                     Item { Layout.fillWidth: true }
 
-                    Rectangle {
+                    MouseButton {
+                        label: "-"
+                        labelColor: Theme.text
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 26
-                        radius: Theme.radiusSm
-                        color: dpiDecMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: 1
-                        border.color: Theme.border
-                        Text {
-                            anchors.centerIn: parent
-                            text: "-"
-                            color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                        }
-                        MouseArea {
-                            id: dpiDecMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (popup.mouse) popup.mouse.setDpi(popup.mouse.dpi - 100);
-                            }
-                        }
+                        onClicked: popup.mouse.setDpi(popup.mouse.dpi - 100)
                     }
 
                     Text {
-                        text: popup.mouse && popup.mouse.dpi > 0 ? `${popup.mouse.dpi}` : "—"
+                        text: popup.mouse.dpi > 0 ? String(popup.mouse.dpi) : "—"
                         color: Theme.text
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeSm
@@ -223,77 +243,27 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                     }
 
-                    Rectangle {
+                    MouseButton {
+                        label: "+"
+                        labelColor: Theme.text
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 26
-                        radius: Theme.radiusSm
-                        color: dpiIncMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                        border.width: 1
-                        border.color: Theme.border
-                        Text {
-                            anchors.centerIn: parent
-                            text: "+"
-                            color: Theme.text
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSizeSm
-                        }
-                        MouseArea {
-                            id: dpiIncMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (popup.mouse) popup.mouse.setDpi(popup.mouse.dpi + 100);
-                            }
-                        }
+                        onClicked: popup.mouse.setDpi(popup.mouse.dpi + 100)
                     }
                 }
 
-                GridLayout {
-                    Layout.fillWidth: true
+                Presets {
                     columns: 4
-                    rowSpacing: 4
-                    columnSpacing: 4
-
-                    Repeater {
-                        model: popup.dpiPresets
-                        Rectangle {
-                            required property int modelData
-                            readonly property bool active: popup.mouse && popup.mouse.dpi === modelData
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 30
-                            radius: Theme.radiusSm
-                            color: active ? Theme.accent : (dpiBtnMouse.containsMouse ? Theme.surfaceHover : Theme.surface)
-                            border.width: 1
-                            border.color: active ? Theme.accent : Theme.border
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: `${modelData}`
-                                color: active ? Theme.accentText : Theme.textMuted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSm
-                                font.bold: active
-                            }
-
-                            MouseArea {
-                                id: dpiBtnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (popup.mouse) popup.mouse.setDpi(modelData);
-                                }
-                            }
-                        }
-                    }
+                    choices: popup.dpiPresets
+                    current: popup.mouse.dpi
+                    onPicked: value => popup.mouse.setDpi(value)
                 }
             }
 
             // Polling Rate selector
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: popup.mouse && popup.mouse.supportedPollRates.length > 0
+                visible: popup.mouse.supportedPollRates.length > 0
                 spacing: 6
 
                 Text {
@@ -304,109 +274,31 @@ PanelWindow {
                     font.bold: true
                 }
 
-                GridLayout {
-                    Layout.fillWidth: true
+                Presets {
                     columns: 3
-                    rowSpacing: 4
-                    columnSpacing: 4
-
-                    Repeater {
-                        model: popup.mouse ? popup.mouse.supportedPollRates : []
-                        Rectangle {
-                            required property int modelData
-                            readonly property bool active: popup.mouse && popup.mouse.pollRate === modelData
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 30
-                            radius: Theme.radiusSm
-                            color: active ? Theme.accent : (rateMouse.containsMouse ? Theme.surfaceHover : Theme.surface)
-                            border.width: 1
-                            border.color: active ? Theme.accent : Theme.border
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: `${modelData}`
-                                color: active ? Theme.accentText : Theme.textMuted
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSizeSm
-                                font.bold: active
-                            }
-
-                            MouseArea {
-                                id: rateMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (popup.mouse) popup.mouse.setPollRate(modelData);
-                                }
-                            }
-                        }
-                    }
+                    choices: popup.mouse.supportedPollRates
+                    current: popup.mouse.pollRate
+                    onPicked: value => popup.mouse.setPollRate(value)
                 }
             }
 
-            // Footer
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
 
-                Rectangle {
-                    Layout.preferredWidth: rgLabel.implicitWidth + 16
-                    Layout.preferredHeight: 28
-                    radius: Theme.radiusSm
-                    color: rgMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: rgLabel
-                        anchors.centerIn: parent
-                        text: "RazerGenie"
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                    }
-
-                    MouseArea {
-                        id: rgMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            popup.open = false;
-                            Quickshell.execDetached(["razergenie"]);
-                        }
+                MouseButton {
+                    label: "RazerGenie"
+                    onClicked: {
+                        popup.open = false;
+                        Quickshell.execDetached(["razergenie"]);
                     }
                 }
 
                 Item { Layout.fillWidth: true }
 
-                Rectangle {
-                    Layout.preferredWidth: refLabel.implicitWidth + 16
-                    Layout.preferredHeight: 28
-                    radius: Theme.radiusSm
-                    color: refMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: refLabel
-                        anchors.centerIn: parent
-                        text: "Refresh"
-                        color: Theme.textMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                    }
-
-                    MouseArea {
-                        id: refMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (popup.mouse) popup.mouse.refresh();
-                        }
-                    }
+                MouseButton {
+                    label: "Refresh"
+                    onClicked: popup.mouse.refresh()
                 }
             }
         }
