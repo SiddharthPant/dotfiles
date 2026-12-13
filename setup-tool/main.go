@@ -13,12 +13,14 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"text/tabwriter"
 
 	"github.com/aymanbagabas/go-udiff"
 )
@@ -26,7 +28,8 @@ import (
 const usage = `Sync the files listed in tools/*/manifest.json with the home folder.
 
 Usage:
-  setup-tool diff [tool...]     show how the installed files differ from the repo
+  setup-tool list [tool...]     list files, platform groups, systems and destinations
+  setup-tool diff [tool...]     show only missing or changed files on this system
   setup-tool install [tool...]  copy repo files that differ into the home folder
   setup-tool pull [tool...]     copy installed files that differ back into the repo
 
@@ -52,18 +55,24 @@ func run(args []string) error {
 		return errUsage
 	}
 	cmd, names := args[0], args[1:]
+	sys := currentSystem()
 	switch cmd {
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 		return nil
+	case "list":
+		sys = allSystems
 	case "diff", "install", "pull":
 	default:
 		return errUsage
 	}
 
-	files, err := loadFiles("tools", names, currentSystem())
+	files, err := loadFiles("tools", names, sys)
 	if err != nil {
 		return err
+	}
+	if cmd == "list" {
+		return listFiles(os.Stdout, files)
 	}
 
 	// Two repo files installed to the same place would overwrite each other.
@@ -98,7 +107,23 @@ func run(args []string) error {
 // file pairs a file in the repo with where it is installed.
 type file struct {
 	repo, home   string
+	platform     string
 	ignoreFields []string
+}
+
+func listFiles(out io.Writer, files []file) error {
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	if _, err := fmt.Fprintln(w, "SOURCE\tGROUP\tSYSTEMS\tDESTINATION"); err != nil {
+		return err
+	}
+	for _, f := range files {
+		_, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", filepath.ToSlash(f.repo), f.platform,
+			strings.Join(platforms[f.platform], ", "), filepath.ToSlash(f.home))
+		if err != nil {
+			return err
+		}
+	}
+	return w.Flush()
 }
 
 type manifest struct {
@@ -156,24 +181,16 @@ func loadManifest(path, sys string) ([]file, error) {
 			}
 		}
 		platform, _, _ := strings.Cut(entry.Source, "/")
-		applies, known := platforms[platform]
+		systems, known := platforms[platform]
 		if !known {
 			return nil, fmt.Errorf("source %q must start with a platform folder such as common/ or macos/", entry.Source)
 		}
-		if !applies(sys) {
+		if sys != allSystems && !slices.Contains(systems, sys) {
 			continue
 		}
-		// Expanded only for entries that apply, so Windows-only variables need not exist elsewhere.
-		dst, err := expand(entry.Destination)
+		dst, err := destination(m.DestinationRoot, entry.Destination, sys)
 		if err != nil {
 			return nil, err
-		}
-		if !filepath.IsAbs(dst) {
-			root, err := expand(m.DestinationRoot)
-			if err != nil {
-				return nil, err
-			}
-			dst = filepath.Join(root, dst)
 		}
 		src := filepath.Join(filepath.Dir(path), filepath.FromSlash(entry.Source))
 		err = filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
@@ -184,7 +201,10 @@ func loadManifest(path, sys string) ([]file, error) {
 				return err
 			}
 			rel, err := filepath.Rel(src, path)
-			files = append(files, file{repo: path, home: filepath.Join(dst, rel), ignoreFields: entry.IgnoreFields})
+			files = append(files, file{
+				repo: path, home: filepath.Join(dst, rel),
+				platform: platform, ignoreFields: entry.IgnoreFields,
+			})
 			return err
 		})
 		if err != nil {
@@ -194,14 +214,16 @@ func loadManifest(path, sys string) ([]file, error) {
 	return files, nil
 }
 
+const allSystems = "*"
+
 // platforms maps each platform folder to the systems it applies to.
-var platforms = map[string]func(sys string) bool{
-	"common":  func(string) bool { return true },
-	"posix":   func(sys string) bool { return sys != "windows" },
-	"linux":   func(sys string) bool { return sys == "linux" || sys == "wsl" },
-	"macos":   func(sys string) bool { return sys == "macos" },
-	"wsl":     func(sys string) bool { return sys == "wsl" },
-	"windows": func(sys string) bool { return sys == "windows" },
+var platforms = map[string][]string{
+	"common":  {"linux", "macos", "windows", "wsl"},
+	"posix":   {"linux", "macos", "wsl"},
+	"linux":   {"linux", "wsl"},
+	"macos":   {"macos"},
+	"wsl":     {"wsl"},
+	"windows": {"windows"},
 }
 
 func currentSystem() string {
@@ -215,6 +237,26 @@ func currentSystem() string {
 		return "wsl"
 	}
 	return "linux"
+}
+
+func destination(root, dst, sys string) (string, error) {
+	if sys == allSystems {
+		// List paths as written, even when variables like $APPDATA are unavailable here.
+		dst = strings.ReplaceAll(dst, `\`, "/")
+		if strings.HasPrefix(dst, "$") || strings.HasPrefix(dst, "/") || (len(dst) >= 3 && dst[1:3] == ":/") {
+			return dst, nil
+		}
+		return filepath.Join(root, dst), nil
+	}
+	dst, err := expand(dst)
+	if err != nil || filepath.IsAbs(dst) {
+		return dst, err
+	}
+	root, err = expand(root)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, dst), nil
 }
 
 // expand replaces $NAME and ${NAME} with environment variables, failing on unset ones so a typo
@@ -266,6 +308,9 @@ func syncFile(cmd, src, dst string, ignoreFields ...string) (string, error) {
 
 	switch {
 	case exists && bytes.Equal(old, data):
+		if cmd == "diff" {
+			return "", nil
+		}
 		return paint("same", dim) + " " + dst + "\n", nil
 	case cmd == "diff" && !exists:
 		return paint("new", green) + " " + dst + "\n", nil

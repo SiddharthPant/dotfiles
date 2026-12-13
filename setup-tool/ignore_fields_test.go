@@ -74,7 +74,10 @@ func TestIgnoreFieldsDiff(t *testing.T) {
 	}
 
 	write("repo", "{\n  \"limit\": 9007199254740992\n}\n")
-	for _, cmd := range []string{"diff", "install", "pull"} {
+	if out, err := syncFile("diff", "repo", "home", "deviceId"); err != nil || out != "" {
+		t.Fatalf("diff should be silent for local-only differences: %q (%v)", out, err)
+	}
+	for _, cmd := range []string{"install", "pull"} {
 		src, dst := "repo", "home"
 		if cmd == "pull" {
 			src, dst = dst, src

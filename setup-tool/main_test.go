@@ -72,6 +72,26 @@ func TestLoadFiles(t *testing.T) {
 	if _, err := loadFiles(dir, nil, "windows"); err == nil || !strings.Contains(err.Error(), "$WINDOWS_ONLY_VARIABLE is not set") {
 		t.Errorf("an unset variable should fail where its entry applies, got %v", err)
 	}
+
+	t.Chdir(dir)
+	files, err := loadFiles(".", []string{"app"}, allSystems)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := listFiles(&out, files); err != nil {
+		t.Fatal(err)
+	}
+	rows := []string{
+		"SOURCE GROUP SYSTEMS DESTINATION",
+		"app/common/a.conf common linux, macos, windows, wsl $SETUP_TOOL_TEST_HOME/a.conf",
+		"app/posix/themes/dark.conf posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/dark.conf",
+		"app/posix/themes/sub/light.conf posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/sub/light.conf",
+		"app/windows/b.conf windows windows $WINDOWS_ONLY_VARIABLE/b.conf",
+	}
+	if !slices.Equal(strings.Fields(out.String()), strings.Fields(strings.Join(rows, "\n"))) {
+		t.Errorf("unexpected listing for app:\n%s", out.String())
+	}
 }
 
 // TestSyncFile walks one file through diff, install, an unchanged install and a pull back.
@@ -92,6 +112,9 @@ func TestSyncFile(t *testing.T) {
 	}
 	if info, err := os.Stat(home); err != nil || info.Mode().Perm()&0o100 == 0 {
 		t.Errorf("the copy should stay executable: %v, %v", info, err)
+	}
+	if out, err := syncFile("diff", repo, home); err != nil || out != "" {
+		t.Fatalf("diff should be silent for matching files, got %q, %v", out, err)
 	}
 
 	if err := os.WriteFile(home, []byte("echo bye\n"), 0o755); err != nil {
