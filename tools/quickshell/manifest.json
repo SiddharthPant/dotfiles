@@ -47,6 +47,10 @@
       "destination": "WindowPopup.qml"
     },
     {
+      "source": "linux/PanelIconButton.qml",
+      "destination": "PanelIconButton.qml"
+    },
+    {
       "source": "linux/Bar.qml",
       "destination": "Bar.qml"
     },

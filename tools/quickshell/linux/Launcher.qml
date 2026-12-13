@@ -17,6 +17,8 @@ PanelWindow {
     property string calcResult: ""
     property var iconFallbackMap: ({})
     readonly property bool isCalcMode: queryInput.text.trim().startsWith("=")
+    property var sessionActions: []
+    signal requestSessionAction(string actionId)
     signal pickColor()
     signal openWallpaperPicker()
     signal nextWallpaper()
@@ -46,21 +48,19 @@ PanelWindow {
     }
 
     readonly property var systemActions: [
-        { name: "Color Picker",         subtitle: "hyprpicker",                    kind: "colorpicker", glyph: "󰈊", cmd: [] },
-        { name: "Keyboard Shortcuts",   subtitle: "Search keybinds & shortcut map", kind: "keybinds",    glyph: "󰌌", cmd: [] },
-        { name: "Keep Awake",           subtitle: "Pause screen lock, DPMS & sleep", kind: "keepawake",  glyph: "󰅶", cmd: [] },
-        { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",      kind: "toggle-theme", glyph: "󰔎", cmd: [] },
-        { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉", cmd: [] },
-        { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭", cmd: [] },
-        { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮", cmd: [] },
-        { name: "Lock Screen",          subtitle: "quickshell lock",           kind: "action", glyph: "󰌾", cmd: ["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'] },
-        { name: "Suspend",              subtitle: "suspend-then-hibernate",    kind: "action", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
-        { name: "Hibernate",            subtitle: "systemctl hibernate",       kind: "action", glyph: "󰜗", cmd: ["systemctl", "hibernate"] },
+        { name: "Color Picker",         subtitle: "hyprpicker",                    kind: "colorpicker", glyph: "󰈊" },
+        { name: "Keyboard Shortcuts",   subtitle: "Search keybinds & shortcut map", kind: "keybinds",    glyph: "󰌌" },
+        { name: "Keep Awake",           subtitle: "Pause screen lock, DPMS & sleep", kind: "keepawake",  glyph: "󰅶" },
+        { name: "Toggle Theme",         subtitle: "Switch Dark / Light mode",      kind: "toggle-theme", glyph: "󰔎" },
+        { name: "Wallpaper",            subtitle: "Pick desktop wallpaper",    kind: "wallpaper",   glyph: "󰸉" },
+        { name: "Next Wallpaper",       subtitle: "Cycle to next wallpaper",     kind: "wallpaper-next",     glyph: "󰒭" },
+        { name: "Previous Wallpaper",   subtitle: "Cycle to previous wallpaper", kind: "wallpaper-previous", glyph: "󰒮" },
         { name: "Reload Hyprland",      subtitle: "hyprctl reload",            kind: "action", glyph: "󰑓", cmd: ["sh", "-c", 'hyprctl reload && notify-send -a Hyprland -t 2500 "Hyprland Reloaded" "Configuration reloaded"'] },
-        { name: "Reload Quickshell",    subtitle: "Reload shell QML",          kind: "reload", glyph: "󰑓", cmd: [] },
-        { name: "Reboot",               subtitle: "systemctl reboot",          kind: "action", glyph: "󰜉", cmd: ["systemctl", "reboot"] },
-        { name: "Power Off",            subtitle: "systemctl poweroff",        kind: "action", glyph: "󰐥", cmd: ["systemctl", "poweroff"] }
-    ]
+        { name: "Reload Quickshell",    subtitle: "Reload shell QML",          kind: "reload", glyph: "󰑓" },
+    ].concat(sessionActions.map(a => ({
+        name: a.name, subtitle: a.id === "lock" ? "Quickshell lock" : a.cmd.join(" "),
+        kind: "session", glyph: a.glyph, actionId: a.id
+    })))
 
     readonly property var results: {
         const rawTrimmed = queryInput.text.trim();
@@ -143,40 +143,11 @@ PanelWindow {
             }
         }
 
-        for (let j = 0; j < systemActions.length; j++) {
-            const act = systemActions[j];
+        for (const act of systemActions) {
             const hay = (act.name + " " + act.subtitle).toLowerCase();
-            if (q.length === 0) {
-                items.push({
-                    kind: act.kind,
-                    name: act.name,
-                    subtitle: act.subtitle,
-                    icon: "",
-                    glyph: act.glyph,
-                    cmd: act.cmd,
-                    score: 0
-                });
-            } else if (act.name.toLowerCase().startsWith(q)) {
-                items.push({
-                    kind: act.kind,
-                    name: act.name,
-                    subtitle: act.subtitle,
-                    icon: "",
-                    glyph: act.glyph,
-                    cmd: act.cmd,
-                    score: 3
-                });
-            } else if (hay.indexOf(q) !== -1) {
-                items.push({
-                    kind: act.kind,
-                    name: act.name,
-                    subtitle: act.subtitle,
-                    icon: "",
-                    glyph: act.glyph,
-                    cmd: act.cmd,
-                    score: 1
-                });
-            }
+            if (q && !hay.includes(q)) continue;
+            const score = !q ? 0 : act.name.toLowerCase().startsWith(q) ? 3 : 1;
+            items.push(Object.assign({ icon: "", score }, act));
         }
 
         items.sort((a, b) => {
@@ -389,6 +360,8 @@ PanelWindow {
             launcher.nextWallpaper();
         } else if (item.kind === "wallpaper-previous") {
             launcher.previousWallpaper();
+        } else if (item.kind === "session") {
+            launcher.requestSessionAction(item.actionId);
         } else if (item.kind === "reload") {
             Quickshell.reload(false);
         } else if (item.cmd && item.cmd.length > 0) {
@@ -583,6 +556,7 @@ PanelWindow {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.name
                             color: index === launcher.selectedIndex ? Theme.text : Theme.textMuted
                             font.family: Theme.fontFamily
@@ -592,6 +566,7 @@ PanelWindow {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: modelData.subtitle || ""
                             color: Theme.textDim
                             font.family: Theme.fontFamily

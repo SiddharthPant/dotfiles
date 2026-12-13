@@ -96,6 +96,7 @@ Item {
 
                     Text {
                         visible: text.length > 0
+                        textFormat: Text.PlainText
                         text: root.flow && root.flow.selectedIdentity
                             ? "user: " + root.flow.selectedIdentity.displayName
                             : ""
@@ -106,6 +107,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.flow ? root.flow.message : ""
                     color: Theme.text
                     font.family: Theme.fontFamily
@@ -116,6 +118,7 @@ Item {
 
                 Text {
                     visible: text.length > 0
+                    textFormat: Text.PlainText
                     text: root.flow ? root.flow.actionId : ""
                     color: Theme.textDim
                     font.family: Theme.fontFamily
@@ -126,6 +129,7 @@ Item {
 
                 Text {
                     visible: text.length > 0
+                    textFormat: Text.PlainText
                     text: {
                         if (root.flow && root.flow.supplementaryMessage) return root.flow.supplementaryMessage;
                         return root.statusMessage;
@@ -177,6 +181,7 @@ Item {
 
                         Text {
                             visible: pwInput.text.length === 0
+                            textFormat: Text.PlainText
                             text: root.flow && root.flow.inputPrompt ? root.flow.inputPrompt : "Password..."
                             color: Theme.textDim
                             font.family: Theme.fontFamily

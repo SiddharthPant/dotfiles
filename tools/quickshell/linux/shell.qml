@@ -3,25 +3,28 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Services.Mpris
 
 ShellRoot {
     id: root
 
+    readonly property var popups: [
+        networkPopup, audioPopup, bluetoothPopup, statsPopup, powerPopup, keepAwakePopup, mousePopup,
+        windowPopup, launcher, keybinds, clipboard, notifications, wallpaperPicker
+    ]
+
     function closeAllPopups(except) {
-        if (except !== networkPopup) networkPopup.open = false;
-        if (except !== audioPopup) audioPopup.open = false;
-        if (except !== bluetoothPopup) bluetoothPopup.open = false;
-        if (except !== statsPopup) statsPopup.open = false;
-        if (except !== powerPopup) powerPopup.open = false;
-        if (except !== keepAwakePopup) keepAwakePopup.open = false;
-        if (except !== mousePopup) mousePopup.open = false;
-        if (except !== windowPopup) windowPopup.open = false;
-        if (except !== launcher) launcher.open = false;
-        if (except !== keybinds) keybinds.open = false;
-        if (except !== clipboard) clipboard.open = false;
-        if (except !== notifications) notifications.open = false;
-        if (except !== wallpaperPicker) wallpaperPicker.open = false;
+        for (const popup of popups) if (popup !== except) popup.open = false;
+    }
+
+    function togglePopup(popup, rightMargin) {
+        closeAllPopups(popup);
+        if (rightMargin !== undefined) popup.anchorRightMargin = rightMargin;
+        popup.open = !popup.open;
+    }
+
+    function sessionAction(id) {
+        closeAllPopups(powerPopup);
+        powerPopup.request(id);
     }
 
     Connections {
@@ -43,6 +46,9 @@ ShellRoot {
 
     Bar {
         id: bar
+        activeMediaPlayer: audioPopup.activePlayer
+        wiredDevice: networkPopup.wiredDevice
+        wifiDevice: networkPopup.wifiDevice
         notificationCount: notifications.count
         notificationsDnd: notifications.dnd
         notificationsOpen: notifications.open
@@ -57,64 +63,24 @@ ShellRoot {
         keepAwakeOpen: keepAwakePopup.open
 
         onClosePopups: root.closeAllPopups(null)
-        onToggleMediaPopup: rightMargin => {
-            root.closeAllPopups(audioPopup);
-            audioPopup.anchorRightMargin = rightMargin;
+        onToggleMediaPopup: margin => {
             audioPopup.scrollToMediaOnOpen = !audioPopup.open;
-            audioPopup.open = !audioPopup.open;
+            root.togglePopup(audioPopup, margin);
         }
-        onToggleMousePopup: rightMargin => {
-            root.closeAllPopups(mousePopup);
-            mousePopup.anchorRightMargin = rightMargin;
-            mousePopup.open = !mousePopup.open;
+        onToggleWindowPopup: margin => {
+            windowPopup.anchorLeftMargin = margin;
+            root.togglePopup(windowPopup);
         }
-        onToggleWindowPopup: leftMargin => {
-            root.closeAllPopups(windowPopup);
-            windowPopup.anchorLeftMargin = leftMargin;
-            windowPopup.open = !windowPopup.open;
-        }
-        onToggleStatsPopup: rightMargin => {
-            root.closeAllPopups(statsPopup);
-            statsPopup.anchorRightMargin = rightMargin;
-            statsPopup.open = !statsPopup.open;
-        }
-        onToggleAudioPopup: rightMargin => {
-            root.closeAllPopups(audioPopup);
-            audioPopup.anchorRightMargin = rightMargin;
-            audioPopup.scrollToMediaOnOpen = false;
-            audioPopup.open = !audioPopup.open;
-        }
-        onToggleBluetoothPopup: rightMargin => {
-            root.closeAllPopups(bluetoothPopup);
-            bluetoothPopup.anchorRightMargin = rightMargin;
-            bluetoothPopup.open = !bluetoothPopup.open;
-        }
-        onToggleNetworkPopup: rightMargin => {
-            root.closeAllPopups(networkPopup);
-            networkPopup.anchorRightMargin = rightMargin;
-            networkPopup.open = !networkPopup.open;
-        }
-        onToggleKeepAwakePopup: rightMargin => {
-            root.closeAllPopups(keepAwakePopup);
-            keepAwakePopup.anchorRightMargin = rightMargin;
-            keepAwakePopup.open = !keepAwakePopup.open;
-        }
-        onTogglePowerPopup: rightMargin => {
-            root.closeAllPopups(powerPopup);
-            powerPopup.anchorRightMargin = rightMargin;
-            powerPopup.open = !powerPopup.open;
-        }
-        onToggleLauncher: {
-            root.closeAllPopups(launcher);
-            launcher.open = !launcher.open;
-        }
-        onToggleNotifications: {
-            root.closeAllPopups(notifications);
-            notifications.open = !notifications.open;
-        }
-        onToggleNotificationsDnd: {
-            notifications.dnd = !notifications.dnd;
-        }
+        onToggleMousePopup: margin => root.togglePopup(mousePopup, margin)
+        onToggleStatsPopup: margin => root.togglePopup(statsPopup, margin)
+        onToggleAudioPopup: margin => root.togglePopup(audioPopup, margin)
+        onToggleBluetoothPopup: margin => root.togglePopup(bluetoothPopup, margin)
+        onToggleNetworkPopup: margin => root.togglePopup(networkPopup, margin)
+        onToggleKeepAwakePopup: margin => root.togglePopup(keepAwakePopup, margin)
+        onTogglePowerPopup: margin => root.togglePopup(powerPopup, margin)
+        onToggleLauncher: root.togglePopup(launcher)
+        onToggleNotifications: root.togglePopup(notifications)
+        onToggleNotificationsDnd: notifications.dnd = !notifications.dnd
     }
 
     SysStatsPopup {
@@ -158,6 +124,8 @@ ShellRoot {
 
     Launcher {
         id: launcher
+        sessionActions: powerPopup.sessionActions
+        onRequestSessionAction: id => root.sessionAction(id)
         onPickColor: colorPicker.pick()
         onOpenWallpaperPicker: {
             root.closeAllPopups(wallpaperPicker);
@@ -202,74 +170,48 @@ ShellRoot {
 
     IpcHandler {
         target: "launcher"
-        function toggle() {
-            root.closeAllPopups(launcher);
-            launcher.open = !launcher.open;
-        }
+        function toggle() { root.togglePopup(launcher); }
     }
 
     IpcHandler {
         target: "keybinds"
-        function toggle() {
-            root.closeAllPopups(keybinds);
-            keybinds.open = !keybinds.open;
-        }
+        function toggle() { root.togglePopup(keybinds); }
     }
 
     IpcHandler {
         target: "clipboard"
-        function toggle() {
-            root.closeAllPopups(clipboard);
-            clipboard.open = !clipboard.open;
-        }
+        function toggle() { root.togglePopup(clipboard); }
     }
 
     IpcHandler {
         target: "network"
-        function toggle() {
-            root.closeAllPopups(networkPopup);
-            networkPopup.open = !networkPopup.open;
-        }
+        function toggle() { root.togglePopup(networkPopup); }
     }
 
     IpcHandler {
         target: "audio"
-        function toggle() {
-            root.closeAllPopups(audioPopup);
-            audioPopup.open = !audioPopup.open;
-        }
+        function toggle() { root.togglePopup(audioPopup); }
     }
 
     IpcHandler {
         target: "bluetooth"
-        function toggle() {
-            root.closeAllPopups(bluetoothPopup);
-            bluetoothPopup.open = !bluetoothPopup.open;
-        }
+        function toggle() { root.togglePopup(bluetoothPopup); }
     }
 
     IpcHandler {
         target: "stats"
-        function toggle() {
-            root.closeAllPopups(statsPopup);
-            statsPopup.open = !statsPopup.open;
-        }
+        function toggle() { root.togglePopup(statsPopup); }
     }
 
     IpcHandler {
         target: "power"
-        function toggle() {
-            root.closeAllPopups(powerPopup);
-            powerPopup.open = !powerPopup.open;
-        }
+        function confirmLogout() { root.sessionAction("logout"); }
+        function toggle() { root.togglePopup(powerPopup); }
     }
 
     IpcHandler {
         target: "keepawake"
-        function toggle() {
-            root.closeAllPopups(keepAwakePopup);
-            keepAwakePopup.open = !keepAwakePopup.open;
-        }
+        function toggle() { root.togglePopup(keepAwakePopup); }
         function on() {
             bar.keepAwake.enableIndefinite();
         }
@@ -283,18 +225,12 @@ ShellRoot {
 
     IpcHandler {
         target: "mouse"
-        function toggle() {
-            root.closeAllPopups(mousePopup);
-            mousePopup.open = !mousePopup.open;
-        }
+        function toggle() { root.togglePopup(mousePopup); }
     }
 
     IpcHandler {
         target: "window"
-        function toggle() {
-            root.closeAllPopups(windowPopup);
-            windowPopup.open = !windowPopup.open;
-        }
+        function toggle() { root.togglePopup(windowPopup); }
     }
 
     IpcHandler {
@@ -312,10 +248,7 @@ ShellRoot {
 
     IpcHandler {
         target: "notifications"
-        function toggle() {
-            root.closeAllPopups(notifications);
-            notifications.open = !notifications.open;
-        }
+        function toggle() { root.togglePopup(notifications); }
         function toggleDnd() {
             notifications.dnd = !notifications.dnd;
         }
@@ -334,10 +267,7 @@ ShellRoot {
 
     IpcHandler {
         target: "wallpaper"
-        function toggle() {
-            root.closeAllPopups(wallpaperPicker);
-            wallpaperPicker.open = !wallpaperPicker.open;
-        }
+        function toggle() { root.togglePopup(wallpaperPicker); }
         function set(path: string) {
             wallpaper.setWallpaper(path);
         }
@@ -357,32 +287,20 @@ ShellRoot {
 
     IpcHandler {
         target: "media"
-        function _activePlayer() {
-            const list = Mpris.players ? Mpris.players.values : [];
-            let fallback = null;
-            for (let i = 0; i < list.length; i++) {
-                if (list[i] && list[i].canControl) {
-                    if (list[i].isPlaying) return list[i];
-                    if (!fallback) fallback = list[i];
-                }
-            }
-            return fallback;
-        }
         function toggle() {
-            root.closeAllPopups(audioPopup);
             audioPopup.scrollToMediaOnOpen = !audioPopup.open;
-            audioPopup.open = !audioPopup.open;
+            root.togglePopup(audioPopup);
         }
         function playPause() {
-            const p = _activePlayer();
+            const p = audioPopup.activePlayer;
             if (p) p.togglePlaying();
         }
         function next() {
-            const p = _activePlayer();
+            const p = audioPopup.activePlayer;
             if (p) p.next();
         }
         function previous() {
-            const p = _activePlayer();
+            const p = audioPopup.activePlayer;
             if (p) p.previous();
         }
     }

@@ -10,7 +10,8 @@ PanelWindow {
 
     property bool open: false
     property int anchorRightMargin: 10
-    property var pendingNetwork: null
+    property WifiNetwork pendingNetwork: null
+    property WifiNetwork joining: null
     property string errorText: ""
 
     visible: open
@@ -37,53 +38,59 @@ PanelWindow {
     HyprlandFocusGrab {
         active: popup.open
         windows: [popup]
-        onCleared: {
-            popup.open = false;
-            popup.pendingNetwork = null;
-            popup.errorText = "";
-        }
+        onCleared: popup.open = false
     }
 
-    readonly property var wiredDevice: {
-        const devs = Networking.devices ? Networking.devices.values : [];
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i] && devs[i].type === DeviceType.Wired) return devs[i];
-        }
-        return null;
-    }
-
-    readonly property var wifiDevice: {
-        const devs = Networking.devices ? Networking.devices.values : [];
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i] && devs[i].type === DeviceType.Wifi) return devs[i];
-        }
-        return null;
-    }
+    readonly property var wiredDevice: Networking.devices.values.find(d => d.type === DeviceType.Wired) || null
+    readonly property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
+    readonly property bool scanning: open && Networking.wifiEnabled && !!wifiDevice
 
     readonly property var sortedWifiNetworks: {
         if (!wifiDevice || !wifiDevice.networks) return [];
-        const raw = wifiDevice.networks.values;
-        const list = [];
-        for (let i = 0; i < raw.length; i++) {
-            if (raw[i] && raw[i].name && raw[i].name.length > 0) list.push(raw[i]);
-        }
-        list.sort((a, b) => {
-            if (a.connected !== b.connected) return a.connected ? -1 : 1;
-            if (a.known !== b.known) return a.known ? -1 : 1;
-            return (b.signalStrength || 0) - (a.signalStrength || 0);
-        });
-        return list;
+        return wifiDevice.networks.values.filter(n => n.name).sort((a, b) =>
+            b.connected - a.connected || b.known - a.known || b.signalStrength - a.signalStrength);
     }
 
-    onOpenChanged: {
-        if (open) {
-            errorText = "";
-            pendingNetwork = null;
-            if (wifiDevice && Networking.wifiEnabled) {
-                wifiDevice.scannerEnabled = true;
+    Binding {
+        target: popup.wifiDevice
+        property: "scannerEnabled"
+        when: popup.scanning
+        value: true
+    }
+
+    function reset() {
+        pendingNetwork = joining = null;
+        errorText = "";
+    }
+    onScanningChanged: if (!scanning) reset()
+    onWifiDeviceChanged: reset()
+    onPendingNetworkChanged: {
+        pskInput.clear();
+        if (pendingNetwork) pskInput.forceActiveFocus();
+    }
+
+    function askPassword(network) {
+        if ([WifiSecurityType.WpaPsk, WifiSecurityType.Wpa2Psk, WifiSecurityType.Sae].includes(network.security))
+            pendingNetwork = network;
+        else
+            errorText = "Use Network Editor";
+    }
+
+    Connections {
+        target: popup.joining
+        function onConnectedChanged() {
+            if (popup.joining?.connected) popup.reset();
+        }
+        function onConnectionFailed(reason) {
+            const network = popup.joining;
+            popup.joining = null;
+            if (reason === ConnectionFailReason.WifiNetworkLost) {
+                popup.errorText = "Network lost";
+            } else {
+                popup.errorText = "Connection failed";
+                if (network && network.security !== WifiSecurityType.Open)
+                    popup.askPassword(network);
             }
-        } else {
-            if (wifiDevice) wifiDevice.scannerEnabled = false;
         }
     }
 
@@ -95,12 +102,8 @@ PanelWindow {
         radius: Theme.radius
 
         Keys.onEscapePressed: {
-            if (popup.pendingNetwork) {
-                popup.pendingNetwork = null;
-                pskInput.text = "";
-            } else {
-                popup.open = false;
-            }
+            if (popup.pendingNetwork) popup.reset();
+            else popup.open = false;
         }
 
         ColumnLayout {
@@ -173,6 +176,7 @@ PanelWindow {
                     }
                     Text {
                         text: popup.wiredDevice ? popup.wiredDevice.name : "eth"
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
@@ -189,7 +193,6 @@ PanelWindow {
                 }
             }
 
-            // Inline password prompt for secured unknown Wi-Fi
             Rectangle {
                 Layout.fillWidth: true
                 visible: popup.pendingNetwork !== null
@@ -211,6 +214,7 @@ PanelWindow {
 
                     Text {
                         text: popup.pendingNetwork ? `Password for ${popup.pendingNetwork.name}` : ""
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSizeSm
@@ -220,7 +224,7 @@ PanelWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: 34
+                        implicitHeight: 34
                         radius: Theme.radiusSm
                         color: Theme.bg
                         border.width: 1
@@ -236,16 +240,14 @@ PanelWindow {
                             echoMode: TextInput.Password
                             clip: true
                             onAccepted: {
-                                if (popup.pendingNetwork && text.length > 0) {
-                                    popup.pendingNetwork.connectWithPsk(text);
-                                    text = "";
-                                    popup.pendingNetwork = null;
-                                }
-                            }
-                            Keys.onEscapePressed: {
-                                text = "";
+                                if (!popup.pendingNetwork || !text) return;
+                                const psk = text;
+                                popup.joining = popup.pendingNetwork;
                                 popup.pendingNetwork = null;
+                                popup.errorText = "";
+                                popup.joining.connectWithPsk(psk);
                             }
+                            Keys.onEscapePressed: popup.reset()
                         }
                     }
 
@@ -267,10 +269,7 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    pskInput.text = "";
-                                    popup.pendingNetwork = null;
-                                }
+                                onClicked: popup.reset()
                             }
                         }
                         Rectangle {
@@ -300,7 +299,7 @@ PanelWindow {
             ListView {
                 Layout.fillWidth: true
                 visible: Networking.wifiEnabled && popup.wifiDevice !== null
-                implicitHeight: Math.min(340, contentHeight)
+                implicitHeight: Math.min(popup.pendingNetwork ? 200 : 340, contentHeight)
                 clip: true
                 spacing: 6
                 model: popup.sortedWifiNetworks
@@ -329,6 +328,7 @@ PanelWindow {
 
                         Text {
                             text: modelData.name
+                            textFormat: Text.PlainText
                             color: modelData.connected ? Theme.text : Theme.textMuted
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
@@ -338,9 +338,8 @@ PanelWindow {
                         }
 
                         Text {
-                            text: modelData.stateChanging
-                                ? "..."
-                                : `${Math.round((modelData.signalStrength || 0) * 100)}%`
+                            text: modelData.stateChanging ? (modelData.state === ConnectionState.Connecting
+                                ? "Connecting..." : "Disconnecting...") : `${Math.round(modelData.signalStrength * 100)}%`
                             color: Theme.textDim
                             font.family: Theme.fontFamily
                             font.pixelSize: Theme.fontSizeSm
@@ -350,17 +349,19 @@ PanelWindow {
                     MouseArea {
                         id: netItemMouse
                         anchors.fill: parent
+                        enabled: !modelData.stateChanging
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            popup.reset();
                             if (modelData.connected) {
                                 modelData.disconnect();
-                            } else if (modelData.known || modelData.security === WifiSecurityType.Open) {
+                            } else if (modelData.known || modelData.security === WifiSecurityType.Open
+                                    || modelData.security === WifiSecurityType.Owe) {
+                                popup.joining = modelData;
                                 modelData.connect();
                             } else {
-                                popup.pendingNetwork = modelData;
-                                pskInput.text = "";
-                                pskInput.forceActiveFocus();
+                                popup.askPassword(modelData);
                             }
                         }
                     }
@@ -399,8 +400,8 @@ PanelWindow {
                 Item { Layout.fillWidth: true }
                 Text {
                     visible: popup.wifiDevice !== null && Networking.wifiEnabled
-                    text: popup.wifiDevice && popup.wifiDevice.scannerEnabled ? "Scanning..." : "Ready"
-                    color: Theme.textDim
+                    text: popup.errorText || (popup.wifiDevice?.scannerEnabled ? "Scanning..." : "Ready")
+                    color: popup.errorText ? Theme.danger : Theme.textDim
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
                 }

@@ -47,55 +47,25 @@ PanelWindow {
     }
 
     readonly property var sessionActions: [
-        {
-            id: "lock",
-            label: "Lock Screen",
-            glyph: "󰌾",
-            danger: false,
-            confirm: false,
-            cmd: ["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml']
-        },
-        {
-            id: "suspend",
-            label: "Suspend",
-            glyph: "󰤄",
-            danger: false,
-            confirm: false,
-            cmd: ["systemctl", "suspend-then-hibernate"]
-        },
-        {
-            id: "hibernate",
-            label: "Hibernate",
-            glyph: "󰜗",
-            danger: false,
-            confirm: false,
-            cmd: ["systemctl", "hibernate"]
-        },
-        {
-            id: "logout",
-            label: "Log Out",
-            glyph: "󰍃",
-            danger: true,
-            confirm: true,
-            cmd: ["uwsm", "stop"]
-        },
-        {
-            id: "reboot",
-            label: "Reboot",
-            glyph: "󰜉",
-            danger: true,
-            confirm: true,
-            cmd: ["systemctl", "reboot"]
-        },
-        {
-            id: "poweroff",
-            label: "Power Off",
-            glyph: "󰐥",
-            danger: true,
-            confirm: true,
-            cmd: ["systemctl", "poweroff"]
-        }
+        { id: "lock", name: "Lock Screen", glyph: "󰌾", cmd: ["sh", "-c", 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock.lock" qs -n -p ~/.config/quickshell/LockShell.qml'] },
+        { id: "suspend", name: "Suspend", glyph: "󰤄", cmd: ["systemctl", "suspend-then-hibernate"] },
+        { id: "hibernate", name: "Hibernate", glyph: "󰜗", cmd: ["systemctl", "hibernate"] },
+        { id: "logout", name: "Log Out", glyph: "󰍃", danger: true, cmd: ["uwsm", "stop"] },
+        { id: "reboot", name: "Reboot", glyph: "󰜉", danger: true, cmd: ["systemctl", "reboot"] },
+        { id: "poweroff", name: "Power Off", glyph: "󰐥", danger: true, cmd: ["systemctl", "poweroff"] }
     ]
+
+    function request(id, fromMenu = false) {
+        const action = sessionActions.find(a => a.id === id);
+        if (!action) return;
+        if (action.danger && (!fromMenu || pendingConfirm !== id)) {
+            pendingConfirm = id;
+            open = true;
+            return;
+        }
+        open = false;
+        Quickshell.execDetached(action.cmd);
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -343,7 +313,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: confirming ? `Confirm ${modelData.label}?` : modelData.label
+                                text: confirming ? `Confirm ${modelData.name}?` : modelData.name
                                 color: confirming
                                     ? Theme.accentText
                                     : (modelData.danger && actMouse.containsMouse ? Theme.danger : Theme.text)
@@ -359,15 +329,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (modelData.confirm && popup.pendingConfirm !== modelData.id) {
-                                    popup.pendingConfirm = modelData.id;
-                                    return;
-                                }
-                                popup.pendingConfirm = "";
-                                popup.open = false;
-                                Quickshell.execDetached(modelData.cmd);
-                            }
+                            onClicked: popup.request(modelData.id, true)
                         }
                     }
                 }

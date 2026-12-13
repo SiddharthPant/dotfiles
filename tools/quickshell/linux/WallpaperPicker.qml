@@ -386,6 +386,7 @@ PanelWindow {
 
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: picker.displayName(tile.modelData)
                                     color: tile.isSelected ? Theme.text : Theme.textMuted
                                     font.family: Theme.fontFamily

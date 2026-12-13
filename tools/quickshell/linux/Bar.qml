@@ -2,10 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Networking
 import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
-import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 
@@ -85,46 +83,15 @@ PanelWindow {
     readonly property bool audioMuted: defaultSink && defaultSink.audio ? defaultSink.audio.muted : true
     readonly property int audioVolume: defaultSink && defaultSink.audio ? Math.round((defaultSink.audio.volume || 0) * 100) : 0
 
-    readonly property var wiredDevice: {
-        const devs = Networking.devices ? Networking.devices.values : [];
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i] && devs[i].type === DeviceType.Wired) return devs[i];
-        }
-        return null;
-    }
-
-    readonly property var wifiDevice: {
-        const devs = Networking.devices ? Networking.devices.values : [];
-        for (let i = 0; i < devs.length; i++) {
-            if (devs[i] && devs[i].type === DeviceType.Wifi) return devs[i];
-        }
-        return null;
-    }
-
-    readonly property var activeWifiNetwork: {
-        if (!wifiDevice || !wifiDevice.networks) return null;
-        const nets = wifiDevice.networks.values;
-        for (let i = 0; i < nets.length; i++) {
-            if (nets[i] && nets[i].connected) return nets[i];
-        }
-        return null;
-    }
+    property var wiredDevice: null
+    property var wifiDevice: null
+    readonly property var activeWifiNetwork: wifiDevice?.networks.values.find(n => n.connected) || null
 
     function singleLine(s) {
         return (s || "").replace(/\s+/g, " ").trim();
     }
 
-    readonly property var activeMediaPlayer: {
-        const list = Mpris.players ? Mpris.players.values : [];
-        let fallback = null;
-        for (let i = 0; i < list.length; i++) {
-            const p = list[i];
-            if (!p || !p.canControl) continue;
-            if (p.isPlaying) return p;
-            if (!fallback) fallback = p;
-        }
-        return fallback;
-    }
+    property var activeMediaPlayer: null
 
     readonly property var numberedWorkspaces: {
         const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
@@ -148,7 +115,9 @@ PanelWindow {
     // Centered 12h clock + notifications pill (stays dead-center on ultrawide)
     Rectangle {
         id: centerClockPill
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
+        x: Math.round(Math.min((bar.width - width) / 2, bar.width - statusRow.implicitWidth - width - 18))
+        visible: x > workspaces.implicitWidth + 18
         z: 2
         height: 26
         width: clockNotifRow.implicitWidth + 18
@@ -172,13 +141,8 @@ PanelWindow {
                 font.bold: true
                 anchors.verticalCenter: parent.verticalCenter
 
-                Timer {
-                    interval: 1000
-                    running: true
-                    repeat: true
-                    triggeredOnStart: true
-                    onTriggered: clockLabel.text = Qt.formatDateTime(new Date(), "ddd dd MMM  h:mm AP")
-                }
+                SystemClock { id: clock; precision: SystemClock.Minutes }
+                text: Qt.formatDateTime(clock.date, "ddd dd MMM  h:mm AP")
             }
 
             Row {
@@ -228,8 +192,8 @@ PanelWindow {
         anchors.rightMargin: 10
         spacing: 8
 
-        // Left: Workspaces + Active Window Title
         Row {
+            id: workspaces
             spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
@@ -248,6 +212,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
+                        textFormat: Text.PlainText
                         text: modelData.name
                         color: modelData.focused
                             ? Theme.accentText
@@ -264,8 +229,8 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: modelData.activate()
                         onWheel: wheel => {
-                            if (wheel.angleDelta.y > 0) Hyprland.dispatch("workspace e-1");
-                            else if (wheel.angleDelta.y < 0) Hyprland.dispatch("workspace e+1");
+                            if (wheel.angleDelta.y > 0) Hyprland.dispatch('hl.dsp.focus({ workspace = "e-1" })');
+                            else if (wheel.angleDelta.y < 0) Hyprland.dispatch('hl.dsp.focus({ workspace = "e+1" })');
                         }
                     }
                 }
@@ -275,8 +240,8 @@ PanelWindow {
         // Subtle separator
         Rectangle {
             visible: activeTitle.text.length > 0
-            width: 1
-            height: 12
+            Layout.preferredWidth: 1
+            Layout.preferredHeight: 12
             color: Theme.border
             Layout.alignment: Qt.AlignVCenter
         }
@@ -285,9 +250,9 @@ PanelWindow {
         Rectangle {
             id: activeWindowPill
             visible: activeTitle.text.length > 0
-            height: 26
+            Layout.preferredHeight: 26
             Layout.preferredWidth: Math.min(480, activeWindowRow.implicitWidth + 16)
-            Layout.maximumWidth: 480
+            Layout.maximumWidth: Math.max(0, Math.min(480, centerClockPill.x - workspaces.implicitWidth - 36))
             Layout.alignment: Qt.AlignVCenter
             radius: Theme.radiusSm
             color: (bar.windowOpen || activeWindowMouse.containsMouse) ? Theme.surfaceHover : "transparent"
@@ -305,6 +270,7 @@ PanelWindow {
                     id: activeTitle
                     Layout.fillWidth: true
                     elide: Text.ElideRight
+                    textFormat: Text.PlainText
                     text: Hyprland.activeToplevel ? (Hyprland.activeToplevel.title || "") : ""
                     color: (bar.windowOpen || activeWindowMouse.containsMouse) ? Theme.text : Theme.textMuted
                     font.family: Theme.fontFamily
@@ -330,8 +296,8 @@ PanelWindow {
 
         Item { Layout.fillWidth: true }
 
-        // Right: System Tray + Mouse + Stats + Network + Media/Audio + Bluetooth + Keep Awake + Power
         Row {
+            id: statusRow
             spacing: 6
             Layout.alignment: Qt.AlignVCenter
 
@@ -501,6 +467,7 @@ PanelWindow {
                         spacing: 5
                         anchors.verticalCenter: parent.verticalCenter
                         Text {
+                            textFormat: Text.PlainText
                             text: netPill.wiredUp ? "󰈀" : (netPill.wifiUp ? "󰖩" : (stats.netActive ? "󰈀" : "󰖪"))
                             color: netPill.connected ? Theme.ok : Theme.textDim
                             font.family: Theme.fontFamily
@@ -508,6 +475,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: netPill.wiredUp
                                 ? "ETH"
                                 : (netPill.wifiUp ? bar.activeWifiNetwork.name : (stats.netActive ? stats.netIface : "OFF"))
@@ -765,8 +733,8 @@ PanelWindow {
                     anchors.centerIn: parent
                     spacing: 4
                     Text {
-                        text: parent.parent.btEnabled ? "󰂯" : "󰂲"
-                        color: parent.parent.btEnabled
+                        text: btPill.btEnabled ? "󰂯" : "󰂲"
+                        color: btPill.btEnabled
                             ? (bar.btConnectedCount > 0 ? Theme.ok : Theme.text)
                             : Theme.textDim
                         font.family: Theme.fontFamily
@@ -856,32 +824,11 @@ PanelWindow {
                 }
             }
 
-            // Power & Appearance pill (far right)
-            Rectangle {
+            PanelIconButton {
                 id: powerPill
-                height: 26
-                width: 30
-                radius: Theme.radiusSm
-                color: powerMouse.containsMouse ? Theme.surfaceHover : Theme.surface
-                border.width: 1
-                border.color: bar.powerOpen ? Theme.borderActive : Theme.border
-                anchors.verticalCenter: parent.verticalCenter
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰐥"
-                    color: bar.powerOpen ? Theme.text : Theme.textMuted
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 17
-                }
-
-                MouseArea {
-                    id: powerMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: bar.togglePowerPopup(bar.rightMarginFor(powerPill))
-                }
+                glyph: "󰐥"
+                selected: bar.powerOpen
+                onClicked: bar.togglePowerPopup(bar.rightMarginFor(powerPill))
             }
         }
     }

@@ -6,6 +6,7 @@ MousePopup 1.0 MousePopup.qml
 KeepAwake 1.0 KeepAwake.qml
 KeepAwakePopup 1.0 KeepAwakePopup.qml
 WindowPopup 1.0 WindowPopup.qml
+PanelIconButton 1.0 PanelIconButton.qml
 Bar 1.0 Bar.qml
 AudioPopup 1.0 AudioPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml

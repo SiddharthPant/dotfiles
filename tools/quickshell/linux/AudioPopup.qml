@@ -289,13 +289,7 @@ PanelWindow {
         interval: 1000
         running: popup.visible && popup.activePlayer && popup.activePlayer.isPlaying && popup.activePlayer.positionSupported
         repeat: true
-        onTriggered: {
-            if (popup.activePlayer) {
-                const len = popup.activePlayer.length || 0;
-                const next = popup.displayPosition + 1;
-                popup.displayPosition = len > 0 ? Math.min(len, next) : next;
-            }
-        }
+        onTriggered: popup.syncPosition()
     }
 
     // --- Label helpers ---
@@ -518,6 +512,7 @@ PanelWindow {
                                         font.pixelSize: 14
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: popup.nodeLabel(popup.defaultSink)
                                         color: Theme.text
                                         font.family: Theme.fontFamily
@@ -589,6 +584,7 @@ PanelWindow {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: popup.nodePrimaryLabel(modelData)
                                             color: isActive ? Theme.text : Theme.textMuted
                                             font.family: Theme.fontFamily
@@ -600,6 +596,7 @@ PanelWindow {
 
                                         Text {
                                             visible: text.length > 0
+                                            textFormat: Text.PlainText
                                             text: popup.nodeDetailLabel(modelData)
                                             color: Theme.textDim
                                             font.family: Theme.fontFamily
@@ -663,6 +660,7 @@ PanelWindow {
                                         }
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: popup.nodeLabel(popup.defaultSource)
                                         color: Theme.textMuted
                                         font.family: Theme.fontFamily
@@ -733,6 +731,7 @@ PanelWindow {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: popup.nodePrimaryLabel(modelData)
                                             color: isActive ? Theme.text : Theme.textMuted
                                             font.family: Theme.fontFamily
@@ -744,6 +743,7 @@ PanelWindow {
 
                                         Text {
                                             visible: text.length > 0
+                                            textFormat: Text.PlainText
                                             text: popup.nodeDetailLabel(modelData)
                                             color: Theme.textDim
                                             font.family: Theme.fontFamily
@@ -998,6 +998,7 @@ PanelWindow {
                                                 }
 
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     text: popup.playerShortName(modelData)
                                                     color: selected ? Theme.text : Theme.textMuted
                                                     font.family: Theme.fontFamily
@@ -1387,6 +1388,7 @@ PanelWindow {
 
                                         Text {
                                             visible: popup.activePlayerStreams.length > 1
+                                            textFormat: Text.PlainText
                                             text: `${popup.playerShortName(popup.activePlayer).toUpperCase()} STREAMS (${popup.activePlayerStreams.length})`
                                             color: Theme.textDim
                                             font.family: Theme.fontFamily
