@@ -4,11 +4,13 @@
   "files": [
     {
       "source": "posix/agent/settings.json",
-      "destination": "agent/settings.json"
+      "destination": "agent/settings.json",
+      "ignoreFields": ["deviceId"]
     },
     {
       "source": "windows/agent/settings.json",
-      "destination": "agent/settings.json"
+      "destination": "agent/settings.json",
+      "ignoreFields": ["deviceId"]
     },
     {
       "source": "common/web-search.json",
