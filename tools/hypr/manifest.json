@@ -3,6 +3,18 @@
   "destinationRoot": "$HOME/.config/hypr",
   "files": [
     {
+      "source": "linux/appearance.lua",
+      "destination": "appearance.lua"
+    },
+    {
+      "source": "linux/keybinds.lua",
+      "destination": "keybinds.lua"
+    },
+    {
+      "source": "linux/rules.lua",
+      "destination": "rules.lua"
+    },
+    {
       "source": "linux/hyprland.lua",
       "destination": "hyprland.lua"
     },

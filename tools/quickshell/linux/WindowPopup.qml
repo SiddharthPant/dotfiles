@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
@@ -12,14 +11,16 @@ PanelWindow {
     property int anchorLeftMargin: 10
     property bool confirmKill: false
 
-    property string winAddress: ""
-    property string winTitle: ""
-    property string winClass: ""
-    property bool winFloating: false
-    property bool winFullscreen: false
-    property bool winPinned: false
-    property int winWorkspaceId: -1
-    property string winSizeText: ""
+    property HyprlandToplevel target: null
+    readonly property var win: target?.lastIpcObject || ({})
+    readonly property bool winFloating: !!win.floating
+    readonly property bool winFullscreen: !!win.fullscreen
+    readonly property bool winPinned: !!win.pinned
+    readonly property string winTitle: target?.title || ""
+    readonly property string winClass: win.class || win.initialClass || ""
+    readonly property string winSizeText: win.size?.length === 2 ? win.size.join("×") : ""
+    readonly property bool hasTarget: !!target && /^0x[0-9a-f]+$/i.test(win.address)
+        && /^[0-9a-f]+$/i.test(win.stableId)
 
     visible: open
 
@@ -48,60 +49,22 @@ PanelWindow {
         onCleared: popup.open = false
     }
 
-    Process {
-        id: infoProc
-        command: ["hyprctl", "activewindow", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const d = JSON.parse(this.text || "{}");
-                    popup.winAddress = d.address || "";
-                    popup.winTitle = d.title || "";
-                    popup.winClass = d.class || d.initialClass || "";
-                    popup.winFloating = !!d.floating;
-                    popup.winFullscreen = !!(d.fullscreen && d.fullscreen !== 0);
-                    popup.winPinned = !!d.pinned;
-                    popup.winWorkspaceId = d.workspace && d.workspace.id !== undefined ? d.workspace.id : -1;
-                    if (d.size && d.size.length === 2) {
-                        popup.winSizeText = d.size[0] + "×" + d.size[1];
-                    } else {
-                        popup.winSizeText = "";
-                    }
-                } catch (e) {
-                    popup.winAddress = "";
-                    popup.winTitle = "";
-                    popup.winClass = "";
-                }
-            }
-        }
-    }
-
     onOpenChanged: {
         confirmKill = false;
-        if (open) {
-            infoProc.running = true;
-        }
+        target = open ? Hyprland.activeToplevel : null;
+        if (target) Hyprland.refreshToplevels();
     }
 
-    function runOnWindow(luaAction, closeAfter) {
-        if (!winAddress || winAddress.length === 0) return;
-        const addr = winAddress.replace(/'/g, "");
-        const script = "hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' })); " + luaAction;
-        if (closeAfter) {
-            popup.open = false;
-        }
-        Quickshell.execDetached(["hyprctl", "eval", script]);
-        if (!closeAfter) {
-            refreshTimer.restart();
-        }
-    }
-
-    Timer {
-        id: refreshTimer
-        interval: 120
-        onTriggered: {
-            if (popup.open) infoProc.running = true;
-        }
+    // Never retarget an action if focus changes or the address gets reused.
+    function runOnWindow(action) {
+        if (!hasTarget) return;
+        const request = `function()
+            local w = hl.get_window("address:${win.address}")
+            if not w or not w.mapped or w.stable_id ~= "${win.stableId}" then return end
+            ${action}
+        end`;
+        popup.open = false;
+        Hyprland.dispatch(request);
     }
 
     Rectangle {
@@ -140,6 +103,7 @@ PanelWindow {
 
                     Text {
                         text: popup.winClass.length > 0 ? popup.winClass.toUpperCase() : "WINDOW"
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSize
@@ -162,6 +126,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: popup.winTitle
+                    textFormat: Text.PlainText
                     color: Theme.textMuted
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontSizeSm
@@ -169,7 +134,7 @@ PanelWindow {
 
                 // State badges
                 Row {
-                    visible: popup.winAddress.length > 0
+                    visible: popup.hasTarget
                     spacing: 6
                     Layout.topMargin: 3
 
@@ -233,7 +198,7 @@ PanelWindow {
 
             // Empty state if no active window
             Text {
-                visible: popup.winAddress.length === 0
+                visible: !popup.hasTarget
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: "No active window"
@@ -244,7 +209,7 @@ PanelWindow {
 
             // Primary window actions
             ColumnLayout {
-                visible: popup.winAddress.length > 0
+                visible: popup.hasTarget
                 Layout.fillWidth: true
                 spacing: 4
 
@@ -318,14 +283,14 @@ PanelWindow {
                     label: popup.winFloating ? "Tile Window" : "Float Window"
                     shortcut: "Super+V"
                     active: popup.winFloating
-                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.float({ action = 'toggle' }))", true)
+                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.float({ window = w, action = 'toggle' }))")
                 }
 
                 ActionRow {
                     glyph: "󰘖"
                     label: "Center Window"
                     enabledAction: popup.winFloating
-                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.center())", true)
+                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.center({ window = w }))")
                 }
 
                 ActionRow {
@@ -333,19 +298,17 @@ PanelWindow {
                     label: popup.winFullscreen ? "Exit Fullscreen" : "Fullscreen"
                     shortcut: "Super+F"
                     active: popup.winFullscreen
-                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.fullscreen({ mode = 'fullscreen', action = 'toggle' }))", true)
+                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = 'fullscreen', action = 'toggle' }))")
                 }
 
                 ActionRow {
                     glyph: "󰐃"
                     label: popup.winPinned ? "Unpin Window" : "Pin (Always on Top)"
                     active: popup.winPinned
-                    onTriggered: {
-                        const cmd = popup.winFloating
-                            ? "hl.dispatch(hl.dsp.window.pin())"
-                            : "hl.dispatch(hl.dsp.window.float({ action = 'toggle' })); hl.dispatch(hl.dsp.window.pin())";
-                        popup.runOnWindow(cmd, true);
-                    }
+                    onTriggered: popup.runOnWindow(`
+                        if not w.floating then hl.dispatch(hl.dsp.window.float({ window = w })) end
+                        hl.dispatch(hl.dsp.window.pin({ window = w }))
+                    `)
                 }
 
                 ActionRow {
@@ -353,20 +316,20 @@ PanelWindow {
                     label: "Toggle Split Direction"
                     shortcut: "Super+T"
                     enabledAction: !popup.winFloating
-                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.layout('togglesplit'))", true)
+                    onTriggered: popup.runOnWindow("if w.active then hl.dispatch(hl.dsp.layout('togglesplit')) end")
                 }
 
                 ActionRow {
                     glyph: "󰆓"
                     label: "Send to Scratchpad"
                     shortcut: "Super+Shift+S"
-                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.move({ workspace = 'special:scratch' }))", true)
+                    onTriggered: popup.runOnWindow("hl.dispatch(hl.dsp.window.move({ window = w, workspace = 'special:scratch' }))")
                 }
             }
 
             // Move to workspace 1..10
             Rectangle {
-                visible: popup.winAddress.length > 0
+                visible: popup.hasTarget
                 Layout.fillWidth: true
                 implicitHeight: wsCol.implicitHeight + 14
                 radius: Theme.radiusSm
@@ -412,7 +375,7 @@ PanelWindow {
                             delegate: Rectangle {
                                 required property int index
                                 readonly property int wsNum: index + 1
-                                readonly property bool isCurrent: popup.winWorkspaceId === wsNum
+                                readonly property bool isCurrent: popup.target?.workspace?.id === wsNum
 
                                 Layout.fillWidth: true
                                 implicitHeight: 26
@@ -439,7 +402,7 @@ PanelWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         if (!isCurrent) {
-                                            popup.runOnWindow("hl.dispatch(hl.dsp.window.move({ workspace = " + wsNum + " }))", true);
+                                            popup.runOnWindow("hl.dispatch(hl.dsp.window.move({ window = w, workspace = " + wsNum + " }))");
                                         }
                                     }
                                 }
@@ -451,7 +414,7 @@ PanelWindow {
 
             // Close / Force Kill
             RowLayout {
-                visible: popup.winAddress.length > 0
+                visible: popup.hasTarget
                 Layout.fillWidth: true
                 spacing: 6
 
@@ -489,7 +452,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: popup.runOnWindow("hl.dispatch(hl.dsp.window.close())", true)
+                        onClicked: popup.runOnWindow("hl.dispatch(hl.dsp.window.close({ window = w }))")
                     }
                 }
 
@@ -532,7 +495,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (popup.confirmKill) {
-                                popup.runOnWindow("hl.dispatch(hl.dsp.window.kill())", true);
+                                popup.runOnWindow("hl.dispatch(hl.dsp.window.kill({ window = w }))");
                             } else {
                                 popup.confirmKill = true;
                             }
