@@ -17,9 +17,5 @@
     "command": "node ~/.gemini/antigravity-cli/statusline.js"
   },
   "toolPermission": "always-proceed",
-  "trustedWorkspaces": [
-    "/home/sid/dotfiles",
-    "/home/sid/system"
-  ],
   "verbosity": "high"
 }
