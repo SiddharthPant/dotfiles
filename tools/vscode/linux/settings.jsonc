@@ -69,4 +69,5 @@
   },
   "explorer.confirmDragAndDrop": false,
   "go.toolsManagement.autoUpdate": true,
+  "diffEditor.hideUnchangedRegions.enabled": true,
 }
