@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtCore
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -24,25 +25,39 @@ Scope {
         property bool dnd: false
         // JS objects belong to the old QML engine after reload.
         property string savedTimes: "{}"
-        property string warnedMouse: ""
-        property int batteryTier: 0
     }
 
-    readonly property bool batteryRecovered: !!mouse && (mouse.charging || mouse.battery > 33)
-    onBatteryRecoveredChanged: if (batteryRecovered) prefs.batteryTier = 0
+    Settings {
+        id: mouseAlerts
+        location: "file://" + Quickshell.statePath("mouse-battery.ini")
+        property int lastWarning: 100
+    }
 
-    // OpenRazer repeats its warning every ten minutes, even at the same level.
-    function repeatedBatteryWarning(n) {
-        if (n.appName !== "OpenRazer" || !mouse || n.summary !== mouse.deviceName) return false;
-        const match = /^Battery is (?:(\d+)%|low \((\d+)%\)\. Please charge your device)$/.exec(n.body);
-        if (!match) return false;
-        const level = Number(match[1] || match[2]);
-        if (level > 33) return false;
-        const tier = level <= 5 ? 3 : level <= 15 ? 2 : 1;
-        if (mouse.charging || (n.summary === prefs.warnedMouse && tier <= prefs.batteryTier)) return true;
-        prefs.warnedMouse = n.summary;
-        prefs.batteryTier = tier;
-        return false;
+    Connections {
+        target: root.mouse
+        function onReadingChanged() {
+            root.checkBattery(root.mouse.reading);
+        }
+    }
+
+    function checkBattery(reading) {
+        const level = reading.battery;
+        if (!reading.name || !(level > 0)) return;
+        // Allow a one-point bounce at 10% without rearming the warning.
+        if (reading.charging || level > 11) {
+            mouseAlerts.lastWarning = 100;
+            return;
+        }
+        if (![10, 5, 1].includes(level) || level >= mouseAlerts.lastWarning) return;
+        mouseAlerts.lastWarning = level;
+        Quickshell.execDetached(["notify-send", "-a", "Razer Mouse", "-i", "battery-empty",
+                                 "-t", "4000", reading.name, `Battery is low (${level}%). Please charge your device`]);
+    }
+
+    // The widget polls more frequently than OpenRazer's repeating reminders.
+    function isMouseReminder(n) {
+        return n.appName === "OpenRazer" && n.body.startsWith("Battery is ")
+            && (!mouse?.available || n.summary === mouse.deviceName);
     }
 
     property double lastSoundMs: 0
@@ -215,7 +230,7 @@ Scope {
 
         onNotification: n => {
             if ((n.transient && (n.lastGeneration || root.dnd || root.open))
-                    || (!n.lastGeneration && root.repeatedBatteryWarning(n))) {
+                    || root.isMouseReminder(n)) {
                 n.expire();
                 return;
             }
