@@ -12,19 +12,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- quickshell")
     hl.exec_cmd("uwsm app -- hypridle")
 
-    -- Map Firefox before its tiled neighbor, even on slow launches. If it
-    -- fails to open, still start the terminal once.
-    local waiting
-    local function start_terminal()
-        if not waiting then return end
-        waiting:remove()
-        waiting = nil
-        hl.exec_cmd("ghostty", { workspace = "1", group = "new" })
-    end
-    waiting = hl.on("window.open", function(win)
-        if win and win.class == "firefox" then start_terminal() end
-    end)
-    hl.timer(start_terminal, { timeout = 5000, type = "oneshot" })
+    -- One-shot startup layout (no sticky rules; future windows open normally):
+    -- Workspace 1: Firefox (left) + Ghostty 1-tab group (right); Scratchpad: Nautilus
     hl.exec_cmd("firefox", { workspace = "1 silent", group = "barred" })
+    hl.exec_cmd("sh -c 'sleep 1.5; exec ghostty'", { workspace = "1", group = "new" })
     hl.exec_cmd("nautilus", { workspace = "special:scratch silent" })
 end)

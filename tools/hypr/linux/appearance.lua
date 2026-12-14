@@ -14,6 +14,7 @@ hl.config({
     },
 
     dwindle = {
+        force_split    = 2, -- New tiles go right or below, regardless of cursor position.
         preserve_split = true,
     },
 
