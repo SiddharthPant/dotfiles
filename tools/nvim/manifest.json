@@ -3,6 +3,10 @@
   "destinationRoot": "$HOME/.config/nvim",
   "files": [
     {
+      "source": "posix/.stylua.toml",
+      "destination": ".stylua.toml"
+    },
+    {
       "source": "posix/init.lua",
       "destination": "init.lua"
     },

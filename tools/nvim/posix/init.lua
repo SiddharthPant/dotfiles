@@ -25,7 +25,8 @@ vim.o.signcolumn = 'yes'
 vim.o.showmatch = true
 vim.o.listchars = 'tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•'
 vim.o.laststatus = 2
-vim.o.statusline = '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
+vim.o.statusline =
+  '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
 vim.o.winborder = 'rounded'
 
 -- Treesitter supplies 'foldexpr' per buffer; start with everything open and folded lines still highlighted.
@@ -71,8 +72,18 @@ vim.o.complete = '.^5,w^5,b^5,u^5'
 vim.o.completeopt = 'menu,noselect,popup,fuzzy'
 vim.o.pumheight = 15
 
-vim.keymap.set('i', '<Tab>', function() return vim.fn.pumvisible() == 1 and '<C-n>' or '<Tab>' end, { expr = true, silent = true })
-vim.keymap.set('i', '<S-Tab>', function() return vim.fn.pumvisible() == 1 and '<C-p>' or '<S-Tab>' end, { expr = true, silent = true })
+vim.keymap.set(
+  'i',
+  '<Tab>',
+  function() return vim.fn.pumvisible() == 1 and '<C-n>' or '<Tab>' end,
+  { expr = true, silent = true }
+)
+vim.keymap.set(
+  'i',
+  '<S-Tab>',
+  function() return vim.fn.pumvisible() == 1 and '<C-p>' or '<S-Tab>' end,
+  { expr = true, silent = true }
+)
 
 vim.o.wildmenu = true
 vim.o.wildmode = 'noselect:lastused,full'
@@ -82,7 +93,12 @@ vim.cmd('set wildchar=<Tab> wildcharm=<C-@>') -- <C-@> lets mappings start comma
 vim.o.wildignore = '.git,.jj,node_modules,target,vendor,dist,*.o,*.swp'
 
 vim.keymap.set('c', '<Up>', function() return vim.fn.wildmenumode() == 1 and '<C-E><Up>' or '<Up>' end, { expr = true })
-vim.keymap.set('c', '<Down>', function() return vim.fn.wildmenumode() == 1 and '<C-E><Down>' or '<Down>' end, { expr = true })
+vim.keymap.set(
+  'c',
+  '<Down>',
+  function() return vim.fn.wildmenumode() == 1 and '<C-E><Down>' or '<Down>' end,
+  { expr = true }
+)
 
 vim.o.diffopt = vim.o.diffopt .. ',algorithm:histogram,vertical'
 
@@ -225,7 +241,10 @@ autocmd('FileType', {
   command = 'setlocal tabstop=2 shiftwidth=2 softtabstop=-1 expandtab',
 })
 -- `templ fmt` writes gofmt-style tabs, and Go comments work in both Go code and component bodies.
-autocmd('FileType', { pattern = 'templ', command = 'setlocal noexpandtab softtabstop=0 shiftwidth=0 commentstring=//\\ %s' })
+autocmd(
+  'FileType',
+  { pattern = 'templ', command = 'setlocal noexpandtab softtabstop=0 shiftwidth=0 commentstring=//\\ %s' }
+)
 
 -- Plugins
 
@@ -283,9 +302,33 @@ vim.pack.add({
 vim.g.query_lint_on = { 'BufEnter', 'BufWrite' }
 
 local parsers = {
-  'bash', 'css', 'diff', 'fish', 'git_config', 'gitcommit', 'go', 'gomod', 'gosum', 'gowork',
-  'html', 'javascript', 'json', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'python', 'query',
-  'rust', 'templ', 'toml', 'tsx', 'typescript', 'vim', 'vimdoc', 'yaml',
+  'bash',
+  'css',
+  'diff',
+  'fish',
+  'git_config',
+  'gitcommit',
+  'go',
+  'gomod',
+  'gosum',
+  'gowork',
+  'html',
+  'javascript',
+  'json',
+  'lua',
+  'luadoc',
+  'markdown',
+  'markdown_inline',
+  'python',
+  'query',
+  'rust',
+  'templ',
+  'toml',
+  'tsx',
+  'typescript',
+  'vim',
+  'vimdoc',
+  'yaml',
 }
 require('nvim-treesitter').install(parsers)
 
@@ -315,21 +358,41 @@ autocmd('FileType', {
         ac = '@class.outer',
         ic = '@class.inner',
       }) do
-        bmap({ 'x', 'o' }, key, function()
-          require('nvim-treesitter-textobjects.select').select_textobject(capture, 'textobjects')
-        end, 'Select ' .. capture:sub(2))
+        bmap(
+          { 'x', 'o' },
+          key,
+          function()
+            require('nvim-treesitter-textobjects.select').select_textobject(capture, 'textobjects')
+          end,
+          'Select ' .. capture:sub(2)
+        )
       end
-      bmap('n', '<leader>a', function() require('nvim-treesitter-textobjects.swap').swap_next('@parameter.inner') end, 'Swap argument with next')
-      bmap('n', '<leader>A', function() require('nvim-treesitter-textobjects.swap').swap_previous('@parameter.inner') end, 'Swap argument with previous')
+      bmap(
+        'n',
+        '<leader>a',
+        function() require('nvim-treesitter-textobjects.swap').swap_next('@parameter.inner') end,
+        'Swap argument with next'
+      )
+      bmap(
+        'n',
+        '<leader>A',
+        function() require('nvim-treesitter-textobjects.swap').swap_previous('@parameter.inner') end,
+        'Swap argument with previous'
+      )
       for key, method in pairs({
         [']f'] = 'goto_next_start',
         ['[f'] = 'goto_previous_start',
         [']F'] = 'goto_next_end',
         ['[F'] = 'goto_previous_end',
       }) do
-        bmap({ 'n', 'x', 'o' }, key, function()
-          require('nvim-treesitter-textobjects.move')[method]('@function.outer', 'textobjects')
-        end, method:gsub('_', ' ') .. ' function')
+        bmap(
+          { 'n', 'x', 'o' },
+          key,
+          function()
+            require('nvim-treesitter-textobjects.move')[method]('@function.outer', 'textobjects')
+          end,
+          method:gsub('_', ' ') .. ' function'
+        )
       end
     end
   end,
@@ -365,9 +428,20 @@ registry:on('package:install:success', vim.schedule_wrap(enable_server))
 
 require('mason-tool-installer').setup({
   ensure_installed = {
-    'basedpyright', 'bash-language-server', 'css-lsp', 'emmet-language-server', 'html-lsp', 'json-lsp',
-    'lua-language-server', 'rust-analyzer', 'taplo', 'typescript-language-server', 'yaml-language-server',
-    'prettier', 'shfmt', 'stylua',
+    'basedpyright',
+    'bash-language-server',
+    'css-lsp',
+    'emmet-language-server',
+    'html-lsp',
+    'json-lsp',
+    'lua-language-server',
+    'rust-analyzer',
+    'taplo',
+    'typescript-language-server',
+    'yaml-language-server',
+    'prettier',
+    'shfmt',
+    'stylua',
   },
 })
 
@@ -563,7 +637,12 @@ require('conform').setup({
 })
 vim.o.formatexpr = require('conform').formatexpr
 
-map({ 'n', 'x' }, '<leader>cf', function() require('conform').format({ async = true }) end, { desc = 'Format buffer or selection' })
+map(
+  { 'n', 'x' },
+  '<leader>cf',
+  function() require('conform').format({ async = true }) end,
+  { desc = 'Format buffer or selection' }
+)
 map('n', '<leader>tf', function()
   vim.g.disable_autoformat = not vim.g.disable_autoformat
   vim.notify('Format on save ' .. (vim.g.disable_autoformat and 'disabled' or 'enabled'))
@@ -589,7 +668,12 @@ end, { nargs = '*', complete = 'dir', count = true, desc = 'Edit a directory wit
 
 map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
 map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })
-map({ 'n', 'x' }, '<leader>?', function() require('fff').live_grep_under_cursor() end, { desc = 'Grep word or selection' })
+map(
+  { 'n', 'x' },
+  '<leader>?',
+  function() require('fff').live_grep_under_cursor() end,
+  { desc = 'Grep word or selection' }
+)
 
 -- fff covers files and grep; fzf-lua picks everything else.
 local fzf = require('fzf-lua')
@@ -670,8 +754,18 @@ require('gitsigns').setup({
     end, 'Previous hunk')
     bmap('n', '<leader>gs', gs.stage_hunk, 'Stage or unstage hunk')
     bmap('n', '<leader>gr', gs.reset_hunk, 'Reset hunk')
-    bmap('x', '<leader>gs', function() gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, 'Stage selected lines')
-    bmap('x', '<leader>gr', function() gs.reset_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, 'Reset selected lines')
+    bmap(
+      'x',
+      '<leader>gs',
+      function() gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end,
+      'Stage selected lines'
+    )
+    bmap(
+      'x',
+      '<leader>gr',
+      function() gs.reset_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end,
+      'Reset selected lines'
+    )
     bmap('n', '<leader>go', gs.preview_hunk_inline, 'Preview hunk inline')
     bmap('n', '<leader>gD', function()
       if vim.wo.diff then return end
@@ -720,9 +814,14 @@ local function build(command)
   vim.cmd.cwindow()
 end
 
-map('n', '<leader>cc', function()
-  vim.ui.input({ prompt = 'Build: ', default = last_build, completion = 'shellcmd' }, build)
-end, { desc = 'Run a build command' })
+map(
+  'n',
+  '<leader>cc',
+  function()
+    vim.ui.input({ prompt = 'Build: ', default = last_build, completion = 'shellcmd' }, build)
+  end,
+  { desc = 'Run a build command' }
+)
 map('n', '<leader>cr', function() build(last_build) end, { desc = 'Repeat last build' })
 map('n', ']e', ']q', { remap = true, desc = 'Next quickfix entry' })
 map('n', '[e', '[q', { remap = true, desc = 'Previous quickfix entry' })
@@ -742,8 +841,7 @@ end
 
 local function session_enabled()
   -- :restart clears the live argument list before VimLeavePre.
-  return #vim.v.argf == 0 and not read_stdin and not session_deleted
-    and not vim.list_contains(vim.v.argv, '--headless')
+  return #vim.v.argf == 0 and not read_stdin and not session_deleted and not vim.list_contains(vim.v.argv, '--headless')
 end
 
 local function save_session()
@@ -784,9 +882,11 @@ autocmd('VimEnter', {
     vim.cmd('silent! source ' .. vim.fn.fnameescape(file))
     -- A tab that only held plugin windows (Neogit and Diffview open in their own) comes back empty.
     for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-      local empty = vim.iter(vim.api.nvim_tabpage_list_wins(tab)):all(function(win)
-        return vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)) == ''
-      end)
+      local empty = vim.iter(vim.api.nvim_tabpage_list_wins(tab)):all(
+        function(win)
+          return vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)) == ''
+        end
+      )
       if empty and #vim.api.nvim_list_tabpages() > 1 then
         vim.cmd.tabclose(vim.api.nvim_tabpage_get_number(tab))
       end

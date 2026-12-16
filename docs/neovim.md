@@ -92,7 +92,9 @@ No closer is added directly before a word. With several cursors, pairs are inser
 
 ## Formatting (conform)
 
-Files are formatted on save.
+Files are formatted on save, including `init.lua`. Both the repository and installed copies use the same
+[StyLua rules](../tools/nvim/posix/.stylua.toml) with two-space indentation, a 120-column target and a preference
+for single quotes.
 
 | Keys | Action |
 |---|---|
