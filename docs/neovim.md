@@ -152,7 +152,7 @@ Use Neovim's defaults. To change a word everywhere in the buffer, put the cursor
 Use `Q` to leave a cursor, move to the next target and repeat. Normal `Q` turns off follow mode, so you can skip a target just by moving past it.
 For a case-sensitive search, try `/\Cfoo` followed by `zqgn`. See `:help multicursor` for more examples.
 
-Bare `q` in Normal mode does nothing, preventing accidental macro recording.
+Bare `q` in ordinary editing windows does nothing, preventing accidental macro recording.
 `q=` toggles follow mode, `q:`, `q/` and `q?` open history, and `gq` still formats text.
 Buffer-local quit keys take priority, so `q` closes help, quickfix and Oil.
 
@@ -179,7 +179,9 @@ In a buffer tracked by git (gitsigns):
 | `<leader>gs` | Stage the hunk (again to unstage); in visual, stage only the selected lines |
 | `<leader>gr` | Reset the hunk, or the selected lines |
 | `<leader>go` | Preview the hunk inline |
+| `<leader>gD` | Diff the current file against the Git index in a new tab. Press `q` on either side to close the tab |
 | `<leader>gb` | Blame the line in a popup |
+| `<leader>gL` | Toggle inline blame on the current line |
 | `ih` | Hunk text object (e.g. `vih`, `dih`) |
 
 Repository views:
@@ -187,6 +189,9 @@ Repository views:
 | Keys | Action |
 |---|---|
 | `<leader>gg` | Neogit status in a new tab |
+| `<leader>gc` | Search commits with fzf-lua. `<C-y>` copies the hash and `<CR>` prompts to check out the commit |
+| `<leader>gB` | Search branches with fzf-lua. `<CR>` switches branches |
+| `<leader>gS` | Search stashes with fzf-lua. `<CR>` prompts to apply the stash |
 | `<leader>gd` | Toggle Diffview of the working tree |
 | `<leader>gh` | Diffview history of this file; in visual, history of the selected lines |
 

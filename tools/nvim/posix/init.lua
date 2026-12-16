@@ -110,7 +110,9 @@ end
 local map = vim.keymap.set
 
 -- Disable macro recording, keeping follow mode and command/search history.
-map('n', 'q', '<Nop>')
+map('n', 'q', function()
+  if vim.t.git_file_diff and vim.wo.diff then vim.cmd.tabclose() end
+end)
 for _, keys in ipairs({ 'q=', 'q:', 'q/', 'q?' }) do
   map('n', keys, keys)
 end
@@ -641,6 +643,10 @@ end, { desc = 'Toggle Markdown rendering' })
 
 -- Git
 
+map('n', '<leader>gc', fzf.git_commits, { desc = 'Search commits' })
+map('n', '<leader>gB', fzf.git_branches, { desc = 'Search branches' })
+map('n', '<leader>gS', fzf.git_stash, { desc = 'Search stashes' })
+
 require('gitsigns').setup({
   on_attach = function(buf)
     local gs = require('gitsigns')
@@ -667,7 +673,15 @@ require('gitsigns').setup({
     bmap('x', '<leader>gs', function() gs.stage_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, 'Stage selected lines')
     bmap('x', '<leader>gr', function() gs.reset_hunk({ vim.fn.line('.'), vim.fn.line('v') }) end, 'Reset selected lines')
     bmap('n', '<leader>go', gs.preview_hunk_inline, 'Preview hunk inline')
+    bmap('n', '<leader>gD', function()
+      if vim.wo.diff then return end
+      -- Put the diff immediately before its source so closing it returns to the same layout.
+      vim.cmd('-tab split')
+      vim.t.git_file_diff = true
+      gs.diffthis()
+    end, 'Diff current file against index in a new tab')
     bmap('n', '<leader>gb', function() gs.blame_line({ full = true }) end, 'Blame line')
+    bmap('n', '<leader>gL', gs.toggle_current_line_blame, 'Toggle inline blame')
     bmap({ 'o', 'x' }, 'ih', gs.select_hunk, 'Select hunk')
   end,
 })
@@ -686,7 +700,7 @@ map('n', '<leader>gd', '<Cmd>DiffviewToggle<CR>', { desc = 'Toggle Diffview' })
 map('n', '<leader>gh', '<Cmd>DiffviewFileHistory %<CR>', { desc = 'File history' })
 map('x', '<leader>gh', ':DiffviewFileHistory<CR>', { desc = 'History of selected lines' })
 
-require('neogit').setup({ integrations = { diffview = true } })
+require('neogit').setup({ integrations = { diffview = true, fzf_lua = true } })
 map('n', '<leader>gg', '<Cmd>Neogit<CR>', { desc = 'Neogit status' })
 
 -- Build
