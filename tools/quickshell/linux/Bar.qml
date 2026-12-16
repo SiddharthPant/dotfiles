@@ -109,6 +109,29 @@ PanelWindow {
         return list;
     }
 
+    function workspaceApps(windows) {
+        // The desktop catalog can finish loading after Hyprland reports its windows.
+        const catalogReady = DesktopEntries.applications.values.length > 0;
+        const apps = new Map();
+        for (const win of windows) {
+            if (!win) continue;
+            const appId = win.wayland?.appId || win.lastIpcObject.class || win.lastIpcObject.initialClass;
+            const entry = catalogReady && appId ? DesktopEntries.heuristicLookup(appId) : null;
+            const key = entry?.id || appId || win.address;
+            if (apps.has(key)) {
+                apps.get(key).count++;
+                continue;
+            }
+            const icon = entry?.icon || appId || "application-x-executable";
+            apps.set(key, {
+                name: entry?.name || appId || "Unknown app",
+                source: icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon, "application-x-executable"),
+                count: 1
+            });
+        }
+        return Array.from(apps.values());
+    }
+
     // Bottom hairline divider
     Rectangle {
         anchors.left: parent.left
@@ -203,11 +226,17 @@ PanelWindow {
             spacing: 4
             Layout.alignment: Qt.AlignVCenter
 
+            // Reserve space for the clock when many workspaces are open.
+            readonly property int iconLimit: Math.max(0, Math.floor(
+                ((centerClockPill.x - 36) / Math.max(1, bar.numberedWorkspaces.length) - 30) / 23))
+
             Repeater {
                 model: bar.numberedWorkspaces
                 Rectangle {
+                    id: ws
                     required property var modelData
-                    width: 26
+                    readonly property var apps: bar.workspaceApps(modelData.toplevels.values)
+                    width: Math.max(26, Theme.snapEven(wsContents.implicitWidth + 16))
                     height: 26
                     radius: Theme.radiusSm
                     color: modelData.focused
@@ -216,23 +245,79 @@ PanelWindow {
                     border.width: modelData.focused ? 0 : 1
                     border.color: modelData.urgent ? Theme.danger : Theme.border
 
-                    Text {
+                    Row {
+                        id: wsContents
                         anchors.centerIn: parent
-                        textFormat: Text.PlainText
-                        text: modelData.name
-                        color: modelData.focused
-                            ? Theme.accentText
-                            : (modelData.urgent ? Theme.danger : Theme.textMuted)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSizeSm
-                        font.bold: modelData.focused
+                        spacing: 5
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            text: ws.modelData.name
+                            color: ws.modelData.focused
+                                ? Theme.accentText
+                                : (ws.modelData.urgent ? Theme.danger : Theme.textMuted)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeSm
+                            font.bold: ws.modelData.focused
+                        }
+
+                        Repeater {
+                            model: ws.apps.slice(0, workspaces.iconLimit)
+                            IconImage {
+                                required property var modelData
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18
+                                height: 18
+                                source: modelData.source
+                            }
+                        }
+                    }
+
+                    Timer {
+                        id: hoverDelay
+                        interval: 350
+                        onTriggered: wsMouse.showDetails = wsMouse.containsMouse
+                    }
+
+                    PopupWindow {
+                        anchor.item: ws
+                        anchor.edges: Edges.Bottom | Edges.Left
+                        anchor.gravity: Edges.Bottom | Edges.Right
+                        anchor.margins.bottom: 10
+                        grabFocus: false
+                        visible: wsMouse.showDetails && ws.apps.length > 0
+                        implicitWidth: Theme.snapEven(appNames.implicitWidth + 24)
+                        implicitHeight: Theme.snapEven(appNames.implicitHeight + 16)
+                        color: "transparent"
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: Theme.bg
+                            radius: Theme.radius
+                            border.color: Theme.borderActive
+
+                            Text {
+                                id: appNames
+                                anchors.centerIn: parent
+                                textFormat: Text.PlainText
+                                text: ws.apps.map(app => app.name + "  × " + app.count).join("\n")
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSizeSm
+                                lineHeight: 1.25
+                                color: Theme.text
+                            }
+                        }
                     }
 
                     MouseArea {
                         id: wsMouse
+                        property bool showDetails: false
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onEntered: hoverDelay.restart()
+                        onExited: showDetails = false
                         onClicked: modelData.activate()
                         onWheel: wheel => {
                             if (wheel.angleDelta.y > 0) Hyprland.dispatch('hl.dsp.focus({ workspace = "e-1" })');
