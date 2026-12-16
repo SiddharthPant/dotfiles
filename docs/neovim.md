@@ -1,24 +1,30 @@
 # Neovim guide
 
-A quick reference for what the Neovim config adds on top of the vimrc. Leader is `<Space>`.
+Requires Neovim 0.13 or newer. Leader is `<Space>`.
 Press `<Space>` and wait, and which-key lists everything under it.
 
-The config is a single file, `tools/nvim/posix/init.lua`, installed to `~/.config/nvim/init.lua` by `setup-tool install nvim`.
-Plugins are pinned in `nvim-pack-lock.json` next to it; after `vim.pack.update()`, bring the new pins back with `setup-tool pull nvim`.
+The [config](../tools/nvim/posix/init.lua) and [plugin pins](../tools/nvim/posix/nvim-pack-lock.json) live together.
+`setup-tool install nvim` deploys them to `~/.config/nvim` along with the snippets and Datastar queries.
 
-## Finding (fzf-lua)
+## Finding (fff and fzf-lua)
 
 | Keys | Action |
 |---|---|
-| `<leader><Space>` | Files in the cwd, dotfiles included, skipping `.git`, `.jj` and anything gitignored |
+| `<leader><Space>` | Find a file with fff |
 | `<leader><BS>` | Open buffers, most recent first |
-| `<leader>/` | Live grep: results update as you type (rg, same exclusions as files) |
+| `<leader>/` | Live grep with fff |
 | `<leader>?` | Grep the word under the cursor, or the selection in visual mode |
 | `<leader>fh` | Help tags |
+| `<leader>fd` / `<leader>fD` | Diagnostics in the buffer / workspace |
+| `<leader>fs` / `<leader>fS` | Symbols in the buffer / workspace |
+| `<leader>fo` | Recent files |
+| `<leader>fk` / `<leader>fc` | Keymaps / commands |
 | `<leader>fr` | Reopen the last picker with its query and results |
 
-In a picker: type to filter, `<C-j>` / `<C-k>` or arrows to move, `<CR>` to open, `<C-s>` / `<C-v>` / `<C-t>` to open in a split, vsplit or tab, `<Esc>` to close.
-`<Tab>` marks several entries, and `<CR>` then sends them to the quickfix list. In a grep, `<C-g>` switches between regex search and fuzzy filtering of the results.
+In fff, use `<C-n>` / `<C-p>` or arrows to move, `<CR>` to open and `<C-s>` / `<C-v>` / `<C-t>` to open in a split, vsplit or tab.
+`<Tab>` marks entries and `<C-q>` sends them to quickfix. In live grep, `<S-Tab>` cycles search modes.
+
+The other pickers use fzf-lua.
 `<F4>` toggles the preview and `<S-Up>` / `<S-Down>` scroll it. `<F1>` lists every key.
 `<A-h>` / `<A-i>` toggle hidden and gitignored files, and `<A-q>` sends the marked entries to the quickfix list.
 `:FzfLua` with no argument lists every other picker (LSP symbols, git status, keymaps, ...).
@@ -41,10 +47,17 @@ Most of these are Neovim defaults; they only do something once a server is attac
 | `<C-w>d` | Diagnostic under cursor in a float |
 | `grx` | Run the code lens on this line |
 | `<leader>ti` | Toggle inlay hints |
+| `<leader>td` | Switch between inline diagnostics and wrapped messages below the current line |
 
+In current-line mode, pause for 300 ms to see the messages. Signs, underlines and statusline counts stay visible in both modes.
+Definition, declaration, implementation and type jumps reuse a split showing the target in the current tab.
 Renaming an HTML or templ open tag also renames its closing tag.
 
-`:lsp restart` restarts the servers, `:checkhealth vim.lsp` shows what is attached, and `:Mason` manages installed servers.
+`:lsp restart` restarts the servers and `:checkhealth vim.lsp` shows what is attached.
+Neovim displays server progress in the message area. Use `:messages` to review notifications.
+
+`:Mason` installs and manages tools independently of mise. Neovim enables installed servers on startup and after installation
+when Mason provides a server name and a matching LSP config exists. StyLua runs only as a formatter.
 
 ## Go and templ
 
@@ -56,12 +69,11 @@ Renaming an HTML or templ open tag also renames its closing tag.
 - gopls keeps its default checks as you type. `<leader>ti` shows parameter names and inferred types inline.
 - Code lenses appear as virtual text: "run test" above tests, and tidy or upgrade lines in `go.mod`. `grx` runs the one on the cursor line.
 - In `.templ` files the HTML server completes tags and attributes and renames closing tags with opening ones; Go inside `{ ... }` goes through the templ server to gopls.
-- gopls, goimports, golangci-lint and golangci-lint-langserver come from Homebrew; templ comes from the project's mise pin, so its LSP matches the generated code.
-- `<leader>cc` defaults to `mise lint`, which in notices-srsalegal runs `go fmt ./...` and `go vet ./...`; `]e` / `[e` walk its errors.
+- Neovim looks for gopls, goimports, golangci-lint and golangci-lint-langserver on `PATH`. The project's mise pin supplies templ so its LSP matches the generated code.
 
 ## Completion (blink.cmp)
 
-The menu does not pop up on its own, the same as the vimrc.
+The menu opens as you type. Blink combines LSP, path, snippet and buffer candidates. The command line uses Neovim's wildmenu.
 
 | Keys | Action |
 |---|---|
@@ -102,8 +114,11 @@ Files are formatted on save.
 | `<leader>a` / `<leader>A` | Swap argument with the next / previous one |
 | `an` / `in` (visual) | Grow selection to the parent node / shrink to a child |
 | `]n` / `[n` (visual) | Select the next / previous sibling node |
+| `]N` / `[N` (visual) | Extend the selection to include the next / previous sibling |
+| `al` / `il` | All lines / current line without surrounding whitespace, also after an operator |
 
 Folds come from treesitter and start open: `zc` / `zo` / `za` close, open and toggle one, `zM` / `zR` close and open all.
+Neovim lints Tree-sitter query files on entry and write. This covers the installed Datastar injection queries for HTML and templ.
 
 ## Jumping (flash)
 
@@ -119,18 +134,27 @@ Folds come from treesitter and start open: `zc` / `zo` / `za` close, open and to
 
 ## Multiple cursors
 
+Use Neovim's defaults. To change a word everywhere in the buffer, put the cursor on it and type
+`zq*`, `gv`, `c`, the replacement, then `<Esc>`. Check the matches before changing them.
+`<Esc>` ends Insert mode. Press `<C-l>` in Normal mode to clear the cursors. One `u` undoes the combined edit.
+
 | Keys | Action |
 |---|---|
-| `<leader>mk` / `<leader>mj` | Add a cursor on the line above / below |
-| `<leader>mK` / `<leader>mJ` | Skip the line above / below |
-| `<leader>mn` / `<leader>mN` | Add a cursor at the next / previous match of the word or selection |
-| `<leader>ms` / `<leader>mS` | Skip the next / previous match |
-| `<leader>ma` | Add cursors at every match |
-| `<C-q>` | Drop a cursor here and pause all cursors; move, drop more, then `<Esc>` to resume |
-| `<C-click>` | Add or remove a cursor with the mouse |
+| `Q` / `1Q` / `2Q` | Toggle / add / remove a cursor at this position |
+| Visual `Q` | Place one cursor per selected line at the cursor column and enable follow mode |
+| `<C-click>` | Toggle a cursor at the mouse position |
+| `zq*` / `zqgn` | Place cursors at every match of the current word / last search |
+| `gv` after a search placement | Select each matched range |
+| `[C` / `]C` | Jump to the previous / next cursor |
+| `q=` | Toggle whether relative motions move all cursors |
+| `<C-l>` / `gQ` | Clear / restore the set of cursors |
 
-While several cursors exist: `<leader>mh` / `<leader>ml` cycle the main cursor, `<leader>mx` deletes the main one, and `<Esc>` resumes paused cursors or else clears them all.
-Any normal-mode edit or motion runs at every cursor, arrow keys included.
+Use `Q` to leave a cursor, move to the next target and repeat. Normal `Q` turns off follow mode, so you can skip a target just by moving past it.
+For a case-sensitive search, try `/\Cfoo` followed by `zqgn`. See `:help multicursor` for more examples.
+
+Bare `q` in Normal mode does nothing, preventing accidental macro recording.
+`q=` toggles follow mode, `q:`, `q/` and `q?` open history, and `gq` still formats text.
+Buffer-local quit keys take priority, so `q` closes help, quickfix and Oil.
 
 ## Markdown (render-markdown)
 
@@ -169,29 +193,49 @@ Repository views:
 Inside Neogit: `s` / `u` stage and unstage, `x` discard, `c` opens the commit popup (then `c` to commit), `p` pull, `P` push, `l` log, `d` diff in Diffview, `?` lists everything, `q` closes.
 Diffview prefers jj in colocated repos, and `q` closes it.
 
-## Build and run (compile-mode)
+## Builds and quickfix
 
 | Keys | Action |
 |---|---|
-| `<leader>cc` | `:Compile`: prompts for a command (defaults to `mise lint`) and runs it in `*compilation*` |
-| `<leader>cr` | Run the last command again |
-| `]e` / `[e` | Jump to the next / previous error from the output |
+| `<leader>cc` | Edit and run the last command. The first prompt offers `mise lint` if mise is available, otherwise `make` |
+| `<leader>cr` | Repeat the command in the current working directory |
+| `]e` / `[e` | Aliases for `]q` / `[q` to visit the next / previous quickfix entry |
+| `:copen` / `:cclose` | Show / hide the quickfix list |
 
-In the `*compilation*` buffer: `<CR>` opens the error under the cursor, `<Tab>` / `<S-Tab>` move between errors, `<C-r>` recompiles, `<C-c>` interrupts, `<C-q>` sends errors to the quickfix list, `q` closes.
-Output keeps its ANSI colours (baleia). For any other buffer with raw colour codes, such as a log file, run `:BaleiaColorize`.
+Both shortcuts run [`:make!`](https://neovim.io/doc/user/quickfix/#:make) synchronously. Editing pauses until the command finishes.
+Quickfix opens for recognized errors and closes after a clean run. Use `<CR>` to jump to a location or `q` to close the list.
+The shortcuts use the current buffer's compiler settings to parse output and preserve its usual `:make` command.
 
-## Files (oil)
+For Rust, run `cargo check` from a Rust file in the crate. Use `:compiler cargo` if needed and avoid forcing ANSI colours.
+For long-running commands or interactive output, `:terminal` lets you continue editing without populating quickfix.
 
-`-` opens the current file's directory as an editable buffer: rename or delete by editing lines, create by adding them, then `:w` to apply.
-In oil, `<CR>` opens, `-` goes up, `_` jumps to the cwd, `g.` shows hidden files, `<C-p>` previews and `g?` lists the rest.
-netrw still handles `:Explore`, `:Lexplore` and opening directories, with its hiding list on `<leader>eh` and refresh on `<leader>er`,
-since `<C-h>`/`<C-l>` navigate panes there as everywhere else. In oil, `<C-h>` (horizontal split) and `<C-l>` (refresh) are turned off for the same reason.
+## Files and directories
 
-## Splits and tmux panes (vim-tmux-navigator)
+`-` opens the current file's parent in Neovim's [read-only directory browser](https://neovim.io/doc/user/plugins/#dir).
+`nvim .` and `:edit {directory}` use the same browser. Use `<CR>` to open, `a` / `o` to open in a vertical / horizontal split,
+`-` to go up, `1-` for the global working directory, `R` to reload, and `<C-^>` to return to the previous file.
+The listing has its own working directory. The project session still belongs to the global working directory.
 
-`<C-h/j/k/l>` move to the split in that direction, and past the last split into the neighbouring tmux pane; `<C-\>` goes back to the previous one.
-The same keys work from any tmux pane, so nvim, claude and a shell side by side behave like one set of splits.
-In a shell pane `<C-l>` moves instead of clearing, so `<prefix> <C-l>` clears the screen.
+To create a file in the listed directory, use `:edit filename` and save with `:w`.
+
+For editable listings, run `:Oil` in a file or `:Oil {directory}` for a specific folder. Oil loads on first use.
+Edit a name to rename, insert a line to create a file or remove a line to delete it. Use `:w` to review and apply changes.
+Press `g?` for actions or `q` to return. Outside Oil, `-` still opens the native browser.
+
+## Navigating splits
+
+In Normal mode, `<A-h>`, `<A-j>`, `<A-k>` and `<A-l>` move left, down, up and right between Neovim splits.
+`<C-w>p` returns to the previous split. Terminal applications keep their own keys, including `<A-h>` in fzf-lua.
+Neovim keeps `<C-l>` for redraw, search highlight clearing, diff updates and cursor clearing.
+
+## Sessions and restart
+
+A plain `nvim` resumes the folder's tabs, windows, folds and file buffers.
+Starting with file arguments, reading stdin or running headless bypasses folder sessions.
+`:SessionDelete` removes the current folder's session and pauses saving until the next start.
+
+Use `ZR` or `:restart` to reload the config while keeping the live layout. Save edits when prompted.
+`:restart!` skips the snapshot and the folder restore. The bang still checks for unsaved changes.
 
 ## Built-in extras
 
@@ -199,12 +243,18 @@ In a shell pane `<C-l>` moves instead of clearing, so `<prefix> <C-l>` clears th
 |---|---|
 | `<leader>u` | `:Undotree`: browse the persistent undo history |
 | `:DiffTool {left} {right}` | Diff two directories or files |
-| `:restart` | Restart Neovim and keep the session's UI |
+| `gc{motion}` / `gcc` | Toggle comments over a region / the current line |
+| `]b` / `[b` | Next / previous buffer |
+| `]q` / `[q` and `]l` / `[l` | Next / previous quickfix and location list entries |
+| `:iput` | Put a register with indentation adjusted to its new context |
+| `:log` | Browse Neovim logs |
 | `g<` | Reopen the last messages in the pager |
-| `:Fidget history` | Past notifications |
+| `:messages` | Message history |
 
 ## Maintenance
 
-- `:lua vim.pack.update()` fetches plugin updates into a review tab; `:w` applies them, `:q` discards.
+- `:packupdate` fetches plugin updates into a review tab. Apply with `:w` or discard with `:q`. Use `ZR` to load updated plugins.
+- After removing a plugin from the config, restart and use `:packdel {name}` for that inactive plugin. This deletes its local checkout.
+- Review `setup-tool diff nvim` before bringing intentional changes to the pins back with `setup-tool pull nvim`.
 - `:TSUpdate` updates treesitter parsers (run automatically after nvim-treesitter updates).
-- `:Mason` shows language servers and formatters; missing ones from the config are installed on startup.
+- `mason-tool-installer` installs missing tools on startup. Add the package name shown by `:Mason` to `ensure_installed` to include a tool on fresh machines. Use `:MasonToolsInstall` to run the installer manually.

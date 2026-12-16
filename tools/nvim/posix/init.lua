@@ -1,4 +1,4 @@
--- Neovim port of ~/.vimrc, plus LSP, completion, formatting and treesitter via vim.pack.
+-- Neovim 0.13+ port of ~/.vimrc, plus LSP, completion, formatting and treesitter via vim.pack.
 
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ','
@@ -19,13 +19,13 @@ vim.o.number = true
 vim.o.relativenumber = true
 vim.o.cursorline = true
 vim.o.scrolloff = 10
+vim.o.scrolloffpad = 1
 vim.o.sidescrolloff = 10
 vim.o.signcolumn = 'yes'
 vim.o.showmatch = true
 vim.o.listchars = 'tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•'
 vim.o.laststatus = 2
--- LSP progress is left to fidget, so the statusline only adds diagnostic counts.
-vim.o.statusline = '%f %m%=%{% luaeval("next(vim.diagnostic.count(0)) and vim.diagnostic.status() .. \' \' or \'\'") %}%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
+vim.o.statusline = '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
 vim.o.winborder = 'rounded'
 
 -- Treesitter supplies 'foldexpr' per buffer; start with everything open and folded lines still highlighted.
@@ -58,6 +58,7 @@ vim.opt.iskeyword:append('-')
 
 vim.o.splitbelow = true
 vim.o.splitright = true
+vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for LSP and quickfix jumps.
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
@@ -66,7 +67,6 @@ vim.o.hlsearch = true
 vim.o.wrapscan = true
 
 -- blink.cmp drives insert completion; these still shape native <C-n>/<C-p>, which blink falls back to.
-vim.o.autocompletedelay = 100
 vim.o.complete = '.^5,w^5,b^5,u^5'
 vim.o.completeopt = 'menu,noselect,popup,fuzzy'
 vim.o.pumheight = 15
@@ -107,21 +107,13 @@ if vim.env.SSH_TTY then
   }
 end
 
-vim.g.netrw_banner = 0
--- vim.g.netrw_liststyle = 3
--- Negative means absolute columns, so :Lexplore opens 25 columns wide.
-vim.g.netrw_winsize = -25
--- netrw binds <C-h> to its hiding list unless that action has another key, which would shadow tmux
--- navigation; vim-tmux-navigator takes <C-l>, so refresh gets a key here too.
-vim.keymap.set('n', '<leader>eh', '<Plug>NetrwHideEdit', { desc = 'netrw: edit hiding list' })
-vim.keymap.set('n', '<leader>er', '<Plug>NetrwRefresh', { desc = 'netrw: refresh listing' })
-
---- Looks up vim.notify at call time so messages go through fidget once it has taken over.
-local function notify(message)
-  vim.notify(message)
-end
-
 local map = vim.keymap.set
+
+-- Disable macro recording, keeping follow mode and command/search history.
+map('n', 'q', '<Nop>')
+for _, keys in ipairs({ 'q=', 'q:', 'q/', 'q?' }) do
+  map('n', keys, keys)
+end
 
 map('n', 'j', function() return vim.v.count == 0 and 'gj' or 'j' end, { expr = true })
 map('n', 'k', function() return vim.v.count == 0 and 'gk' or 'k' end, { expr = true })
@@ -141,20 +133,16 @@ end, { silent = true, desc = 'Join lines without moving the cursor' })
 map('x', '<', '<gv')
 map('x', '>', '>gv')
 
--- Keep q safe while retaining macro recording on Q.
-map('n', 'Q', 'q')
-map('n', 'q', '<Nop>')
-
 map('n', '<leader>th', function()
   vim.wo.list = not vim.wo.list
-  notify('Hidden characters ' .. (vim.wo.list and 'enabled' or 'disabled'))
+  vim.notify('Hidden characters ' .. (vim.wo.list and 'enabled' or 'disabled'))
 end, { silent = true, desc = 'Toggle hidden characters' })
 
 local system_clipboard_copy = false
 
 map('n', '<leader>tc', function()
   system_clipboard_copy = not system_clipboard_copy
-  notify('System clipboard copy ' .. (system_clipboard_copy and 'enabled' or 'disabled'))
+  vim.notify('System clipboard copy ' .. (system_clipboard_copy and 'enabled' or 'disabled'))
 end, { silent = true, desc = 'Toggle copying yanks to the system clipboard' })
 
 local function listed_buffers()
@@ -164,7 +152,7 @@ end
 map('n', '<leader>bd', function()
   local current = vim.api.nvim_get_current_buf()
   if vim.bo.modified then
-    notify('Buffer has unsaved changes')
+    vim.notify('Buffer has unsaved changes')
     return
   end
   -- Put another buffer in the window first so the window survives the delete.
@@ -193,7 +181,7 @@ map('n', '<leader>bo', function()
   if modified > 0 then
     message = message .. ('; kept %d modified buffer%s'):format(modified, modified == 1 and '' or 's')
   end
-  notify(message)
+  vim.notify(message)
 end, { silent = true, desc = 'Delete other unmodified buffers' })
 
 local group = vim.api.nvim_create_augroup('UserConfig', { clear = true })
@@ -203,9 +191,9 @@ end
 
 autocmd('CmdlineChanged', { pattern = { ':', '/', '?' }, callback = function() vim.fn.wildtrigger() end })
 
-autocmd('TextYankPost', {
+autocmd({ 'TextYankPost', 'TextPutPost' }, {
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
     local event = vim.v.event
     if system_clipboard_copy and event.operator == 'y' and event.regname ~= '_' then
       vim.fn.setreg('+', event.regcontents, event.regtype)
@@ -227,15 +215,7 @@ autocmd('BufReadPost', {
   end,
 })
 
-autocmd({ 'FocusGained', 'BufEnter' }, {
-  callback = function()
-    if vim.fn.getcmdwintype() == '' then
-      vim.cmd.checktime()
-    end
-  end,
-})
-
-autocmd('FileType', { pattern = { 'help', 'qf' }, command = 'nnoremap <buffer> q <Cmd>close<CR>' })
+autocmd('FileType', { pattern = { 'help', 'qf' }, command = 'nnoremap <buffer> <nowait> q <Cmd>close<CR>' })
 autocmd('FileType', { pattern = 'gitcommit', command = 'setlocal spell' })
 autocmd('FileType', { pattern = 'make', command = 'setlocal noexpandtab' })
 autocmd('FileType', {
@@ -271,11 +251,10 @@ local function gh(repo)
 end
 
 vim.pack.add({
-  -- File-type icons, picked up by fff, fzf-lua, oil, diffview, which-key and render-markdown.
+  -- File-type icons, picked up by fff, fzf-lua, diffview, which-key and render-markdown.
   gh('nvim-tree/nvim-web-devicons'),
   gh('neovim/nvim-lspconfig'),
   gh('mason-org/mason.nvim'),
-  gh('mason-org/mason-lspconfig.nvim'),
   gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
   gh('folke/lazydev.nvim'),
   gh('rafamadriz/friendly-snippets'),
@@ -283,31 +262,23 @@ vim.pack.add({
   { src = gh('saghen/blink.cmp'), version = vim.version.range('1.*') },
   gh('stevearc/conform.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
-  gh('j-hui/fidget.nvim'),
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
-  { src = gh('jake-stewart/multicursor.nvim'), version = '1.0' },
   gh('windwp/nvim-autopairs'),
   gh('windwp/nvim-ts-autotag'),
   gh('stevearc/oil.nvim'),
   gh('dmtrKovalenko/fff'),
   gh('ibhagwan/fzf-lua'),
   { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = 'main' },
-  gh('nvim-lua/plenary.nvim'),
-  gh('m00qek/baleia.nvim'),
-  gh('ej-shafran/compile-mode.nvim'),
   gh('lewis6991/gitsigns.nvim'),
   gh('dlyongemallo/diffview-plus.nvim'),
   gh('NeogitOrg/neogit'),
-  -- <C-h/j/k/l> and <C-\> move across Neovim splits and tmux panes; .tmux.conf holds the other half.
-  gh('christoomey/vim-tmux-navigator'),
   gh('MeanderingProgrammer/render-markdown.nvim'),
 })
 
--- Notifications and LSP progress in a corner overlay, instead of the message area.
-require('fidget').setup({ notification = { override_vim_notify = true } })
-
 -- Treesitter
+
+vim.g.query_lint_on = { 'BufEnter', 'BufWrite' }
 
 local parsers = {
   'bash', 'css', 'diff', 'fish', 'git_config', 'gitcommit', 'go', 'gomod', 'gosum', 'gowork',
@@ -324,15 +295,15 @@ autocmd('FileType', {
     end
     -- Treesitter indent is experimental, so only fill in where no indent script already applies (e.g. templ).
     if vim.bo[ev.buf].indentexpr == '' and vim.treesitter.query.get(lang, 'indents') then
-      vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      vim.bo[ev.buf].indentexpr = require('nvim-treesitter').indentexpr
     end
     if vim.treesitter.query.get(lang, 'folds') then
       vim.wo[0][0].foldmethod = 'expr'
-      vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+      vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
     end
     if vim.treesitter.query.get(lang, 'textobjects') then
       local function bmap(mode, lhs, rhs, desc)
-        map(mode, lhs, rhs, { buffer = ev.buf, desc = desc })
+        map(mode, lhs, rhs, { buf = ev.buf, desc = desc })
       end
       for key, capture in pairs({
         af = '@function.outer',
@@ -374,16 +345,31 @@ require('lazydev').setup({
 })
 
 require('mason').setup()
--- Servers installed through Mason are enabled automatically; stylua is only wanted as conform's formatter.
-require('mason-lspconfig').setup({ automatic_enable = { exclude = { 'stylua' } } })
+
+-- Mason records the corresponding nvim-lspconfig name in each server's registry entry.
+local registry = require('mason-registry')
+local function enable_server(pkg)
+  local name = vim.tbl_get(pkg.spec, 'neovim', 'lspconfig')
+  if name and name ~= 'stylua' and vim.lsp.config[name] then
+    vim.lsp.enable(name)
+  end
+end
+for _, name in ipairs(registry.get_installed_package_names()) do
+  -- A package can outlive its registry entry.
+  local ok, pkg = pcall(registry.get_package, name)
+  if ok then enable_server(pkg) end
+end
+registry:on('package:install:success', vim.schedule_wrap(enable_server))
+
 require('mason-tool-installer').setup({
   ensure_installed = {
-    'basedpyright', 'bashls', 'cssls', 'emmet_language_server', 'html', 'jsonls', 'lua_ls', 'rust_analyzer', 'taplo',
-    'ts_ls', 'yamlls',
+    'basedpyright', 'bash-language-server', 'css-lsp', 'emmet-language-server', 'html-lsp', 'json-lsp',
+    'lua-language-server', 'rust-analyzer', 'taplo', 'typescript-language-server', 'yaml-language-server',
     'prettier', 'shfmt', 'stylua',
   },
 })
--- templ comes from each project's mise pin so the LSP matches the generated code; the rest from Homebrew.
+
+-- These servers come from PATH. Project-local mise pins keep templ in sync with the generated code.
 vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
 
 -- Tag and attribute completion inside templ components; the templ server only covers the Go side.
@@ -415,19 +401,45 @@ vim.lsp.config('gopls', {
   },
 })
 
+autocmd('LspProgress', {
+  callback = function(ev)
+    local params = ev.data.params
+    local value = params.value
+    if type(value) ~= 'table' or not value.kind then return end
+    vim.api.nvim_echo({ { value.message or '' } }, false, {
+      id = 'lsp.' .. ev.data.client_id .. '.' .. params.token,
+      kind = 'progress',
+      source = 'vim.lsp',
+      title = value.title,
+      percent = value.percentage,
+      status = value.kind == 'end' and 'success' or 'running',
+    })
+  end,
+})
+
+local inline_diagnostics = { source = 'if_many', spacing = 2 }
 vim.diagnostic.config({
   severity_sort = true,
   underline = { severity = vim.diagnostic.severity.ERROR },
-  virtual_text = { source = 'if_many', spacing = 2 },
+  virtual_text = inline_diagnostics,
   float = { source = 'if_many' },
 })
+
+map('n', '<leader>td', function()
+  local focused = not vim.diagnostic.config().virtual_lines
+  vim.diagnostic.config({
+    virtual_text = not focused and inline_diagnostics or false,
+    virtual_lines = focused and { current_line = true, source = 'if_many', overflow = 'wrap' } or false,
+  })
+  vim.notify(focused and 'Diagnostics below the current line' or 'Inline diagnostics')
+end, { desc = 'Toggle current-line diagnostics' })
 
 -- Neovim already maps grn, gra, grr, gri, grt, gO, K, [d and ]d, and highlights LSP document colors.
 autocmd('LspAttach', {
   callback = function(ev)
     local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
-    map('n', 'gd', vim.lsp.buf.definition, { buffer = ev.buf, desc = 'Go to definition' })
-    map('n', 'gD', vim.lsp.buf.declaration, { buffer = ev.buf, desc = 'Go to declaration' })
+    map('n', 'gd', vim.lsp.buf.definition, { buf = ev.buf, desc = 'Go to definition' })
+    map('n', 'gD', vim.lsp.buf.declaration, { buf = ev.buf, desc = 'Go to declaration' })
     -- basedpyright gives the richer hover for Python.
     if client.name == 'ruff' then
       client.server_capabilities.hoverProvider = false
@@ -446,7 +458,7 @@ autocmd('LspAttach', {
 map('n', '<leader>ti', function()
   local enabled = not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 })
   vim.lsp.inlay_hint.enable(enabled, { bufnr = 0 })
-  notify('Inlay hints ' .. (enabled and 'enabled' or 'disabled'))
+  vim.notify('Inlay hints ' .. (enabled and 'enabled' or 'disabled'))
 end, { desc = 'Toggle inlay hints' })
 
 -- Completion
@@ -508,7 +520,7 @@ vim.api.nvim_set_hl(0, 'PmenuMatchSel', { fg = '#ffd7ff', bg = '#005f87', bold =
 
 map('n', '<leader>ta', function()
   vim.g.autocomplete = not vim.g.autocomplete
-  notify('Autocomplete ' .. (vim.g.autocomplete and 'enabled' or 'disabled'))
+  vim.notify('Autocomplete ' .. (vim.g.autocomplete and 'enabled' or 'disabled'))
 end, { desc = 'Toggle completion menu auto-show' })
 
 -- Formatting
@@ -547,20 +559,31 @@ require('conform').setup({
     return { timeout_ms = 500 }
   end,
 })
-vim.o.formatexpr = "v:lua.require'conform'.formatexpr()"
+vim.o.formatexpr = require('conform').formatexpr
 
 map({ 'n', 'x' }, '<leader>cf', function() require('conform').format({ async = true }) end, { desc = 'Format buffer or selection' })
 map('n', '<leader>tf', function()
   vim.g.disable_autoformat = not vim.g.disable_autoformat
-  notify('Format on save ' .. (vim.g.disable_autoformat and 'disabled' or 'enabled'))
+  vim.notify('Format on save ' .. (vim.g.disable_autoformat and 'disabled' or 'enabled'))
 end, { desc = 'Toggle format on save' })
 
 -- Navigation and editing
 
--- Files as an editable buffer on `-`; netrw stays the handler for directories and :Explore.
--- Oil's <C-h> (horizontal split) and <C-l> (refresh) would shadow tmux navigation in its buffers.
-require('oil').setup({ default_file_explorer = false, keymaps = { ['<C-h>'] = false, ['<C-l>'] = false } })
-map('n', '-', '<Cmd>Oil<CR>', { desc = 'Open parent directory in oil' })
+map('n', '<A-h>', '<C-w>h', { desc = 'Move to left split' })
+map('n', '<A-j>', '<C-w>j', { desc = 'Move to split below' })
+map('n', '<A-k>', '<C-w>k', { desc = 'Move to split above' })
+map('n', '<A-l>', '<C-w>l', { desc = 'Move to right split' })
+
+map('n', '-', '<Plug>(nvim-dir-up)', { desc = 'Open parent directory' })
+
+-- Oil replaces this command with its own on first use. Keep ordinary directory buffers native.
+vim.api.nvim_create_user_command('Oil', function(cmd)
+  require('oil').setup({
+    default_file_explorer = false,
+    keymaps = { q = { 'actions.close', mode = 'n', nowait = true }, ['<C-l>'] = false },
+  })
+  vim.cmd.Oil({ args = cmd.fargs, mods = cmd.smods, count = cmd.count > 0 and cmd.count or nil })
+end, { nargs = '*', complete = 'dir', count = true, desc = 'Edit a directory with Oil' })
 
 map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
 map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })
@@ -600,44 +623,6 @@ require('nvim-ts-autotag').setup({
   per_filetype = { html = { enable_rename = false }, templ = { enable_rename = false } },
 })
 
-local mc = require('multicursor-nvim')
-mc.setup()
--- Everything sits in the <leader>m group: arrow keys stay plain motions with or without cursors,
--- and no single-letter leader map blocks that letter as a prefix.
-map({ 'n', 'x' }, '<leader>mk', function() mc.lineAddCursor(-1) end, { desc = 'Add cursor above' })
-map({ 'n', 'x' }, '<leader>mj', function() mc.lineAddCursor(1) end, { desc = 'Add cursor below' })
-map({ 'n', 'x' }, '<leader>mK', function() mc.lineSkipCursor(-1) end, { desc = 'Skip line above' })
-map({ 'n', 'x' }, '<leader>mJ', function() mc.lineSkipCursor(1) end, { desc = 'Skip line below' })
-map({ 'n', 'x' }, '<leader>mn', function() mc.matchAddCursor(1) end, { desc = 'Add cursor at next match' })
-map({ 'n', 'x' }, '<leader>mN', function() mc.matchAddCursor(-1) end, { desc = 'Add cursor at previous match' })
-map({ 'n', 'x' }, '<leader>ms', function() mc.matchSkipCursor(1) end, { desc = 'Skip next match' })
-map({ 'n', 'x' }, '<leader>mS', function() mc.matchSkipCursor(-1) end, { desc = 'Skip previous match' })
-map({ 'n', 'x' }, '<leader>ma', mc.matchAllAddCursors, { desc = 'Add cursors at all matches' })
-map({ 'n', 'x' }, '<C-q>', mc.toggleCursor, { desc = 'Toggle cursor' })
-map('n', '<C-LeftMouse>', mc.handleMouse)
-map('n', '<C-LeftDrag>', mc.handleMouseDrag)
-map('n', '<C-LeftRelease>', mc.handleMouseRelease)
--- These only exist while there is more than one cursor.
-mc.addKeymapLayer(function(layer)
-  layer({ 'n', 'x' }, '<leader>mh', mc.prevCursor)
-  layer({ 'n', 'x' }, '<leader>ml', mc.nextCursor)
-  layer({ 'n', 'x' }, '<leader>mx', mc.deleteCursor)
-  layer('n', '<Esc>', function()
-    if mc.cursorsEnabled() then
-      mc.clearCursors()
-    else
-      mc.enableCursors()
-    end
-  end)
-end)
-vim.api.nvim_set_hl(0, 'MultiCursorCursor', { reverse = true, default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorVisual', { link = 'Visual', default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorSign', { link = 'SignColumn', default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorMatchPreview', { link = 'Search', default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorDisabledCursor', { reverse = true, default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorDisabledVisual', { link = 'Visual', default = true })
-vim.api.nvim_set_hl(0, 'MultiCursorDisabledSign', { link = 'SignColumn', default = true })
-
 -- Markdown
 
 -- Renders headings, code blocks, tables, lists and links in place in Normal mode; Insert mode and
@@ -651,7 +636,7 @@ require('render-markdown').setup({
 map('n', '<leader>tm', function()
   local markdown = require('render-markdown')
   markdown.toggle()
-  notify('Markdown rendering ' .. (markdown.get() and 'enabled' or 'disabled'))
+  vim.notify('Markdown rendering ' .. (markdown.get() and 'enabled' or 'disabled'))
 end, { desc = 'Toggle Markdown rendering' })
 
 -- Git
@@ -660,7 +645,7 @@ require('gitsigns').setup({
   on_attach = function(buf)
     local gs = require('gitsigns')
     local function bmap(mode, lhs, rhs, desc)
-      map(mode, lhs, rhs, { buffer = buf, desc = desc })
+      map(mode, lhs, rhs, { buf = buf, desc = desc })
     end
     -- In diff mode ]c/[c keep their built-in meaning.
     bmap('n', ']c', function()
@@ -706,67 +691,67 @@ map('n', '<leader>gg', '<Cmd>Neogit<CR>', { desc = 'Neogit status' })
 
 -- Build
 
-vim.g.baleia = require('baleia').setup({})
-vim.api.nvim_create_user_command('BaleiaColorize', function() vim.g.baleia.once(vim.api.nvim_get_current_buf()) end, {})
+local last_build = vim.fn.executable('mise') == 1 and 'mise lint' or 'make'
+local function build(command)
+  if not command or vim.trim(command) == '' then return end
+  last_build = command
+  if vim.bo.buftype == 'quickfix' then vim.cmd.wincmd('p') end
+  -- Keep the current compiler's errorformat and restore its makeprg after this run.
+  local buf = vim.api.nvim_get_current_buf()
+  local previous = vim.bo[buf].makeprg
+  vim.bo[buf].makeprg = command
+  local ok, err = pcall(vim.cmd.make, { bang = true })
+  vim.bo[buf].makeprg = previous
+  if not ok then error(err) end
+  vim.cmd.cwindow()
+end
 
-vim.g.compile_mode = {
-  default_command = 'mise lint',
-  ansi_color = { kind = 'render', baleia_options = {} },
-  recompile_no_fail = true,
-  ask_to_interrupt = false,
-  use_circular_error_navigation = true,
-  -- Cargo strips colours when it isn't writing to a terminal; baleia renders them.
-  environment = { CARGO_TERM_COLOR = 'always' },
-  error_regexp_table = {
-    rust = {
-      regex = [[^\s*-->\s\+\(.\+\):\([0-9]\+\):\([0-9]\+\)$]],
-      filename = 1,
-      row = 2,
-      col = 3,
-    },
-  },
-}
-map('n', '<leader>cc', '<Cmd>Compile<CR>', { desc = 'Compile' })
-map('n', '<leader>cr', '<Cmd>Recompile<CR>', { desc = 'Recompile' })
-map('n', ']e', '<Cmd>NextError<CR>', { desc = 'Next compile error' })
-map('n', '[e', '<Cmd>PrevError<CR>', { desc = 'Previous compile error' })
+map('n', '<leader>cc', function()
+  vim.ui.input({ prompt = 'Build: ', default = last_build, completion = 'shellcmd' }, build)
+end, { desc = 'Run a build command' })
+map('n', '<leader>cr', function() build(last_build) end, { desc = 'Repeat last build' })
+map('n', ']e', ']q', { remap = true, desc = 'Next quickfix entry' })
+map('n', '[e', '[q', { remap = true, desc = 'Previous quickfix entry' })
 
 -- Sessions
 
--- A plain `nvim` reopens the tabs, windows and buffers it last had in this folder, which is what
--- brings Neovim back in tmux-resurrect and sesh panes. `nvim <file>` ($EDITOR, git commit) and
--- headless runs neither load nor overwrite the folder's session.
+-- Only a plain interactive launch should load or overwrite the folder's session.
 vim.o.sessionoptions = 'buffers,curdir,folds,tabpages,winsize'
 local session_dir = vim.fn.stdpath('state') .. '/sessions/'
 local read_stdin = false
 local session_deleted = false
 
 local function session_file()
-  return session_dir .. vim.fn.getcwd():gsub('[/\\:]', '%%') .. '.vim'
+  -- A directory listing uses :bcd. Keep its session with the project.
+  return session_dir .. vim.fn.getcwd(-1, -1):gsub('[/\\:]', '%%') .. '.vim'
 end
 
 local function session_enabled()
-  return vim.fn.argc() == 0 and not read_stdin and not session_deleted
+  -- :restart clears the live argument list before VimLeavePre.
+  return #vim.v.argf == 0 and not read_stdin and not session_deleted
     and not vim.list_contains(vim.v.argv, '--headless')
 end
 
 local function save_session()
   if not session_enabled() or vim.g.SessionLoad then return end
-  local has_file = vim.iter(listed_buffers()):any(function(buffer)
-    return buffer.name ~= '' and vim.bo[buffer.bufnr].buftype == ''
-  end)
-  if not has_file then return end
-  -- mksession already skips plugin windows (Neogit, Oil, Diffview), but 'buffers' would still list
-  -- their buffers and bring them back empty; they are unlisted just for the write, without autocmds.
-  local eventignore, plugin_buffers = vim.o.eventignore, {}
-  vim.o.eventignore = 'all'
+  if vim.v.exitreason == 'restart' or vim.v.exitreason == 'restart!' then return end
+  local has_file, plugin_buffers = false, {}
   for _, buffer in ipairs(listed_buffers()) do
     if vim.bo[buffer.bufnr].buftype ~= '' then
-      vim.bo[buffer.bufnr].buflisted = false
       table.insert(plugin_buffers, buffer.bufnr)
+    elseif buffer.name ~= '' then
+      has_file = true
     end
   end
-  vim.fn.mkdir(session_dir, 'p')
+  if not has_file then return end
+  -- mksession already skips plugin windows (Neogit, Diffview), but 'buffers' would still list
+  -- their buffers and bring them back empty; they are unlisted just for the write, without autocmds.
+  vim.fs.mkdir(session_dir, { parents = true })
+  local eventignore = vim.o.eventignore
+  vim.o.eventignore = 'all'
+  for _, bufnr in ipairs(plugin_buffers) do
+    vim.bo[bufnr].buflisted = false
+  end
   pcall(vim.api.nvim_command, 'mksession! ' .. vim.fn.fnameescape(session_file()))
   for _, bufnr in ipairs(plugin_buffers) do
     vim.bo[bufnr].buflisted = true
@@ -778,6 +763,8 @@ autocmd('StdinReadPre', { callback = function() read_stdin = true end })
 autocmd('VimEnter', {
   nested = true, -- so the restored buffers get filetype, treesitter and LSP like any other
   callback = function()
+    -- :restart restores its own snapshot after VimEnter. :restart! deliberately skips it.
+    if vim.v.startreason ~= 'normal' or vim.v.this_session ~= '' then return end
     local file = session_file()
     if not (session_enabled() and vim.uv.fs_stat(file)) then return end
     vim.cmd('silent! source ' .. vim.fn.fnameescape(file))
@@ -792,15 +779,14 @@ autocmd('VimEnter', {
     end
   end,
 })
--- tmux kill-server ends Neovim with SIGHUP, which skips VimLeavePre, so the session is also kept
--- current while editing.
+-- SIGHUP skips VimLeavePre, so keep the session current while editing.
 autocmd({ 'BufEnter', 'FocusLost', 'VimLeavePre' }, { callback = save_session })
 
 -- Saving stops too, or the next BufEnter would write the session straight back.
 vim.api.nvim_create_user_command('SessionDelete', function()
   session_deleted = true
   local removed = os.remove(session_file())
-  notify((removed and 'Deleted the session for ' or 'No session for ') .. vim.fn.getcwd())
+  vim.notify((removed and 'Deleted the session for ' or 'No session for ') .. vim.fn.getcwd(-1, -1))
 end, { desc = "Delete this folder's session and stop saving it until Neovim restarts" })
 
 require('which-key').setup({
@@ -809,7 +795,6 @@ require('which-key').setup({
     { '<leader>c', group = 'code' },
     { '<leader>f', group = 'find' },
     { '<leader>g', group = 'git' },
-    { '<leader>m', group = 'multicursor', mode = { 'n', 'x' } },
     { '<leader>t', group = 'toggle' },
     { '<leader>z', group = 'fold' },
     { 'gr', group = 'lsp' },
