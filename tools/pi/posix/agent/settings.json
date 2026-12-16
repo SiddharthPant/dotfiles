@@ -2,16 +2,13 @@
   "packages": [],
   "hideThinkingBlock": false,
   "modelThinkingLevels": {
-    "openai-codex/gpt-6-luna": "high"
+    "fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214": "max"
   },
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.10.0",
   "enabledModels": [
+    "fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214",
+    "openai-codex/gpt-6.3-astra",
     "fireworks/accounts/fireworks/models/glm-5p3-flash",
-    "openai-codex/gpt-6-astra",
-    "openai-codex/gpt-6.1-sol",
-    "fireworks/accounts/fireworks/routers/deepseek-v4p1-flash-1017-spot",
-    "fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1017",
-    "openai-codex/gpt-6.1-terra",
     "openrouter/moonshotai/kimi-k3.1-pro"
   ],
   "notices": {
@@ -20,7 +17,6 @@
     "compactionCosts": true,
     "reasoningDrops": true
   },
-  "defaultProvider": "fireworks",
-  "defaultModel": "accounts/fireworks/models/kimi-k3",
   "fullscreenExitOutput": "resume-hint"
 }
+
