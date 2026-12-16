@@ -1,2 +1,11 @@
 [tools]
 "github:Inlyne-Project/inlyne" = "0.5.3"
+go = "1.27.5"
+"go:golang.org/x/tools/cmd/goimports" = "0.54.0"
+gofumpt = "0.12.0"
+golangci-lint = "2.15.0"
+golangci-lint-langserver = "0.0.12"
+ruff = "0.17.7"
+rust = "1.100.1"
+rust-analyzer = "2026-12-14"
+uv = "0.13.15"
