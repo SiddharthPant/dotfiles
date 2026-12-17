@@ -6,18 +6,6 @@
       "source": "common/config.toml",
       "destination": "config.toml",
       "mergeTOML": true
-    },
-    {
-      "source": "common/statusline/Cargo.toml",
-      "destination": "statusline/Cargo.toml"
-    },
-    {
-      "source": "common/statusline/Cargo.lock",
-      "destination": "statusline/Cargo.lock"
-    },
-    {
-      "source": "common/statusline/src",
-      "destination": "statusline/src"
     }
   ]
 }

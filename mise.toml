@@ -35,6 +35,24 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 description = "Run setup-tool from source, passing arguments through; for developing it"
 run = "go run ./setup-tool"
 
+[tasks.codex-statusline]
+extends = "platform"
+description = "Build the Rust statusline and install the executable in ~/.codex"
+dir = "tools/codex/common/statusline"
+run = '''
+cargo build --release --locked --target-dir target
+mkdir -p "$HOME/.codex"
+if ! cmp -s target/release/sid-statusline "$HOME/.codex/sid-statusline"; then
+  install -m 755 target/release/sid-statusline "$HOME/.codex/sid-statusline"
+fi
+'''
+run_windows = '''
+cargo build --release --locked --target-dir target
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
+New-Item -ItemType Directory -Force -Path "$HOME/.codex" | Out-Null
+Copy-Item target/release/sid-statusline.exe "$HOME/.codex/sid-statusline.exe" -ErrorAction Stop
+'''
+
 [tasks.vscode-extensions]
 extends = "platform"
 description = "Install the VS Code extensions listed in tools/vscode/<os>/extensions.txt"
