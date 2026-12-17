@@ -13,7 +13,9 @@ setup-tool diff              # preview missing or changed files on this system
 mise run                     # install everything
 ```
 
-`setup-tool list` shows every tool by default. It lists each file in a manifest folder separately, with its platform group, applicable systems and destination. Variables such as `$HOME` and `$APPDATA` stay visible across systems.
+`setup-tool list` shows every tool by default. It lists each file in a manifest folder separately, with its platform group, applicable systems and destination. The `STATUS` column compares each file with its local destination using the same rules as `diff`. It shows `synced`, `changed`, or `missing`, with `n/a` for other platforms and `error` when comparison fails. Variables such as `$HOME` and `$APPDATA` stay visible across systems.
+
+Filter the listing with `setup-tool list --status changed,missing` or limit it to specific tools with `setup-tool list --status synced pi zed`. Use `setup-tool list --exclude-status synced,n/a` to show only changes, missing files and errors. Both flags accept repeated or comma-separated values. Exclusions take precedence.
 
 `setup-tool diff [tool...]` prints nothing when the installed copies match the repo. Use `setup-tool pull <tool>` to bring local edits back into the repo.
 

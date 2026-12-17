@@ -73,24 +73,58 @@ func TestLoadFiles(t *testing.T) {
 		t.Errorf("an unset variable should fail where its entry applies, got %v", err)
 	}
 
+	write(filepath.Join("installed", "a.conf"), "")
+	write(filepath.Join("installed", ".config/themes/dark.conf"), "changed")
+	t.Setenv("SETUP_TOOL_TEST_HOME", filepath.Join(dir, "installed"))
 	t.Chdir(dir)
 	files, err := loadFiles(".", []string{"app"}, allSystems)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out strings.Builder
-	if err := listFiles(&out, files); err != nil {
+	if err := listFiles(&out, files, "linux", statusFilter{}); err != nil {
 		t.Fatal(err)
 	}
 	rows := []string{
-		"SOURCE GROUP SYSTEMS DESTINATION",
-		"app/common/a.conf common linux, macos, windows, wsl $SETUP_TOOL_TEST_HOME/a.conf",
-		"app/posix/themes/dark.conf posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/dark.conf",
-		"app/posix/themes/sub/light.conf posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/sub/light.conf",
-		"app/windows/b.conf windows windows $WINDOWS_ONLY_VARIABLE/b.conf",
+		"SOURCE STATUS GROUP SYSTEMS DESTINATION",
+		"app/common/a.conf synced common linux, macos, windows, wsl $SETUP_TOOL_TEST_HOME/a.conf",
+		"app/posix/themes/dark.conf changed posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/dark.conf",
+		"app/posix/themes/sub/light.conf missing posix linux, macos, wsl $SETUP_TOOL_TEST_HOME/.config/themes/sub/light.conf",
+		"app/windows/b.conf n/a windows windows $WINDOWS_ONLY_VARIABLE/b.conf",
 	}
 	if !slices.Equal(strings.Fields(out.String()), strings.Fields(strings.Join(rows, "\n"))) {
 		t.Errorf("unexpected listing for app:\n%s", out.String())
+	}
+	out.Reset()
+	if err := listFiles(&out, files, "linux", statusFilter{include: []string{"changed", "missing"}}); err != nil {
+		t.Fatal(err)
+	}
+	wantRows := strings.Join([]string{rows[0], rows[2], rows[3]}, "\n")
+	if !slices.Equal(strings.Fields(out.String()), strings.Fields(wantRows)) {
+		t.Errorf("unexpected filtered listing:\n%s", out.String())
+	}
+}
+
+func TestParseListArgs(t *testing.T) {
+	names, statuses, err := parseListArgs([]string{"--status", "changed,missing", "pi", "--status=error", "zed"})
+	if err != nil || !slices.Equal(names, []string{"pi", "zed"}) || !slices.Equal(statuses.include, []string{"changed", "missing", "error"}) {
+		t.Fatalf("names %v, statuses %v, error %v", names, statuses, err)
+	}
+	for _, args := range [][]string{{"--status"}, {"--status="}, {"--status", "synced,unknown"}, {"--exclude-status"}, {"--exclude-status="}, {"--exclude-status=unknown"}} {
+		if _, _, err := parseListArgs(args); err == nil {
+			t.Errorf("expected an error for %v", args)
+		}
+	}
+}
+
+func TestExcludeStatus(t *testing.T) {
+	names, filter, err := parseListArgs([]string{"--exclude-status", "synced,n/a", "pi", "--exclude-status=error"})
+	if err != nil || !slices.Equal(names, []string{"pi"}) || filter.matches("synced") || filter.matches("n/a") || filter.matches("error") || !filter.matches("missing") {
+		t.Fatalf("names %v, filter %v, error %v", names, filter, err)
+	}
+	_, filter, err = parseListArgs([]string{"--exclude-status=missing", "--status", "changed,missing"})
+	if err != nil || filter.matches("missing") || !filter.matches("changed") || filter.matches("synced") {
+		t.Fatalf("combined filter %v, error %v", filter, err)
 	}
 }
 
@@ -139,5 +173,32 @@ func TestRenderDiffDeletedComment(t *testing.T) {
 	out := renderDiff("home", "repo", "a\n-- note\n", "a\n")
 	if !strings.Contains(out, "\x1b["+red+"m--- note") {
 		t.Errorf("deleted comment is not colored as a deletion:\n%q", out)
+	}
+}
+
+func TestStatusLocalSettings(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, tc := range []struct {
+		f                file
+		repo, home, want string
+	}{
+		{file{ignoreFields: []string{"device"}}, `{"theme":"dark"}`, `{"theme":"dark","device":"mine"}`, "synced"},
+		{file{mergeTOML: true}, "model='a'", "model='a'\n[local]\nx=1", "synced"},
+		{file{mergeTOML: true}, "model='a'", "model='b'\n[local]\nx=1", "changed"},
+		{file{mergeTOML: true}, "model='a'", "[invalid", "error"},
+	} {
+		f := tc.f
+		f.repo, f.home, f.platform = "repo", "home", "common"
+		for path, data := range map[string]string{f.repo: tc.repo, f.home: tc.home} {
+			if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := f.status("linux"); got != tc.want {
+			t.Errorf("status for %q: got %s, want %s", tc.home, got, tc.want)
+		}
+		if data, err := os.ReadFile(f.home); err != nil || string(data) != tc.home {
+			t.Fatalf("status changed the home file: %q, %v", data, err)
+		}
 	}
 }

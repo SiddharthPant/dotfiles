@@ -28,12 +28,14 @@ import (
 const usage = `Sync the files listed in tools/*/manifest.json with the home folder.
 
 Usage:
-  setup-tool list [tool...]     list files, platform groups, systems and destinations
+  setup-tool list [--status STATUS] [--exclude-status STATUS] [tool...]  list files and their local sync status
   setup-tool diff [tool...]     show only missing or changed files on this system
   setup-tool install [tool...]  copy repo files that differ into the home folder
   setup-tool pull [tool...]     copy installed files that differ back into the repo
 
 Without tool names, each command covers every tool.
+Both status flags accept repeated or comma-separated values (synced, changed, missing, n/a, error).
+Exclusions take precedence.
 `
 
 var errUsage = errors.New("usage")
@@ -55,12 +57,18 @@ func run(args []string) error {
 		return errUsage
 	}
 	cmd, names := args[0], args[1:]
+	var statuses statusFilter
 	sys := currentSystem()
 	switch cmd {
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 		return nil
 	case "list":
+		var err error
+		names, statuses, err = parseListArgs(names)
+		if err != nil {
+			return err
+		}
 		sys = allSystems
 	case "diff", "install", "pull":
 	default:
@@ -72,7 +80,7 @@ func run(args []string) error {
 		return err
 	}
 	if cmd == "list" {
-		return listFiles(os.Stdout, files)
+		return listFiles(os.Stdout, files, currentSystem(), statuses)
 	}
 
 	// Two repo files installed to the same place would overwrite each other.
@@ -112,13 +120,80 @@ type file struct {
 	mergeTOML    bool
 }
 
-func listFiles(out io.Writer, files []file) error {
+func (f file) status(sys string) string {
+	if !slices.Contains(platforms[f.platform], sys) {
+		return "n/a"
+	}
+	dst, err := expand(f.home)
+	if err != nil {
+		return "error"
+	}
+	c, err := f.compare("diff", f.repo, dst)
+	if err != nil {
+		return "error"
+	}
+	switch {
+	case !c.exists:
+		return "missing"
+	case c.same():
+		return "synced"
+	default:
+		return "changed"
+	}
+}
+
+type statusFilter struct {
+	include, exclude []string
+}
+
+func (f statusFilter) matches(status string) bool {
+	return (len(f.include) == 0 || slices.Contains(f.include, status)) && !slices.Contains(f.exclude, status)
+}
+
+func parseListArgs(args []string) (names []string, statuses statusFilter, err error) {
+	for i := 0; i < len(args); i++ {
+		flag, value, inline := strings.Cut(args[i], "=")
+		var target *[]string
+		switch flag {
+		case "--status":
+			target = &statuses.include
+		case "--exclude-status":
+			target = &statuses.exclude
+		default:
+			names = append(names, args[i])
+			continue
+		}
+		if !inline {
+			i++
+			if i == len(args) {
+				return nil, statusFilter{}, fmt.Errorf("%s requires a value", flag)
+			}
+			value = args[i]
+		}
+		for item := range strings.SplitSeq(value, ",") {
+			status := strings.TrimSpace(item)
+			switch status {
+			case "synced", "changed", "missing", "n/a", "error":
+				*target = append(*target, status)
+			default:
+				return nil, statusFilter{}, fmt.Errorf("invalid status %q (choose synced, changed, missing, n/a or error)", status)
+			}
+		}
+	}
+	return names, statuses, nil
+}
+
+func listFiles(out io.Writer, files []file, sys string, statuses statusFilter) error {
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
-	if _, err := fmt.Fprintln(w, "SOURCE\tGROUP\tSYSTEMS\tDESTINATION"); err != nil {
+	if _, err := fmt.Fprintln(w, "SOURCE\tSTATUS\tGROUP\tSYSTEMS\tDESTINATION"); err != nil {
 		return err
 	}
 	for _, f := range files {
-		_, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", filepath.ToSlash(f.repo), f.platform,
+		status := f.status(sys)
+		if !statuses.matches(status) {
+			continue
+		}
+		_, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", filepath.ToSlash(f.repo), status, f.platform,
 			strings.Join(platforms[f.platform], ", "), filepath.ToSlash(f.home))
 		if err != nil {
 			return err
@@ -291,19 +366,26 @@ func expand(path string) (string, error) {
 	return filepath.Clean(expanded), nil
 }
 
-// sync copies src over dst when they differ, or for diff only describes the difference.
-func (f file) sync(cmd, src, dst string) (string, error) {
+type comparison struct {
+	data, old []byte
+	exists    bool
+}
+
+func (c comparison) same() bool {
+	return c.exists && bytes.Equal(c.old, c.data)
+}
+
+func (f file) compare(cmd, src, dst string) (comparison, error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
-		return "", err
+		return comparison{}, err
 	}
 	old, err := os.ReadFile(dst)
 	exists := err == nil
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return "", err
+		return comparison{}, err
 	}
 
-	modeFrom := src
 	if f.mergeTOML || len(f.ignoreFields) != 0 {
 		if f.mergeTOML {
 			data, old, err = syncTOML(cmd, src, dst, data, old)
@@ -311,25 +393,35 @@ func (f file) sync(cmd, src, dst string) (string, error) {
 			data, old, err = syncJSON(cmd, src, dst, data, old, f.ignoreFields)
 		}
 		if err != nil {
-			return "", err
-		}
-		if exists {
-			modeFrom = dst
+			return comparison{}, err
 		}
 	}
 
+	return comparison{data: data, old: old, exists: exists}, nil
+}
+
+// sync copies src over dst when they differ, or for diff only describes the difference.
+func (f file) sync(cmd, src, dst string) (string, error) {
+	c, err := f.compare(cmd, src, dst)
+	if err != nil {
+		return "", err
+	}
 	switch {
-	case exists && bytes.Equal(old, data):
+	case c.same():
 		if cmd == "diff" {
 			return "", nil
 		}
 		return paint("same", dim) + " " + dst + "\n", nil
-	case cmd == "diff" && !exists:
+	case cmd == "diff" && !c.exists:
 		return paint("new", green) + " " + dst + "\n", nil
 	case cmd == "diff":
-		return renderDiff(dst, src, string(old), string(data)), nil
+		return renderDiff(dst, src, string(c.old), string(c.data)), nil
 	}
-	if err := writeFile(dst, data, modeFrom); err != nil {
+	modeFrom := src
+	if c.exists && (f.mergeTOML || len(f.ignoreFields) != 0) {
+		modeFrom = dst
+	}
+	if err := writeFile(dst, c.data, modeFrom); err != nil {
 		return "", fmt.Errorf("copy to %s: %w", dst, err)
 	}
 	return paint("copied", green) + " " + src + " -> " + dst + "\n", nil
