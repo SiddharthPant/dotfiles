@@ -1,0 +1,11 @@
+[package]
+name = "sid-statusline"
+version = "1.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+strip = true
