@@ -66,7 +66,7 @@ func TestIgnoreFieldsDiff(t *testing.T) {
 	}
 	write("repo", `{"limit":9007199254740993,"deviceId":"foreign"}`)
 	write("home", `{"\u0064eviceId":"private", "limit":9007199254740992}`)
-	out, err := syncFile("diff", "repo", "home", "deviceId")
+	out, err := (file{ignoreFields: []string{"deviceId"}}).sync("diff", "repo", "home")
 	if err != nil || strings.Contains(out, "private") || strings.Contains(out, "foreign") ||
 		strings.Contains(out, "deviceId") || !strings.Contains(out, "9007199254740993") ||
 		!strings.Contains(out, "9007199254740992") {
@@ -74,7 +74,7 @@ func TestIgnoreFieldsDiff(t *testing.T) {
 	}
 
 	write("repo", "{\n  \"limit\": 9007199254740992\n}\n")
-	if out, err := syncFile("diff", "repo", "home", "deviceId"); err != nil || out != "" {
+	if out, err := (file{ignoreFields: []string{"deviceId"}}).sync("diff", "repo", "home"); err != nil || out != "" {
 		t.Fatalf("diff should be silent for local-only differences: %q (%v)", out, err)
 	}
 	for _, cmd := range []string{"install", "pull"} {
@@ -82,7 +82,7 @@ func TestIgnoreFieldsDiff(t *testing.T) {
 		if cmd == "pull" {
 			src, dst = dst, src
 		}
-		if out, err := syncFile(cmd, src, dst, "deviceId"); err != nil || !strings.HasPrefix(out, "same ") {
+		if out, err := (file{ignoreFields: []string{"deviceId"}}).sync(cmd, src, dst); err != nil || !strings.HasPrefix(out, "same ") {
 			t.Fatalf("%s should ignore local-only differences: %q (%v)", cmd, out, err)
 		}
 	}
@@ -102,7 +102,7 @@ func TestIgnoreFieldsInvalidJSON(t *testing.T) {
 			if cmd == "pull" {
 				src, dst = dst, src
 			}
-			out, err := syncFile(cmd, src, dst, "deviceId")
+			out, err := (file{ignoreFields: []string{"deviceId"}}).sync(cmd, src, dst)
 			if err == nil || out != "" || strings.Contains(err.Error(), "private") {
 				t.Fatalf("%s must fail without displaying file contents: %q (%v)", cmd, out, err)
 			}

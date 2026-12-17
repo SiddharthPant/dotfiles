@@ -106,24 +106,24 @@ func TestSyncFile(t *testing.T) {
 		{"install", "copied "},
 		{"install", "same "},
 	} {
-		if out, err := syncFile(step.cmd, repo, home); err != nil || !strings.HasPrefix(out, step.want) {
+		if out, err := (file{}).sync(step.cmd, repo, home); err != nil || !strings.HasPrefix(out, step.want) {
 			t.Fatalf("%s: got %q, %v; want a line starting %q", step.cmd, out, err, step.want)
 		}
 	}
 	if info, err := os.Stat(home); err != nil || info.Mode().Perm()&0o100 == 0 {
 		t.Errorf("the copy should stay executable: %v, %v", info, err)
 	}
-	if out, err := syncFile("diff", repo, home); err != nil || out != "" {
+	if out, err := (file{}).sync("diff", repo, home); err != nil || out != "" {
 		t.Fatalf("diff should be silent for matching files, got %q, %v", out, err)
 	}
 
 	if err := os.WriteFile(home, []byte("echo bye\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := syncFile("diff", repo, home); err != nil || !strings.Contains(out, "\n-echo bye\n+echo hi\n") {
+	if out, err := (file{}).sync("diff", repo, home); err != nil || !strings.Contains(out, "\n-echo bye\n+echo hi\n") {
 		t.Fatalf("diff: %q, %v", out, err)
 	}
-	if out, err := syncFile("pull", home, repo); err != nil || !strings.HasPrefix(out, "copied ") {
+	if out, err := (file{}).sync("pull", home, repo); err != nil || !strings.HasPrefix(out, "copied ") {
 		t.Fatalf("pull: %q, %v", out, err)
 	}
 	if data, _ := os.ReadFile(repo); string(data) != "echo bye\n" {

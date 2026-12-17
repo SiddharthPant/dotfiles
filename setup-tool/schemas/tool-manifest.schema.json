@@ -27,6 +27,10 @@
             "description": "Where the source is installed: relative to destinationRoot, or absolute, e.g. $APPDATA/Code/User/settings.json. Uses the same variables as destinationRoot.",
             "type": "string"
           },
+          "mergeTOML": {
+            "description": "Sync only keys defined in the repo TOML file. Preserve other local settings and expand a leading $HOME/ in shared paths.",
+            "type": "boolean"
+          },
           "ignoreFields": {
             "description": "Local-only top-level keys in one JSON object. Diff hides them, pull omits them, and install preserves the values already on that machine.",
             "type": "array",

@@ -90,7 +90,7 @@ func run(args []string) error {
 		if cmd == "pull" {
 			src, dst = dst, src
 		}
-		out, err := syncFile(cmd, src, dst, f.ignoreFields...)
+		out, err := f.sync(cmd, src, dst)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			failed++
@@ -109,6 +109,7 @@ type file struct {
 	repo, home   string
 	platform     string
 	ignoreFields []string
+	mergeTOML    bool
 }
 
 func listFiles(out io.Writer, files []file) error {
@@ -133,6 +134,7 @@ type manifest struct {
 		Source       string   `json:"source"`
 		Destination  string   `json:"destination"`
 		IgnoreFields []string `json:"ignoreFields,omitempty"`
+		MergeTOML    bool     `json:"mergeTOML,omitempty"`
 	} `json:"files"`
 }
 
@@ -175,6 +177,9 @@ func loadManifest(path, sys string) ([]file, error) {
 
 	var files []file
 	for _, entry := range m.Files {
+		if entry.MergeTOML && (len(entry.IgnoreFields) != 0 || filepath.Ext(entry.Source) != ".toml") {
+			return nil, fmt.Errorf("%s: mergeTOML requires a .toml file without ignoreFields", entry.Source)
+		}
 		for i, name := range entry.IgnoreFields {
 			if name == "" || slices.Contains(entry.IgnoreFields[:i], name) {
 				return nil, fmt.Errorf("%s: ignoreFields requires unique, nonempty field names", entry.Source)
@@ -194,6 +199,9 @@ func loadManifest(path, sys string) ([]file, error) {
 		}
 		src := filepath.Join(filepath.Dir(path), filepath.FromSlash(entry.Source))
 		err = filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() && entry.MergeTOML {
+				return fmt.Errorf("%s: mergeTOML requires a single file", path)
+			}
 			if err == nil && d.IsDir() && len(entry.IgnoreFields) > 0 {
 				return fmt.Errorf("%s: ignoreFields requires a single JSON file", path)
 			}
@@ -203,7 +211,7 @@ func loadManifest(path, sys string) ([]file, error) {
 			rel, err := filepath.Rel(src, path)
 			files = append(files, file{
 				repo: path, home: filepath.Join(dst, rel),
-				platform: platform, ignoreFields: entry.IgnoreFields,
+				platform: platform, ignoreFields: entry.IgnoreFields, mergeTOML: entry.MergeTOML,
 			})
 			return err
 		})
@@ -283,8 +291,8 @@ func expand(path string) (string, error) {
 	return filepath.Clean(expanded), nil
 }
 
-// syncFile copies src over dst when they differ, or for diff only describes the difference.
-func syncFile(cmd, src, dst string, ignoreFields ...string) (string, error) {
+// sync copies src over dst when they differ, or for diff only describes the difference.
+func (f file) sync(cmd, src, dst string) (string, error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return "", err
@@ -296,8 +304,12 @@ func syncFile(cmd, src, dst string, ignoreFields ...string) (string, error) {
 	}
 
 	modeFrom := src
-	if len(ignoreFields) != 0 {
-		data, old, err = syncJSON(cmd, src, dst, data, old, ignoreFields)
+	if f.mergeTOML || len(f.ignoreFields) != 0 {
+		if f.mergeTOML {
+			data, old, err = syncTOML(cmd, src, dst, data, old)
+		} else {
+			data, old, err = syncJSON(cmd, src, dst, data, old, f.ignoreFields)
+		}
 		if err != nil {
 			return "", err
 		}
