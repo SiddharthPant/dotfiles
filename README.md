@@ -34,3 +34,11 @@ Add `ignoreFields` to an individual file in a tool manifest. For example, [Pi](t
 - `install` keeps the local values. A fresh install omits them so the app can generate its own.
 
 Names match exact, case-sensitive top-level keys. Dots are literal. This option requires a single JSON object with unique keys. Invalid JSON stops syncing that file. Files without this option still sync byte for byte.
+
+## Codex
+
+[Codex settings](tools/codex/common/config.toml) include the model, desktop and terminal preferences, plugin selections, and Rust statusline. **Installing this config sets approval_policy to never and sandbox_mode to danger-full-access globally.** Review these settings before using them on another machine.
+
+The manifest uses `"mergeTOML": true`. After rebuilding with `mise run build`, preview changes with `setup-tool diff codex`. Only keys present in the repo file are managed, including nested keys. Install preserves other local values. Pull updates existing shared keys and leaves missing ones in the repo. Add new shared keys to the repo explicitly. Arrays sync as a whole. A changed file is reserialized, so comments and formatting may be lost.
+
+The statusline command uses a leading `$HOME/`, expanded by setup-tool. The manifest copies Rust sources. To build the executable on a fresh machine, run `cargo build --release --locked --manifest-path tools/codex/common/statusline/Cargo.toml` from the repo root and copy `tools/codex/common/statusline/target/release/sid-statusline` to `~/.codex/sid-statusline` (append `.exe` to both on Windows). Restart Codex after replacing the binary.

@@ -1,0 +1,55 @@
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+model_reasoning_summary = "detailed"
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[desktop]
+conversationDetailMode = "STEPS_COMMANDS"
+open-link-in-target-preference = "in-app-browser"
+open-local-url-in-target-preference = "in-app-browser"
+pagesFontSize = 16
+codeFontSize = 15
+sansFontSize = 16
+default-workspace-full-view = true
+preventSleepWhileRunning = true
+show-context-window-usage = true
+
+[tui]
+status_line_provider = { server = "sid-statusline", tool = "statusline" }
+collapse_turn_details = false
+status_line_use_colors = true
+session_picker_view = "comfortable"
+
+[mcp_servers.sid-statusline]
+command = "$HOME/.codex/sid-statusline"
