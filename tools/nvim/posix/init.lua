@@ -436,7 +436,7 @@ require('mason-tool-installer').setup({
     'json-lsp',
     'lua-language-server',
     'rust-analyzer',
-    'taplo',
+    'tombi',
     'typescript-language-server',
     'yaml-language-server',
     'prettier',
@@ -625,7 +625,7 @@ require('conform').setup({
     sh = { 'shfmt' },
     bash = { 'shfmt' },
     fish = { 'fish_indent' },
-    toml = { 'taplo' },
+    toml = { 'tombi' },
   },
   default_format_opts = { lsp_format = 'fallback' },
   format_on_save = function(buf)

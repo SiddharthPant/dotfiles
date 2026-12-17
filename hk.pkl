@@ -14,7 +14,6 @@ local linters = new Mapping<String, Step> {
   ["shellharden"] = Builtins.shellharden
   ["shfmt"] = Builtins.shfmt
   // Config formats
-  ["taplo"] = Builtins.taplo
   // The builtin wraps fix in `sh -c` to swallow exit 11, which Windows lacks; Pkl 0.32 exits 0 after writing.
   ["pkl_format"] = (Builtins.pkl_format) {
     shell = null
