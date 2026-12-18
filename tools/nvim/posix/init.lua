@@ -285,7 +285,8 @@ vim.pack.add({
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
-  gh('windwp/nvim-autopairs'),
+  gh('saghen/blink.lib'),
+  { src = gh('saghen/blink.pairs'), version = vim.version.range('*') },
   gh('windwp/nvim-ts-autotag'),
   gh('stevearc/oil.nvim'),
   gh('dmtrKovalenko/fff'),
@@ -406,7 +407,10 @@ require('nvim-treesitter-textobjects').setup({
 -- LSP
 
 require('lazydev').setup({
-  library = { { path = '${3rd}/luv/library', words = { 'vim%.uv' } } },
+  library = {
+    { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
+    { path = 'blink.lib', words = { 'blink%.pairs' } },
+  },
 })
 
 require('mason').setup()
@@ -699,9 +703,9 @@ map('o', 'r', function() require('flash').remote() end, { desc = 'Flash remote o
 map({ 'o', 'x' }, 'R', function() require('flash').treesitter_search() end, { desc = 'Flash treesitter search' })
 map('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle flash labels in search' })
 
--- Closes brackets and quotes as they are typed. Brackets after an accepted completion are blink.cmp's
--- own doing, so the two need no integration.
-require('nvim-autopairs').setup({})
+local blink_pairs = require('blink.pairs')
+blink_pairs.download():pwait(60000)
+blink_pairs.setup({})
 
 -- The HTML server's linked editing already renames closing tags there.
 require('nvim-ts-autotag').setup({
