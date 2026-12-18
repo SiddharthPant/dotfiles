@@ -546,8 +546,6 @@ require('blink.cmp').setup({
   keymap = {
     preset = 'default',
     ['<C-n>'] = { 'show', 'select_next', 'fallback' },
-    ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
-    ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
   },
   completion = {
     -- Borderless like the native popup menu; blink otherwise inherits 'winborder'.
