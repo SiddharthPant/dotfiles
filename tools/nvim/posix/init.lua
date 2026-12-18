@@ -287,7 +287,7 @@ vim.pack.add({
   gh('folke/flash.nvim'),
   gh('saghen/blink.lib'),
   { src = gh('saghen/blink.pairs'), version = vim.version.range('*') },
-  gh('windwp/nvim-ts-autotag'),
+  gh('tronikelis/ts-autotag.nvim'),
   gh('stevearc/oil.nvim'),
   gh('dmtrKovalenko/fff'),
   gh('ibhagwan/fzf-lua'),
@@ -706,12 +706,6 @@ map('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle fla
 local blink_pairs = require('blink.pairs')
 blink_pairs.download():pwait(60000)
 blink_pairs.setup({})
-
--- The HTML server's linked editing already renames closing tags there.
-require('nvim-ts-autotag').setup({
-  opts = { enable_close_on_slash = true },
-  per_filetype = { html = { enable_rename = false }, templ = { enable_rename = false } },
-})
 
 -- Markdown
 
