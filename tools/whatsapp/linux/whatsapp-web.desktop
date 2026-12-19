@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=WhatsApp
-Comment=WhatsApp Web standalone app via Firefox
-Exec=sh -c 'exec "$HOME/.local/bin/whatsapp-web"'
+Comment=WhatsApp Web in a separate Ardia window
+Exec=whatsapp-web
 Icon=whatsapp-web
 Terminal=false
 Categories=Network;InstantMessaging;Chat;
-Keywords=whatsapp;chat;messaging;
-StartupWMClass=whatsapp-web
+Keywords=chat;messaging;
+StartupWMClass=ardia
 StartupNotify=true
 NoDisplay=false

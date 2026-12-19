@@ -13,14 +13,6 @@
     {
       "source": "linux/whatsapp-web.svg",
       "destination": ".local/share/icons/hicolor/scalable/apps/whatsapp-web.svg"
-    },
-    {
-      "source": "linux/user.js",
-      "destination": ".local/share/webapps/whatsapp/user.js"
-    },
-    {
-      "source": "linux/userChrome.css",
-      "destination": ".local/share/webapps/whatsapp/chrome/userChrome.css"
     }
   ]
 }
