@@ -27,9 +27,21 @@ ShellRoot {
         powerPopup.request(id);
     }
 
+    Timer {
+        id: workspaceRefresh
+        interval: 30
+        onTriggered: {
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshMonitors();
+            Hyprland.refreshToplevels();
+        }
+    }
+
     Connections {
         target: Hyprland
         function onRawEvent(event) {
+            // A workspace swap produces three ID changes in one dispatch.
+            if (event.name === "changeworkspaceid") workspaceRefresh.restart();
             if (event.name !== "openwindow") return;
             const parts = event.data.split(",");
             const cls = (parts[2] || "").toLowerCase();

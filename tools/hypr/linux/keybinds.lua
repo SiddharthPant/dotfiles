@@ -58,12 +58,66 @@ bind("Tabs & Groups", super .. "SHIFT + Tab", "Previous Tab in Group", group.pre
 bind("Tabs & Groups", super .. "bracketleft", "Move Tab Left in Group", group.move_window({ forward = false }))
 bind("Tabs & Groups", super .. "bracketright", "Move Tab Right in Group", group.move_window({ forward = true }))
 
+local function numberedWorkspaces()
+    local list = {}
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if ws.id and ws.id > 0 then table.insert(list, ws) end
+    end
+    table.sort(list, function(a, b) return a.id < b.id end)
+    return list
+end
+
+local function changeId(ws, id)
+    if ws.id ~= id then
+        hl.dispatch(hl.dsp.workspace.change_id({ workspace = ws, id = id }))
+    end
+end
+
+local function compactWorkspaces()
+    for id, ws in ipairs(numberedWorkspaces()) do
+        changeId(ws, id)
+    end
+end
+
+-- Wait until Hyprland has released the removed workspace's ID.
+hl.on("workspace.removed", function()
+    hl.timer(compactWorkspaces, { timeout = 20, type = "oneshot" })
+end)
+
+local function moveWorkspace(target, step)
+    local active = hl.get_active_workspace()
+    if not active or not active.id or hl.get_active_special_workspace() then return end
+
+    local list = numberedWorkspaces()
+    local source = active.id
+    if step then
+        for i, ws in ipairs(list) do
+            if ws.id == source and list[i + step] then
+                target = list[i + step].id
+                break
+            end
+        end
+    end
+    if not target or target == source then return end
+
+    local other = hl.get_workspace(target)
+    if other then
+        -- Occupied IDs cannot be assigned directly. Park the destination above the last ID.
+        changeId(other, list[#list].id + 1)
+    end
+    changeId(active, target)
+    if other then changeId(other, source) end
+end
+
+bind("Workspaces", super .. "ALT + bracketleft", "Move Workspace Left", function() moveWorkspace(nil, -1) end)
+bind("Workspaces", super .. "ALT + bracketright", "Move Workspace Right", function() moveWorkspace(nil, 1) end)
 bind("Workspaces", super .. "S", "Toggle Scratchpad", hl.dsp.workspace.toggle_special("scratch"))
 bind("Workspaces", super .. "SHIFT + S", "Send Window to Scratchpad", window.move({ workspace = "special:scratch" }))
 for i = 1, 10 do
     local key = i % 10
     bind("Workspaces", super .. key, "Switch to Workspace " .. i, hl.dsp.focus({ workspace = i }))
     bind("Workspaces", super .. "SHIFT + " .. key, "Move Window to Workspace " .. i, window.move({ workspace = i }))
+    bind("Workspaces", super .. "ALT + " .. key, "Move Workspace to " .. i, function() moveWorkspace(i) end)
 end
 
 bind("Mouse", super .. "mouse_down", "Next Workspace", hl.dsp.focus({ workspace = "e+1" }))

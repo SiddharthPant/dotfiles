@@ -99,11 +99,25 @@ PanelWindow {
 
     property var activeMediaPlayer: null
 
+    // Quickshell can retain stale workspace objects and window lists after an ID change.
+    readonly property var windowsByWorkspace: {
+        const windows = new Map();
+        for (const win of Hyprland.toplevels.values) {
+            const id = win.workspace?.id;
+            if (!(id > 0)) continue;
+            if (!windows.has(id)) windows.set(id, []);
+            windows.get(id).push(win);
+        }
+        return windows;
+    }
+
     readonly property var numberedWorkspaces: {
         const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         const list = [];
         for (let i = 0; i < all.length; i++) {
-            if (all[i] && all[i].id > 0) list.push(all[i]);
+            const ws = all[i];
+            if (ws && ws.id > 0 && (ws.active || windowsByWorkspace.has(ws.id) || ws.lastIpcObject?.ispersistent))
+                list.push(ws);
         }
         list.sort((a, b) => a.id - b.id);
         return list;
@@ -235,7 +249,7 @@ PanelWindow {
                 Rectangle {
                     id: ws
                     required property var modelData
-                    readonly property var apps: bar.workspaceApps(modelData.toplevels.values)
+                    readonly property var apps: bar.workspaceApps(bar.windowsByWorkspace.get(modelData.id) || [])
                     width: Math.max(26, Theme.snapEven(wsContents.implicitWidth + 16))
                     height: 26
                     radius: Theme.radiusSm
