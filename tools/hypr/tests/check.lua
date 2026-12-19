@@ -1,5 +1,5 @@
 -- Run from the repository root. No compositor, processes or windows required.
-local binds, events, terminals = {}, {}, 0
+local binds, events, startup = {}, {}, {}
 local function noop() end
 local function dispatcher() return setmetatable({}, { __index = function() return noop end }) end
 hl = {
@@ -10,7 +10,10 @@ hl = {
         return { remove = function() events[event] = nil end }
     end,
     timer = function(fn) events.timeout = fn end,
-    exec_cmd = function(cmd) if cmd == "ghostty" then terminals = terminals + 1 end end,
+    exec_cmd = function(cmd, rules)
+        assert(not startup[cmd], "duplicate startup command: " .. cmd)
+        startup[cmd] = rules and rules.workspace or true
+    end,
     bind = function(key, action, flags)
         assert(not binds[key], "duplicate " .. key)
         assert(flags.description:find(" | "), "missing shortcut label for " .. key)
@@ -21,21 +24,19 @@ hl.dsp.window, hl.dsp.group, hl.dsp.workspace = dispatcher(), dispatcher(), disp
 hl.dsp.exec_cmd = function(cmd) return cmd end
 package.path = "tools/hypr/linux/?.lua"
 require("hyprland")
+assert(binds["SUPER + B"].action == "/usr/bin/ardia")
 assert(binds["SUPER + SHIFT + E"].action == "qs ipc call power confirmLogout")
 assert(binds["SUPER + SHIFT + V"].action == "qs ipc call clipboard toggle")
 assert(not binds.XF86AudioMute.repeatable and not binds.XF86AudioMicMute.repeatable)
 assert(binds.XF86AudioRaiseVolume.repeatable and binds.XF86AudioLowerVolume.repeatable)
 
 events["hyprland.start"]()
-events["window.open"]({ class = "nautilus" })
-assert(terminals == 0)
-events["window.open"]({ class = "firefox" })
-assert(terminals == 1)
-events.timeout()
-assert(terminals == 1)
-events["hyprland.start"]()
-events.timeout()
-assert(terminals == 2 and not events["window.open"])
+assert(startup["/usr/bin/ardia"] == "1 silent")
+assert(startup["t3code-nightly"] == "1 silent")
+assert(startup.ghostty == "2 silent")
+assert(startup["nautilus --new-window"] == "special:scratch silent")
+assert(startup["spotify-launcher"] == "special:scratch silent")
+assert(not startup.firefox)
 
 -- Run the actual popup dispatch against absent, reused and valid addresses.
 local file = assert(io.open("tools/quickshell/linux/WindowPopup.qml"))

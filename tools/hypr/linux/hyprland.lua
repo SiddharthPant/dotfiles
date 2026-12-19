@@ -12,9 +12,10 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("uwsm app -- quickshell")
     hl.exec_cmd("uwsm app -- hypridle")
 
-    -- One-shot startup layout (no sticky rules; future windows open normally):
-    -- Workspace 1: Firefox (left) + Ghostty 1-tab group (right); Scratchpad: Nautilus
-    hl.exec_cmd("firefox", { workspace = "1 silent", group = "barred" })
-    hl.exec_cmd("sh -c 'sleep 1.5; exec ghostty'", { workspace = "1", group = "new" })
-    hl.exec_cmd("nautilus", { workspace = "special:scratch silent" })
+    -- Place only the initial windows. Later launches follow the active workspace.
+    hl.exec_cmd("/usr/bin/ardia", { workspace = "1 silent" })
+    hl.exec_cmd("t3code-nightly", { workspace = "1 silent" })
+    hl.exec_cmd("ghostty", { workspace = "2 silent" })
+    hl.exec_cmd("nautilus --new-window", { workspace = "special:scratch silent" })
+    hl.exec_cmd("spotify-launcher", { workspace = "special:scratch silent" })
 end)

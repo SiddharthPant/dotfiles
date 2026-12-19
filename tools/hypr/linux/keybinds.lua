@@ -15,7 +15,7 @@ bind("Apps & Shell", super .. "Space", "Toggle App Launcher", exec("qs ipc call 
 bind("Apps & Shell", super .. "SHIFT + V", "Open Clipboard History", exec("qs ipc call clipboard toggle"))
 bind("Apps & Shell", super .. "N", "Notifications & Calendar", exec("qs ipc call notifications toggle"))
 bind("Apps & Shell", super .. "SHIFT + N", "Toggle Do Not Disturb", exec("qs ipc call notifications toggleDnd"))
-bind("Apps & Shell", super .. "B", "Open Browser (Firefox)", exec("firefox"))
+bind("Apps & Shell", super .. "B", "Open Browser (Ardia)", exec("/usr/bin/ardia"))
 bind("Apps & Shell", super .. "E", "Open File Manager (Nautilus)", exec("nautilus"))
 
 bind("Window", super .. "Q", "Close Active Window", window.close())
