@@ -76,6 +76,22 @@ end
 
 utility("floating-tui", { class = [[^com\.pinaka\.tui$]] }, { titlebar = true, size = "1000 660" })
 
+utility("ardia-utilities", { class = "^ardia-(settings|import|little)$" })
+
+-- Ardia uses Chromium app IDs for extension windows. Other web apps can
+-- have the same class format, so match only known extension IDs.
+local extension_ids = {
+    "nngceckbapebfimnlniiiahkandclblb", -- Bitwarden
+    "blockjmkbacgjkknlgpkjjiijinjdanf", -- uBlock Origin
+    "chphlpgkkbolifaimnlloiipkdnihall", -- OneTab
+    "khncfooichmfjbepaaaebmommgaepoid", -- Unhook
+    "mnjggcdmjocbbbhaepdhchncahnbgone", -- SponsorBlock
+    "gppongmhjkpfnbhagpmjfkannfbllamg", -- Wappalyzer
+}
+utility("ardia-extension-windows", {
+    initial_class = "^chrome-(" .. table.concat(extension_ids, "|") .. ")-Default$",
+}, { titlebar = true, size = "520 680" })
+
 hl.window_rule({
     name = "firefox-pip", match = { title = "^Picture-in-Picture$" },
     float = true, pin = true, size = "640 360",
