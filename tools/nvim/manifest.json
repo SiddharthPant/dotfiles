@@ -19,8 +19,16 @@
       "destination": "snippets/package.json"
     },
     {
+      "source": "posix/snippets/jinja.json",
+      "destination": "snippets/jinja.json"
+    },
+    {
       "source": "posix/snippets/datastar.json",
       "destination": "snippets/datastar.json"
+    },
+    {
+      "source": "posix/queries/jinja-injections.scm",
+      "destination": "after/queries/jinja/injections.scm"
     },
     {
       "source": "posix/queries/datastar-injections.scm",

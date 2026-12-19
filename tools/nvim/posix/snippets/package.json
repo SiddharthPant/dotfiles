@@ -4,6 +4,10 @@
   "contributes": {
     "snippets": [
       {
+        "language": ["jinja"],
+        "path": "./jinja.json"
+      },
+      {
         "language": ["html", "templ", "gohtmltmpl", "htmldjango", "javascriptreact", "typescriptreact", "vue", "svelte", "astro"],
         "path": "./datastar.json"
       }

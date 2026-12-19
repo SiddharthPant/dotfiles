@@ -1,0 +1,54 @@
+{
+  "For loop": {
+    "prefix": "for",
+    "body": ["{% for ${1:item} in ${2:items} %}", "  $0", "{% endfor %}"]
+  },
+  "For loop over key-value pairs": {
+    "prefix": "forkv",
+    "body": ["{% for ${1:key}, ${2:value} in ${3:items}|items %}", "  $0", "{% endfor %}"]
+  },
+  "If statement": {
+    "prefix": "if",
+    "body": ["{% if ${1:condition} %}", "  $0", "{% endif %}"]
+  },
+  "If and else": {
+    "prefix": "ifelse",
+    "body": ["{% if ${1:condition} %}", "  $2", "{% else %}", "  $0", "{% endif %}"]
+  },
+  "Template block": {
+    "prefix": "block",
+    "body": ["{% block ${1:content} %}", "  $0", "{% endblock %}"]
+  },
+  "Extend a template": {
+    "prefix": "extends",
+    "body": "{% extends \"${1:base.html}\" %}$0"
+  },
+  "Include a template": {
+    "prefix": "include",
+    "body": "{% include \"${1:partial.html}\" %}$0"
+  },
+  "Define a macro": {
+    "prefix": "macro",
+    "body": ["{% macro ${1:name}(${2:args}) %}", "  $0", "{% endmacro %}"]
+  },
+  "Set a variable": {
+    "prefix": "set",
+    "body": "{% set ${1:name} = ${2:value} %}$0"
+  },
+  "Render an expression": {
+    "prefix": "var",
+    "body": "{{ ${1:expression} }}$0"
+  },
+  "Scoped variables": {
+    "prefix": "with",
+    "body": ["{% with ${1:name} = ${2:value} %}", "  $0", "{% endwith %}"]
+  },
+  "Import macros": {
+    "prefix": "import",
+    "body": "{% import \"${1:macros.html}\" as ${2:macros} %}$0"
+  },
+  "Import a macro": {
+    "prefix": "from",
+    "body": "{% from \"${1:macros.html}\" import ${2:name} %}$0"
+  }
+}

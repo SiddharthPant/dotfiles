@@ -9,6 +9,27 @@ require('vim._core.ui2').enable({})
 -- Detection must be registered before the BufReadPost autocmd below, which reads 'filetype'.
 vim.cmd('filetype plugin indent on')
 
+local function minijinja_root(path)
+  local root = vim.fs.root(path, 'Cargo.toml')
+  if not root then return end
+  for _, line in ipairs(vim.fn.readfile(vim.fs.joinpath(root, 'Cargo.toml'))) do
+    if line:match('^%s*minijinja%s*[.=]') or line:match('^%s*%[.*dependencies%.minijinja%]') then
+      return root
+    end
+  end
+end
+
+vim.filetype.add({
+  extension = { j2 = 'jinja', jinja2 = 'jinja' },
+  pattern = {
+    ['.*/templates/.*%.html'] = function(path)
+      if minijinja_root(path) then return 'jinja.html' end
+    end,
+    ['.*%.html%.j2'] = 'jinja.html',
+    ['.*%.html%.jinja2?'] = 'jinja.html',
+  },
+})
+
 -- Appearance
 vim.o.termguicolors = true
 vim.cmd.colorscheme('lunaperche')
@@ -234,7 +255,7 @@ autocmd('FileType', { pattern = { 'help', 'qf' }, command = 'nnoremap <buffer> <
 autocmd('FileType', { pattern = 'gitcommit', command = 'setlocal spell' })
 autocmd('FileType', { pattern = 'make', command = 'setlocal noexpandtab' })
 autocmd('FileType', {
-  pattern = { 'yaml', 'yml', 'json', 'lua', 'html', 'css', 'javascript', 'typescript' },
+  pattern = { 'yaml', 'yml', 'json', 'lua', 'html', 'jinja.html', 'css', 'javascript', 'typescript' },
   command = 'setlocal tabstop=2 shiftwidth=2 softtabstop=-1 expandtab',
 })
 -- `templ fmt` writes gofmt-style tabs, and Go comments work in both Go code and component bodies.
@@ -312,6 +333,7 @@ local parsers = {
   'gowork',
   'html',
   'javascript',
+  'jinja',
   'json',
   'lua',
   'luadoc',
@@ -432,8 +454,10 @@ require('mason-tool-installer').setup({
     'basedpyright',
     'bash-language-server',
     'css-lsp',
+    'djlint',
     'emmet-language-server',
     'html-lsp',
+    'jinja-lsp',
     'json-lsp',
     'lua-language-server',
     'rust-analyzer',
@@ -450,10 +474,35 @@ require('mason-tool-installer').setup({
 vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
 
 -- Tag and attribute completion inside templ components; the templ server only covers the Go side.
-vim.lsp.config('html', { filetypes = { 'html', 'templ' } })
+vim.lsp.config('html', {
+  filetypes = { 'html', 'templ', 'jinja.html' },
+  get_language_id = function(_, ft) return ft == 'jinja.html' and 'html' or ft end,
+})
 vim.lsp.config('emmet_language_server', {
-  filetypes = { 'html', 'templ' },
-  init_options = { includeLanguages = { templ = 'html' } },
+  filetypes = { 'html', 'templ', 'jinja.html' },
+  init_options = { includeLanguages = { templ = 'html', ['jinja.html'] = 'html' } },
+})
+
+vim.lsp.config('jinja_lsp', {
+  filetypes = { 'jinja', 'jinja.html' },
+  root_dir = function(buf, on_dir)
+    local root = minijinja_root(vim.api.nvim_buf_get_name(buf))
+    if root then on_dir(root) end
+  end,
+  cmd = function(dispatchers, config)
+    -- jinja-lsp 0.2.3 ignores lang in initializationOptions and selects Rust only
+    -- from Cargo.toml. Keep its metadata in Neovim's temporary directory.
+    local root = assert(config.root_dir)
+    local dir = vim.fn.tempname()
+    vim.fn.mkdir(dir)
+    vim.fn.writefile({
+      '[metadata.jinja-lsp]',
+      'templates = ' .. vim.json.encode(vim.fs.joinpath(root, 'templates')),
+      'backend = [' .. vim.json.encode(vim.fs.joinpath(root, 'src')) .. ']',
+      'template_extensions = ["jinja2"]',
+    }, vim.fs.joinpath(dir, 'Cargo.toml'))
+    return vim.lsp.rpc.start({ 'jinja-lsp' }, dispatchers, { cwd = dir })
+  end,
 })
 
 vim.lsp.config('gopls', {
@@ -566,12 +615,35 @@ require('blink.cmp').setup({
     per_filetype = { lua = { inherit_defaults = true, 'lazydev' } },
     providers = {
       lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
+      snippets = {
+        opts = { extended_filetypes = { ['jinja.html'] = { 'jinja', 'html' } } },
+        -- Accept the same snippet from bare "for" or inside an auto-paired {% for %}.
+        transform_items = function(ctx, items)
+          if vim.bo.filetype ~= 'jinja' and vim.bo.filetype ~= 'jinja.html' then return items end
+          local col = ctx.cursor[2]
+          local start, _, opener = ctx.line:sub(1, col):find('({[%%{])%s*%w*$')
+          local closing = ctx.line:sub(col + 1):match('^%s*[%%}]}')
+          if start and closing then
+            for _, item in ipairs(items) do
+              if item.insertText and vim.startswith(item.insertText, opener) then
+                item.textEdit.range.start.character = start - 1
+                item.textEdit.range['end'].character = col + #closing
+              end
+            end
+          end
+          return items
+        end,
+      },
       lsp = {
         -- Emmet matches every word, Go identifiers in templ included.
         transform_items = function(_, items)
-          for _, item in ipairs(items) do
+          for i = #items, 1, -1 do
+            local item = items[i]
             if item.client_name == 'emmet_language_server' then
               item.score_offset = (item.score_offset or 0) - 3
+            elseif item.client_name == 'jinja_lsp' and item.kind == vim.lsp.protocol.CompletionItemKind.Snippet then
+              -- jinja-lsp 0.2.3 sends snippet placeholders as plain text.
+              table.remove(items, i)
             end
           end
           return items
@@ -618,6 +690,7 @@ require('conform').setup({
     typescriptreact = { 'prettier' },
     css = { 'prettier' },
     html = { 'prettier' },
+    ['jinja.html'] = { 'djlint', lsp_format = 'never' },
     json = { 'prettier' },
     yaml = { 'prettier' },
     markdown = { 'prettier' },
@@ -625,6 +698,9 @@ require('conform').setup({
     bash = { 'shfmt' },
     fish = { 'fish_indent' },
     toml = { 'tombi' },
+  },
+  formatters = {
+    djlint = { prepend_args = { '--profile=jinja', '--indent=2' } },
   },
   default_format_opts = { lsp_format = 'fallback' },
   format_on_save = function(buf)
@@ -700,7 +776,40 @@ map('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle fla
 
 local blink_pairs = require('blink.pairs')
 blink_pairs.download():pwait(60000)
-blink_pairs.setup({})
+-- The brace rule already supplies the outer {}, so pair only the inner character.
+local function jinja_pair(char)
+  return {
+    char,
+    cmdline = false,
+    when = function(ctx)
+      if ctx.ft ~= 'jinja' and ctx.ft ~= 'jinja.html' then return false end
+      return (ctx:is_before_cursor('{') and ctx:is_after_cursor('}')) or ctx:is_after_cursor(char .. '}', true)
+    end,
+  }
+end
+blink_pairs.setup({
+  mappings = { pairs = { ['%'] = { jinja_pair('%') }, ['#'] = { jinja_pair('#') } } },
+})
+
+-- Skip the space inserted by blink.pairs even when typing a complete closing delimiter.
+for _, char in ipairs({ '%', '#', '}' }) do
+  local pair = vim.fn.maparg(char, 'i', false, true).callback
+  autocmd('FileType', {
+    pattern = { 'jinja', 'jinja.html' },
+    callback = function(ev)
+      map('i', char, function()
+        local col = vim.api.nvim_win_get_cursor(0)[2]
+        local line = vim.api.nvim_get_current_line()
+        if line:sub(col + 1, col + 3) == ' ' .. char .. '}' then
+          return (line:sub(col, col) == ' ' and '<Del>' or '<C-g>U<Right>') .. '<C-g>U<Right>'
+        end
+        return pair()
+      end, { buffer = ev.buf, expr = true })
+    end,
+  })
+end
+
+table.insert(require('ts-autotag.config').config.filetypes, 'jinja.html')
 
 -- Markdown
 
