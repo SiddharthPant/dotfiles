@@ -7,6 +7,10 @@
       "destination": ".config/systemd/user/rclone@.service"
     },
     {
+      "source": "linux/index.conf",
+      "destination": ".config/systemd/user/rclone-index.conf"
+    },
+    {
       "source": "linux/cloud-setup.sh",
       "destination": ".local/bin/rclone-cloud-setup.sh"
     },
