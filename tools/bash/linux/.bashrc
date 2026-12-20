@@ -10,8 +10,8 @@ if [[ ":$PATH:" != *":$HOME/.local/share/mise/shims:"* && -r "$HOME/.config/envi
         export PATH
 fi
 
-export EDITOR="nvim"
-export VISUAL="nvim"
+export EDITOR="code --wait"
+export VISUAL="$EDITOR"
 export FZF_DEFAULT_COMMAND='rg --files --ignore-vcs --hidden'
 export MISE_PIN=1
 export DOCKER_HOST="unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/podman/podman.sock"

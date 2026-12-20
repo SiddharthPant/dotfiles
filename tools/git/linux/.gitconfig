@@ -6,10 +6,10 @@
 	defaultBranch = main
 
 [core]
-	editor = nvim
+	editor = code --wait
 
 [sequence]
-	editor = nvim
+	editor = code --wait
 
 [fetch]
 	prune = true
@@ -26,13 +26,13 @@
 
 [diff]
 	algorithm = histogram
-	tool = nvimdiff
+	tool = vscode
 
 [difftool]
 	prompt = false
 
 [merge]
-	tool = nvimdiff
+	tool = vscode
 	conflictstyle = zdiff3
 
 [alias]

@@ -70,4 +70,6 @@
   "explorer.confirmDragAndDrop": false,
   "go.toolsManagement.autoUpdate": true,
   "diffEditor.hideUnchangedRegions.enabled": true,
+  "diffEditor.renderSideBySide": true,
+  "diffEditor.useInlineViewWhenSpaceIsLimited": true,
 }

@@ -16,7 +16,11 @@
     },
     {
       "source": "linux/settings.jsonc",
-      "destination": ".config/Code - OSS/User/settings.json"
+      "destination": ".config/Code/User/settings.json"
+    },
+    {
+      "source": "linux/open-in-vscode.py",
+      "destination": ".local/share/nautilus-python/extensions/open-in-vscode.py"
     }
   ]
 }

@@ -10,6 +10,9 @@ case ":$PATH:" in
     ;;
 esac
 
+export EDITOR="code --wait"
+export VISUAL="$EDITOR"
+
 export XCURSOR_THEME=Adwaita
 export XCURSOR_SIZE=24
 export QT_QPA_PLATFORM=wayland
