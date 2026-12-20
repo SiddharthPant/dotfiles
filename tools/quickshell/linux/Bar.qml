@@ -99,10 +99,21 @@ PanelWindow {
 
     property var activeMediaPlayer: null
 
+    function isWorkspaceWindow(win) {
+        if (!win) return false;
+        const ipc = win.lastIpcObject || ({});
+        if (ipc.pinned) return false;
+        const appId = win.wayland?.appId || ipc.class || ipc.initialClass || "";
+        if (appId.startsWith("ardia-pip-")) return false;
+        const title = win.title || ipc.title || "";
+        return !/^Picture[- ]in[- ][Pp]icture$/.test(title);
+    }
+
     // Quickshell can retain stale workspace objects and window lists after an ID change.
     readonly property var windowsByWorkspace: {
         const windows = new Map();
         for (const win of Hyprland.toplevels.values) {
+            if (!isWorkspaceWindow(win)) continue;
             const id = win.workspace?.id;
             if (!(id > 0)) continue;
             if (!windows.has(id)) windows.set(id, []);

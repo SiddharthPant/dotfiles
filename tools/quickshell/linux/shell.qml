@@ -41,7 +41,7 @@ ShellRoot {
         target: Hyprland
         function onRawEvent(event) {
             // A workspace swap produces three ID changes in one dispatch.
-            if (event.name === "changeworkspaceid") workspaceRefresh.restart();
+            if (event.name === "changeworkspaceid" || event.name === "pin") workspaceRefresh.restart();
             if (event.name !== "openwindow") return;
             const parts = event.data.split(",");
             const cls = (parts[2] || "").toLowerCase();
