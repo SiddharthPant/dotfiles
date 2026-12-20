@@ -1,0 +1,38 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME",
+  "files": [
+    {
+      "source": "linux/rclone@.service",
+      "destination": ".config/systemd/user/rclone@.service"
+    },
+    {
+      "source": "linux/cloud-setup.sh",
+      "destination": ".local/bin/rclone-cloud-setup.sh"
+    },
+    {
+      "source": "linux/photos.conf",
+      "destination": ".config/systemd/user/rclone@iCloudPhotos.service.d/photos.conf"
+    },
+    {
+      "source": "linux/icloud-reauth.service",
+      "destination": ".config/systemd/user/icloud-reauth.service"
+    },
+    {
+      "source": "linux/icloud-reminder.timer",
+      "destination": ".config/systemd/user/icloud-reminder.timer"
+    },
+    {
+      "source": "linux/icloud-reminder.service",
+      "destination": ".config/systemd/user/icloud-reminder.service"
+    },
+    {
+      "source": "linux/icloud-reauth.desktop",
+      "destination": ".local/share/applications/icloud-reauth.desktop"
+    },
+    {
+      "source": "linux/icloud.sh",
+      "destination": ".local/bin/rclone-icloud.sh"
+    }
+  ]
+}

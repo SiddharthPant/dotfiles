@@ -1,0 +1,8 @@
+[Unit]
+Description=Offer iCloud reauthentication through desktop notifications
+After=graphical-session.target
+ConditionPathExists=%h/.local/state/rclone/icloud-login
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/bash %h/.local/bin/rclone-icloud.sh remind

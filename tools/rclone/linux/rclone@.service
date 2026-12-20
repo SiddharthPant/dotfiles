@@ -1,0 +1,15 @@
+[Unit]
+Description=Mount %i with rclone
+
+[Service]
+Type=notify
+ExecCondition=/bin/sh -c '! /usr/bin/mountpoint -q "$$1"' sh %h/Cloud/%i
+ExecStartPre=/usr/bin/chmod 700 %h/Cloud/%i
+ExecStopPost=/bin/sh -c '/usr/bin/mountpoint -q "$$1" || /usr/bin/chmod 500 "$$1"' sh %h/Cloud/%i
+UMask=0077
+ExecStart=/usr/bin/rclone mount %i: %h/Cloud/%i --umask 077 --vfs-cache-mode full --vfs-cache-max-size 10G --vfs-cache-max-age 24h --vfs-cache-min-free-space 10G
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

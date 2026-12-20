@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reauthenticate iCloud
+Comment=Renew the Apple sign-in for iCloud Drive and Photos
+Icon=network-server
+Exec=systemctl --user start --no-block icloud-reauth.service
+Terminal=false
+Categories=Utility;
+Keywords=Apple;Photos;Drive;rclone;

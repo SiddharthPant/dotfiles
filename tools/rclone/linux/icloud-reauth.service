@@ -1,0 +1,5 @@
+[Unit]
+Description=Reauthenticate iCloud Drive and Photos in Ghostty
+
+[Service]
+ExecStart=/usr/bin/ghostty --gtk-single-instance=false "--title=iCloud sign-in" -e /usr/bin/bash %h/.local/bin/rclone-icloud.sh reconnect

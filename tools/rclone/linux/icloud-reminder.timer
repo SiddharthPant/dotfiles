@@ -1,0 +1,10 @@
+[Unit]
+Description=Check iCloud sign-in age after login and daily
+
+[Timer]
+OnStartupSec=3min
+OnCalendar=*-*-* 10:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
