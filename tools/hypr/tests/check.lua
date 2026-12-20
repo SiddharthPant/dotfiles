@@ -1,10 +1,13 @@
 -- Run from the repository root. No compositor, processes or windows required.
-local binds, events, startup = {}, {}, {}
+local binds, events, rules, startup = {}, {}, {}, {}
 local function noop() end
 local function dispatcher() return setmetatable({}, { __index = function() return noop end }) end
 hl = {
     dsp = dispatcher(), plugin = {}, config = noop, curve = noop, animation = noop, monitor = noop,
-    window_rule = function(rule) assert(rule["hyprbars:no_bar"] == nil, "plugin unavailable") end,
+    window_rule = function(rule)
+        assert(rule["hyprbars:no_bar"] == nil, "plugin unavailable")
+        if rule.name then rules[rule.name] = rule end
+    end,
     on = function(event, fn)
         events[event] = fn
         return { remove = function() events[event] = nil end }
@@ -29,6 +32,10 @@ assert(binds["SUPER + SHIFT + E"].action == "qs ipc call power confirmLogout")
 assert(binds["SUPER + SHIFT + V"].action == "qs ipc call clipboard toggle")
 assert(not binds.XF86AudioMute.repeatable and not binds.XF86AudioMicMute.repeatable)
 assert(binds.XF86AudioRaiseVolume.repeatable and binds.XF86AudioLowerVolume.repeatable)
+assert(rules["ardia-pip"] and rules["ardia-pip"].float and rules["ardia-pip"].pin)
+assert(rules["ardia-pip"].keep_aspect_ratio and rules["ardia-pip"].no_initial_focus)
+assert(rules["ardia-pip"].match.class == "^ardia-pip-.*$")
+assert(type(rules["ardia-pip"].size) == "table" and type(rules["ardia-pip"].move) == "table")
 
 events["hyprland.start"]()
 assert(startup["/usr/bin/ardia"] == "1 silent")

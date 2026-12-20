@@ -78,6 +78,13 @@ utility("floating-tui", { class = [[^com\.pinaka\.tui$]] }, { titlebar = true, s
 
 utility("ardia-utilities", { class = "^ardia-(settings|import|little)$" })
 
+hl.window_rule({
+    name = "ardia-pip", match = { class = "^ardia-pip-.*$" },
+    float = true, pin = true, keep_aspect_ratio = true, no_initial_focus = true,
+    size = { "monitor_h / 3", "monitor_h * 3 / 16" },
+    move = { "monitor_w - window_w - 16", "monitor_h - window_h - 16" },
+})
+
 -- Ardia uses Chromium app IDs for extension windows. Other web apps can
 -- have the same class format, so match only known extension IDs.
 local extension_ids = {
