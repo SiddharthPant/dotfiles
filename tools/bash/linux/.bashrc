@@ -72,7 +72,7 @@ ggl() {
         fi
 }
 
-# Prompt (blue cwd + git ref/dirty dot + green/red status symbol)
+# Prompt (blue cwd + git ref/dirty dot/ahead count + green/red status symbol)
 _git_prompt_ref() {
         local ref head_sha line sha msg target tag_sha
         ref=$(git symbolic-ref --short -q HEAD 2>/dev/null)
@@ -120,9 +120,20 @@ _set_ps1() {
                 local ref
                 ref=$(_git_prompt_ref)
                 if [[ -n "$ref" ]]; then
-                        local dirty=""
-                        [[ -n "$(git status --porcelain 2>/dev/null)" ]] && dirty='\[\e[33m\]•'
-                        git_part=" \[\e[90m\]${ref}${dirty}\[\e[0m\]"
+                        local dirty="" ahead="" line count=0
+                        # Git emits branch headers before any changed paths.
+                        while IFS= read -r line; do
+                                case "$line" in
+                                        "# branch.ab +"*)
+                                                count=${line#*+}
+                                                count=${count%% *}
+                                                ;;
+                                        "# "*) ;;
+                                        *) dirty='\[\e[33m\]•'; break ;;
+                                esac
+                        done < <(git status --porcelain=v2 --branch --ahead-behind 2>/dev/null)
+                        [[ $count =~ ^[1-9][0-9]*$ ]] && ahead=" \[\e[36m\]↑${count}"
+                        git_part=" \[\e[90m\]${ref}${dirty}${ahead}\[\e[0m\]"
                 fi
         fi
 
