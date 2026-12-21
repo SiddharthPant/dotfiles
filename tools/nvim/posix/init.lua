@@ -307,6 +307,7 @@ vim.pack.add({
   { src = gh('saghen/blink.pairs'), version = vim.version.range('*') },
   gh('tronikelis/ts-autotag.nvim'),
   gh('stevearc/oil.nvim'),
+  gh('nvim-mini/mini.files'),
   gh('dmtrKovalenko/fff'),
   gh('ibhagwan/fzf-lua'),
   { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = 'main' },
@@ -730,7 +731,7 @@ map('n', '<A-j>', '<C-w>j', { desc = 'Move to split below' })
 map('n', '<A-k>', '<C-w>k', { desc = 'Move to split above' })
 map('n', '<A-l>', '<C-w>l', { desc = 'Move to right split' })
 
-map('n', '-', '<Plug>(nvim-dir-up)', { desc = 'Open parent directory' })
+map('n', '-', '<Cmd>Oil<CR>', { desc = 'Open parent directory in Oil' })
 
 -- Oil replaces this command with its own on first use. Keep ordinary directory buffers native.
 vim.api.nvim_create_user_command('Oil', function(cmd)
@@ -740,6 +741,17 @@ vim.api.nvim_create_user_command('Oil', function(cmd)
   })
   vim.cmd.Oil({ args = cmd.fargs, mods = cmd.smods, count = cmd.count > 0 and cmd.count or nil })
 end, { nargs = '*', complete = 'dir', count = true, desc = 'Edit a directory with Oil' })
+
+local files = require('mini.files')
+files.setup({
+  options = { use_as_default_explorer = false },
+  windows = { preview = true },
+})
+map('n', '<leader>e', function()
+  if files.close() ~= nil then return end
+  local path = vim.api.nvim_buf_get_name(0)
+  files.open(vim.uv.fs_stat(path) and path or nil, false)
+end, { desc = 'Toggle file explorer' })
 
 map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
 map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })

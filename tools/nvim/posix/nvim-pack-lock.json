@@ -54,6 +54,10 @@
       "rev": "2a6940af80375532e5e9e7c1f2fc6319a1b7a69d",
       "src": "https://github.com/mason-org/mason.nvim"
     },
+    "mini.files": {
+      "rev": "bf671396edd8b462c98044376582bb3a2ce79a80",
+      "src": "https://github.com/nvim-mini/mini.files"
+    },
     "neogit": {
       "rev": "d2e984a303db33cf8575201b6a96e29bf757bbcf",
       "src": "https://github.com/NeogitOrg/neogit"
