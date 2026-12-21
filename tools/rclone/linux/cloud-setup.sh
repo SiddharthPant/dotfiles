@@ -44,5 +44,5 @@ if grep -Fxq 'iCloudDrive:' <<<"$remotes"; then
 	stamp="$HOME/.local/state/rclone/icloud-login"
 	mkdir -p "$(dirname "$stamp")"
 	if [[ ! -e $stamp ]]; then touch "$stamp"; fi
-	systemctl --user enable --now icloud-reminder.timer
+	systemctl --user enable --now icloud-reminder.timer ardia-sleep.service
 fi

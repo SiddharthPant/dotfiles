@@ -1,0 +1,12 @@
+[Unit]
+Description=Pause Ardia before sleep while rclone can still finish filesystem requests
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python -u %h/.local/bin/ardia-sleep.py
+ExecStopPost=/usr/bin/python -u %h/.local/bin/ardia-sleep.py thaw
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

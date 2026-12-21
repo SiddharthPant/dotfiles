@@ -3,6 +3,14 @@
   "destinationRoot": "$HOME",
   "files": [
     {
+      "source": "linux/ardia-sleep.py",
+      "destination": ".local/bin/ardia-sleep.py"
+    },
+    {
+      "source": "linux/ardia-sleep.service",
+      "destination": ".config/systemd/user/ardia-sleep.service"
+    },
+    {
       "source": "linux/rclone@.service",
       "destination": ".config/systemd/user/rclone@.service"
     },
