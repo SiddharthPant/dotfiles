@@ -42,6 +42,8 @@ vim.o.cursorline = true
 vim.o.signcolumn = 'yes'
 vim.o.showmatch = true
 vim.o.listchars = 'tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•'
+vim.o.title = true
+vim.o.titlestring = "nvim — %{pathshorten(fnamemodify(getcwd(), ':~'))}"
 vim.o.laststatus = 2
 vim.o.statusline =
   '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
