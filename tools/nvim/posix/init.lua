@@ -505,6 +505,40 @@ vim.lsp.config('jinja_lsp', {
     }, vim.fs.joinpath(dir, 'Cargo.toml'))
     return vim.lsp.rpc.start({ 'jinja-lsp' }, dispatchers, { cwd = dir })
   end,
+  handlers = {
+    -- jinja-lsp 0.2.3 ignores TemplateBlock definitions in the same file, so block
+    -- names warn as undefined until overridden once (and as duplicates after that).
+    ['textDocument/publishDiagnostics'] = function(err, result, ctx)
+      if result and result.diagnostics and #result.diagnostics > 0 then
+        local lines
+        local function get_line(lnum)
+          if not lines then
+            local fname = vim.uri_to_fname(result.uri)
+            local bufnr = vim.fn.bufnr(fname)
+            if bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr) then
+              lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+            elseif vim.uv.fs_stat(fname) then
+              lines = vim.fn.readfile(fname)
+            else
+              lines = {}
+            end
+          end
+          return lines[lnum + 1]
+        end
+        result.diagnostics = vim.tbl_filter(function(d)
+          if d.message ~= 'Undefined variable' and d.message ~= 'Defined in multiple places' then
+            return true
+          end
+          local start = d.range and d.range.start
+          local line = start and get_line(start.line)
+          if not line then return true end
+          local prefix = line:sub(1, start.character)
+          return not (prefix:match('{%%[+-]?%s*block%s+$') or prefix:match('{%%[+-]?%s*endblock%s+$'))
+        end, result.diagnostics)
+      end
+      return vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx)
+    end,
+  },
 })
 
 vim.lsp.config('gopls', {
