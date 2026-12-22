@@ -3,6 +3,7 @@
   "allowNonWorkspaceAccess": true,
   "altScreenMode": "always",
   "artifactReviewPolicy": "agent-decides",
+  "model": "Gemini Helium (High)",
   "notifications": true,
   "permissions": {
     "allow": [
