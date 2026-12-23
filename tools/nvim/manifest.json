@@ -11,10 +11,6 @@
       "destination": "init.lua"
     },
     {
-      "source": "posix/nvim-pack-lock.json",
-      "destination": "nvim-pack-lock.json"
-    },
-    {
       "source": "posix/snippets/package.json",
       "destination": "snippets/package.json"
     },

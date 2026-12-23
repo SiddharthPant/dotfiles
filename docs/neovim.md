@@ -3,8 +3,8 @@
 Requires Neovim 0.13 or newer. Leader is `<Space>`.
 Press `<Space>` and wait, and which-key lists everything under it.
 
-The [config](../tools/nvim/posix/init.lua) and [plugin pins](../tools/nvim/posix/nvim-pack-lock.json) live together.
-`setup-tool install nvim` deploys them to `~/.config/nvim` along with the snippets and Datastar queries.
+The [config](../tools/nvim/posix/init.lua) deploys to `~/.config/nvim` with `setup-tool install nvim`, along with the snippets and Datastar queries.
+`vim.pack` manages `nvim-pack-lock.json` locally on each machine rather than syncing it through dotfiles.
 
 ## Finding (fff and fzf-lua)
 
@@ -261,7 +261,6 @@ Use `ZR` or `:restart` to reload the config while keeping the live layout. Save 
 ## Maintenance
 
 - `:packupdate` fetches plugin updates into a review tab. Apply with `:w` or discard with `:q`. Use `ZR` to load updated plugins.
-- After removing a plugin from the config, restart and use `:packdel {name}` for that inactive plugin. This deletes its local checkout.
-- Review `setup-tool diff nvim` before bringing intentional changes to the pins back with `setup-tool pull nvim`.
+- After removing plugins from the config, restart and use `:packdel ++all` (or `:packdel {name}`) to delete inactive local checkouts and drop them from the local lockfile.
 - `:TSUpdate` updates treesitter parsers (run automatically after nvim-treesitter updates).
 - `mason-tool-installer` installs missing tools on startup. Add the package name shown by `:Mason` to `ensure_installed` to include a tool on fresh machines. Use `:MasonToolsInstall` to run the installer manually.
