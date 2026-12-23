@@ -1,0 +1,10 @@
+[sqruff]
+dialect = postgres
+exclude_rules = PG01
+max_line_length = 120
+
+[sqruff:indentation]
+tab_space_size = 2
+
+[sqruff:rules:capitalisation.keywords]
+capitalisation_policy = upper

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../setup-tool/schemas/tool-manifest.schema.json",
+  "destinationRoot": "$HOME/.config/sqruff",
+  "files": [
+    {
+      "source": "posix/.sqruff",
+      "destination": ".sqruff"
+    }
+  ]
+}
