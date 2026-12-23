@@ -20,7 +20,7 @@ local function minijinja_root(path)
 end
 
 vim.filetype.add({
-  extension = { j2 = 'jinja', jinja2 = 'jinja' },
+  extension = { j2 = 'jinja', jinja2 = 'jinja', pgsql = 'sql', psql = 'sql' },
   pattern = {
     ['.*/templates/.*%.html'] = function(path)
       if minijinja_root(path) then return 'jinja.html' end
@@ -253,6 +253,9 @@ autocmd('BufReadPost', {
   end,
 })
 
+-- Stop Neovim's built-in sql ftplugin from hijacking <C-c> in insert mode.
+vim.g.omni_sql_no_default_maps = 1
+
 autocmd('FileType', { pattern = { 'help', 'qf' }, command = 'nnoremap <buffer> <nowait> q <Cmd>close<CR>' })
 autocmd('FileType', { pattern = 'gitcommit', command = 'setlocal spell' })
 autocmd('FileType', { pattern = 'make', command = 'setlocal noexpandtab' })
@@ -260,6 +263,8 @@ autocmd('FileType', {
   pattern = { 'yaml', 'yml', 'json', 'lua', 'html', 'jinja.html', 'css', 'javascript', 'typescript' },
   command = 'setlocal tabstop=2 shiftwidth=2 softtabstop=-1 expandtab',
 })
+-- Neovim's built-in sql indent script targets Sybase SQL Anywhere; clear it so treesitter indents SQL.
+autocmd('FileType', { pattern = 'sql', command = 'setlocal indentexpr=' })
 -- `templ fmt` writes gofmt-style tabs, and Go comments work in both Go code and component bodies.
 autocmd(
   'FileType',
@@ -295,6 +300,7 @@ vim.pack.add({
   -- File-type icons, picked up by fff, fzf-lua, diffview, which-key and render-markdown.
   gh('nvim-tree/nvim-web-devicons'),
   gh('neovim/nvim-lspconfig'),
+  gh('jmbuhr/otter.nvim'),
   gh('mason-org/mason.nvim'),
   gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
   gh('folke/lazydev.nvim'),
@@ -344,6 +350,7 @@ local parsers = {
   'python',
   'query',
   'rust',
+  'sql',
   'templ',
   'toml',
   'tsx',
@@ -356,6 +363,9 @@ require('nvim-treesitter').install(parsers)
 
 autocmd('FileType', {
   callback = function(ev)
+    if vim.api.nvim_buf_get_name(ev.buf):match('%.otter%.') then
+      return
+    end
     local lang = vim.treesitter.language.get_lang(ev.match)
     if not lang or not pcall(vim.treesitter.start, ev.buf, lang) then
       return
@@ -462,7 +472,9 @@ require('mason-tool-installer').setup({
     'jinja-lsp',
     'json-lsp',
     'lua-language-server',
+    'postgres-language-server',
     'rust-analyzer',
+    'sqruff',
     'tombi',
     'typescript-language-server',
     'yaml-language-server',
@@ -474,6 +486,68 @@ require('mason-tool-installer').setup({
 
 -- These servers come from PATH. Project-local mise pins keep templ in sync with the generated code.
 vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
+
+vim.lsp.config('sqruff', {
+  root_dir = function(buf, on_dir)
+    local name = vim.api.nvim_buf_get_name(buf)
+    -- Otter buffers stitch fragments with blank lines between host code, which trips sqruff layout rules.
+    if name:match('%.otter%.') then return end
+    local root = vim.fs.root(buf, { { '.sqruff', '.sqruff.ini', 'sqruff.toml', '.sqlfluff' }, '.git' })
+    on_dir(root or vim.fs.dirname(name))
+  end,
+})
+
+-- Embedded LSPs for Treesitter-injected regions (sqlx queries in Rust, code fences in Markdown,
+-- shell steps in YAML, and <style> blocks in HTML/templ/Jinja; skips JS in HTML/templ so Datastar
+-- $signal expressions do not trigger false ts_ls errors).
+local otter = require('otter')
+otter.setup({
+  lsp = {
+    diagnostic_update_events = { 'BufWritePost', 'InsertLeave' },
+  },
+})
+
+local otter_targets = {
+  rust = { langs = { 'sql' }, diagnostics = true },
+  markdown = {
+    langs = { 'bash', 'css', 'html', 'javascript', 'json', 'lua', 'python', 'sql', 'toml', 'typescript', 'yaml' },
+    diagnostics = false,
+  },
+  yaml = { langs = { 'bash' }, diagnostics = true },
+  html = { langs = { 'css' }, diagnostics = true },
+  templ = { langs = { 'css' }, diagnostics = true },
+  ['jinja.html'] = { langs = { 'css' }, diagnostics = true },
+}
+
+local function activate_otter(buf)
+  buf = buf or vim.api.nvim_get_current_buf()
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then return end
+  if vim.api.nvim_buf_get_name(buf):match('%.otter%.') then return end
+  local target = otter_targets[vim.bo[buf].filetype]
+  if not target then return end
+  vim.api.nvim_buf_call(buf, function()
+    otter.activate(target.langs, true, target.diagnostics)
+  end)
+end
+
+autocmd('FileType', {
+  pattern = vim.tbl_keys(otter_targets),
+  callback = function(ev)
+    -- Run after Treesitter starts on the buffer.
+    vim.schedule(function() activate_otter(ev.buf) end)
+  end,
+})
+
+-- Also activate on save so newly added sqlx queries or code blocks pick up otter automatically.
+autocmd('BufWritePost', {
+  callback = function(ev)
+    if otter_targets[vim.bo[ev.buf].filetype] and not require('otter.keeper').rafts[ev.buf] then
+      activate_otter(ev.buf)
+    end
+  end,
+})
+
+map('n', '<leader>co', function() activate_otter(0) end, { desc = 'Activate embedded LSP (otter)' })
 
 -- Tag and attribute completion inside templ components; the templ server only covers the Go side.
 vim.lsp.config('html', {
@@ -652,7 +726,13 @@ require('blink.cmp').setup({
     providers = {
       lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
       snippets = {
-        opts = { extended_filetypes = { ['jinja.html'] = { 'jinja', 'html' } } },
+        opts = {
+          extended_filetypes = { ['jinja.html'] = { 'jinja', 'html' } },
+          -- Drop friendly-snippets' generic/MySQL sql.json in favour of our Postgres snippets.
+          filter_snippets = function(ft, file)
+            return not (ft == 'sql' and file:match('friendly%-snippets'))
+          end,
+        },
         -- Accept the same snippet from bare "for" or inside an auto-paired {% for %}.
         transform_items = function(ctx, items)
           if vim.bo.filetype ~= 'jinja' and vim.bo.filetype ~= 'jinja.html' then return items end
@@ -733,10 +813,20 @@ require('conform').setup({
     sh = { 'shfmt' },
     bash = { 'shfmt' },
     fish = { 'fish_indent' },
+    sql = { 'sqruff', lsp_format = 'never' },
     toml = { 'tombi' },
   },
   formatters = {
     djlint = { prepend_args = { '--profile=jinja', '--indent=2' } },
+    sqruff = {
+      stdin = true,
+      args = function(_, ctx)
+        if ctx.filename ~= '' then
+          return { 'fix', '--stdin-filename', '$FILENAME', '-' }
+        end
+        return { 'fix', '-' }
+      end,
+    },
   },
   default_format_opts = { lsp_format = 'fallback' },
   format_on_save = function(buf)

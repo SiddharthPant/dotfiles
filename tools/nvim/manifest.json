@@ -23,6 +23,10 @@
       "destination": "snippets/datastar.json"
     },
     {
+      "source": "posix/snippets/sql.json",
+      "destination": "snippets/sql.json"
+    },
+    {
       "source": "posix/queries/jinja-injections.scm",
       "destination": "after/queries/jinja/injections.scm"
     },
@@ -33,6 +37,10 @@
     {
       "source": "posix/queries/datastar-injections.scm",
       "destination": "after/queries/templ/injections.scm"
+    },
+    {
+      "source": "posix/queries/rust-sqlx-injections.scm",
+      "destination": "queries/rust/injections.scm"
     }
   ]
 }

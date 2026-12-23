@@ -1,0 +1,180 @@
+{
+  "Create table": {
+    "prefix": "ct",
+    "body": ["CREATE TABLE ${1:table_name} (", "  $0", ");"],
+    "description": "Create PostgreSQL table"
+  },
+  "Create table if not exists": {
+    "prefix": "ctie",
+    "body": ["CREATE TABLE IF NOT EXISTS ${1:table_name} (", "  $0", ");"],
+    "description": "Create PostgreSQL table if not exists"
+  },
+  "Drop table if exists": {
+    "prefix": "dt",
+    "body": "DROP TABLE IF EXISTS ${1:table_name};$0",
+    "description": "Drop table if exists"
+  },
+  "Drop table if exists cascade": {
+    "prefix": "dtcas",
+    "body": "DROP TABLE IF EXISTS ${1:table_name} CASCADE;$0",
+    "description": "Drop table if exists with cascade"
+  },
+  "Create enum type": {
+    "prefix": "enum",
+    "body": ["CREATE TYPE ${1:type_name} AS ENUM (", "  '${2:value}'$0", ");"],
+    "description": "Create PostgreSQL enum type"
+  },
+  "Identity primary key column": {
+    "prefix": "idcol",
+    "body": "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,$0",
+    "description": "BIGINT identity primary key column"
+  },
+  "UUID primary key column": {
+    "prefix": "uuidpk",
+    "body": "id UUID PRIMARY KEY DEFAULT gen_random_uuid(),$0",
+    "description": "UUID primary key column with gen_random_uuid()"
+  },
+  "Timestamp column": {
+    "prefix": "tscol",
+    "body": "${1:created_at} TIMESTAMPTZ NOT NULL DEFAULT now()$0",
+    "description": "TIMESTAMPTZ NOT NULL DEFAULT now() column"
+  },
+  "Foreign key reference": {
+    "prefix": "ref",
+    "body": "REFERENCES ${1:table_name} (${2:id}) ON DELETE ${3:CASCADE}$0",
+    "description": "Inline REFERENCES ... ON DELETE clause"
+  },
+  "Table foreign key constraint": {
+    "prefix": "fk",
+    "body": "CONSTRAINT fk_${1:table}_${2:col} FOREIGN KEY (${2:col}) REFERENCES ${3:ref_table} (${4:id}) ON DELETE ${5:CASCADE}$0",
+    "description": "Named table-level foreign key constraint"
+  },
+  "Check constraint": {
+    "prefix": "chk",
+    "body": "CONSTRAINT chk_${1:name} CHECK (${2:condition})$0",
+    "description": "Named CHECK constraint"
+  },
+  "Unique constraint": {
+    "prefix": "uniq",
+    "body": "CONSTRAINT uq_${1:name} UNIQUE (${2:columns})$0",
+    "description": "Named UNIQUE constraint"
+  },
+  "Alter table": {
+    "prefix": "at",
+    "body": ["ALTER TABLE ${1:table_name}", "  $0;"],
+    "description": "Alter table statement"
+  },
+  "Alter table add column": {
+    "prefix": "ata",
+    "body": ["ALTER TABLE ${1:table_name}", "  ADD COLUMN ${2:column_name} ${3:TEXT}${4: NOT NULL};$0"],
+    "description": "Add a column to a table"
+  },
+  "Alter table drop column": {
+    "prefix": "atd",
+    "body": ["ALTER TABLE ${1:table_name}", "  DROP COLUMN IF EXISTS ${2:column_name};$0"],
+    "description": "Drop a column if it exists"
+  },
+  "Alter table rename column": {
+    "prefix": "atr",
+    "body": ["ALTER TABLE ${1:table_name}", "  RENAME COLUMN ${2:old_name} TO ${3:new_name};$0"],
+    "description": "Rename a column"
+  },
+  "Alter table alter column type": {
+    "prefix": "att",
+    "body": ["ALTER TABLE ${1:table_name}", "  ALTER COLUMN ${2:column_name} TYPE ${3:TEXT};$0"],
+    "description": "Change a column's data type"
+  },
+  "Alter table add foreign key": {
+    "prefix": "atfk",
+    "body": [
+      "ALTER TABLE ${1:table_name}",
+      "  ADD CONSTRAINT fk_${1:table_name}_${2:col}",
+      "  FOREIGN KEY (${2:col}) REFERENCES ${3:ref_table} (${4:id})",
+      "  ON DELETE ${5:CASCADE};$0"
+    ],
+    "description": "Add a named foreign key constraint"
+  },
+  "Create index": {
+    "prefix": "ci",
+    "body": "CREATE INDEX ${1:idx_name} ON ${2:table_name} (${3:column});$0",
+    "description": "Create index"
+  },
+  "Create unique index": {
+    "prefix": "ciu",
+    "body": "CREATE UNIQUE INDEX ${1:idx_name} ON ${2:table_name} (${3:column});$0",
+    "description": "Create unique index"
+  },
+  "Create index concurrently": {
+    "prefix": "cic",
+    "body": "CREATE INDEX CONCURRENTLY ${1:idx_name} ON ${2:table_name} (${3:column});$0",
+    "description": "Create index concurrently"
+  },
+  "Create partial index": {
+    "prefix": "cip",
+    "body": ["CREATE INDEX ${1:idx_name} ON ${2:table_name} (${3:column})", "WHERE ${4:condition};$0"],
+    "description": "Create partial index with WHERE predicate"
+  },
+  "Drop index if exists": {
+    "prefix": "di",
+    "body": "DROP INDEX IF EXISTS ${1:idx_name};$0",
+    "description": "Drop index if exists"
+  },
+  "Create PL/pgSQL function": {
+    "prefix": "fn",
+    "body": [
+      "CREATE OR REPLACE FUNCTION ${1:fn_name}(${2:args})",
+      "RETURNS ${3:VOID}",
+      "LANGUAGE plpgsql",
+      "AS $$",
+      "BEGIN",
+      "  $0",
+      "END;",
+      "$$;"
+    ],
+    "description": "Create or replace PL/pgSQL function"
+  },
+  "Create trigger": {
+    "prefix": "trg",
+    "body": [
+      "CREATE TRIGGER ${1:trg_name}",
+      "${2:BEFORE} ${3:INSERT OR UPDATE} ON ${4:table_name}",
+      "FOR EACH ${5:ROW}",
+      "EXECUTE FUNCTION ${6:fn_name}();$0"
+    ],
+    "description": "Create PostgreSQL trigger"
+  },
+  "Anonymous DO block": {
+    "prefix": "dob",
+    "body": ["DO $$", "BEGIN", "  $0", "END;", "$$;"],
+    "description": "Anonymous PL/pgSQL DO block"
+  },
+  "Transaction block": {
+    "prefix": "tx",
+    "body": ["BEGIN;", "", "$0", "", "COMMIT;"],
+    "description": "BEGIN ... COMMIT transaction"
+  },
+  "CTE query": {
+    "prefix": "cte",
+    "body": [
+      "WITH ${1:cte_name} AS (",
+      "  SELECT ${2:*}",
+      "  FROM ${3:table_name}",
+      ")",
+      "",
+      "SELECT *",
+      "FROM ${1:cte_name};$0"
+    ],
+    "description": "Common Table Expression (WITH)"
+  },
+  "Upsert with ON CONFLICT": {
+    "prefix": "ups",
+    "body": [
+      "INSERT INTO ${1:table_name} (${2:columns})",
+      "VALUES (${3:values})",
+      "ON CONFLICT (${4:conflict_col})",
+      "DO UPDATE SET ${5:col = EXCLUDED.col}",
+      "RETURNING ${6:*};$0"
+    ],
+    "description": "INSERT ... ON CONFLICT DO UPDATE ... RETURNING"
+  }
+}
