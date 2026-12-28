@@ -119,14 +119,6 @@ end
 
 local map = vim.keymap.set
 
--- Disable macro recording, keeping follow mode and command/search history.
-map('n', 'q', function()
-  if vim.t.git_file_diff and vim.wo.diff then vim.cmd.tabclose() end
-end)
-for _, keys in ipairs({ 'q=', 'q:', 'q/', 'q?' }) do
-  map('n', keys, keys)
-end
-
 map('n', 'j', function() return vim.v.count == 0 and 'gj' or 'j' end, { expr = true })
 map('n', 'k', function() return vim.v.count == 0 and 'gk' or 'k' end, { expr = true })
 map('n', 'n', 'nzzzv')
@@ -759,7 +751,6 @@ require('gitsigns').setup({
       if vim.wo.diff then return end
       -- Put the diff immediately before its source so closing it returns to the same layout.
       vim.cmd('-tab split')
-      vim.t.git_file_diff = true
       gs.diffthis()
     end, 'Diff current file against index in a new tab')
     bmap('n', '<leader>gb', function() gs.blame_line({ full = true }) end, 'Blame line')
