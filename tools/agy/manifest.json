@@ -7,7 +7,7 @@
       "destination": "statusline.js"
     },
     {
-      "source": "linux/settings.json",
+      "source": "posix/settings.json",
       "destination": "settings.json",
       "ignoreFields": ["trustedWorkspaces"]
     }

@@ -15,7 +15,8 @@
   "showFeedbackSurvey": false,
   "statusLine": {
     "type": "command",
-    "command": "node ~/.gemini/antigravity-cli/statusline.js"
+    "command": "node ~/.gemini/antigravity-cli/statusline.js",
+    "enabled": true
   },
   "toolPermission": "always-proceed",
   "verbosity": "high"
