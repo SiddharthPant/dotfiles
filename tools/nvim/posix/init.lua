@@ -257,12 +257,6 @@ autocmd('PackChanged', {
       end
       vim.cmd('TSUpdate')
     end
-    if name == 'fff' and (kind == 'install' or kind == 'update') then
-      if not ev.data.active then
-        vim.cmd.packadd('fff')
-      end
-      require('fff.download').download_or_build_binary()
-    end
   end,
 })
 
@@ -271,7 +265,7 @@ local function gh(repo)
 end
 
 vim.pack.add({
-  -- File-type icons, picked up by fff, fzf-lua, diffview, which-key and render-markdown.
+  -- File-type icons, picked up by diffview, which-key and render-markdown.
   gh('nvim-tree/nvim-web-devicons'),
   gh('neovim/nvim-lspconfig'),
   gh('mason-org/mason.nvim'),
@@ -281,8 +275,6 @@ vim.pack.add({
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
   gh('nvim-mini/mini.files'),
-  gh('dmtrKovalenko/fff'),
-  gh('ibhagwan/fzf-lua'),
   { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = 'main' },
   gh('lewis6991/gitsigns.nvim'),
   gh('dlyongemallo/diffview-plus.nvim'),
@@ -617,28 +609,87 @@ map('n', '<leader>e', function()
   if files.close() == nil then files.open(nil, false) end
 end, { desc = 'Toggle file explorer' })
 
-map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
-map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })
-map(
-  { 'n', 'x' },
-  '<leader>?',
-  function() require('fff').live_grep_under_cursor() end,
-  { desc = 'Grep word or selection' }
-)
+local find_cache
+local function project_files()
+  if not find_cache then
+    if vim.fn.executable('fd') == 1 then
+      find_cache = vim.fn.systemlist({
+        'fd',
+        '--type',
+        'f',
+        '--color',
+        'never',
+        '--strip-cwd-prefix',
+        '--hidden',
+        '--exclude',
+        '.git',
+        '--exclude',
+        '.jj',
+      })
+    elseif vim.fn.executable('rg') == 1 then
+      find_cache = vim.fn.systemlist({ 'rg', '--files', '--hidden', '--glob', '!.git', '--glob', '!.jj' })
+    else
+      find_cache = vim.fn.glob('**/*', false, true)
+    end
+  end
+  return find_cache
+end
 
--- fff covers files and grep; fzf-lua picks everything else.
-local fzf = require('fzf-lua')
-fzf.setup({})
-map('n', '<leader><BS>', fzf.buffers, { desc = 'Find buffer' })
-map('n', '<leader>fh', fzf.helptags, { desc = 'Find help tag' })
-map('n', '<leader>fd', fzf.diagnostics_document, { desc = 'Find diagnostic in buffer' })
-map('n', '<leader>fD', fzf.diagnostics_workspace, { desc = 'Find diagnostic in workspace' })
-map('n', '<leader>fs', fzf.lsp_document_symbols, { desc = 'Find symbol in buffer' })
-map('n', '<leader>fS', fzf.lsp_live_workspace_symbols, { desc = 'Find symbol in workspace' })
-map('n', '<leader>fo', fzf.oldfiles, { desc = 'Find recent file' })
-map('n', '<leader>fk', fzf.keymaps, { desc = 'Find keymap' })
-map('n', '<leader>fc', fzf.commands, { desc = 'Find command' })
-map('n', '<leader>fr', fzf.resume, { desc = 'Resume last fzf-lua picker' })
+vim.o.findfunc = function(cmdarg, cmdcomplete)
+  if not cmdcomplete and cmdarg ~= '' and vim.uv.fs_stat(cmdarg) then
+    return { cmdarg }
+  end
+  local files = project_files()
+  return cmdarg == '' and files or vim.fn.matchfuzzy(files, cmdarg)
+end
+autocmd('CmdlineLeave', { callback = function() find_cache = nil end })
+
+vim.api.nvim_create_user_command('Oldfiles', function(opts)
+  local path = opts.args
+  if path == '' then return end
+  if not vim.uv.fs_stat(path) then
+    local matches = vim.fn.matchfuzzy(vim.v.oldfiles, path)
+    path = matches[1] or path
+  end
+  vim.cmd.edit(vim.fn.fnameescape(path))
+end, {
+  nargs = 1,
+  complete = function(arg)
+    local files = vim.tbl_filter(function(f) return vim.uv.fs_stat(f) ~= nil end, vim.v.oldfiles)
+    return arg == '' and files or vim.fn.matchfuzzy(files, arg)
+  end,
+  desc = 'Open a recent file',
+})
+
+if vim.fn.executable('rg') == 1 then
+  vim.o.grepprg = 'rg --vimgrep --smart-case'
+  vim.o.grepformat = '%f:%l:%c:%m'
+end
+autocmd('QuickFixCmdPost', { pattern = '[^l]*', command = 'cwindow' })
+autocmd('QuickFixCmdPost', { pattern = 'l*', command = 'lwindow' })
+
+local function grep_text(text, word)
+  if text == '' then return end
+  local flags = word and '-F -w -- ' or '-F -- '
+  local arg = vim.fn.escape(vim.fn.shellescape(text), '%#!')
+  vim.cmd('silent grep! ' .. flags .. arg)
+end
+
+map('n', '<leader><Space>', ':find ', { desc = 'Find file' })
+map('n', '<leader><BS>', ':buffer ', { desc = 'Find buffer' })
+map('n', '<leader>/', ':grep! ', { desc = 'Grep project' })
+map('n', '<leader>?', function() grep_text(vim.fn.expand('<cword>'), true) end, { desc = 'Grep word under cursor' })
+map('x', '<leader>?', function()
+  local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = vim.fn.mode() })
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
+  grep_text(table.concat(lines, '\n'), false)
+end, { desc = 'Grep visual selection' })
+map('n', '<leader>fh', ':help ', { desc = 'Find help tag' })
+map('n', '<leader>fo', ':Oldfiles ', { desc = 'Find recent file' })
+map('n', '<leader>fd', vim.diagnostic.setloclist, { desc = 'Diagnostics in buffer' })
+map('n', '<leader>fD', vim.diagnostic.setqflist, { desc = 'Diagnostics in workspace' })
+map('n', '<leader>fs', vim.lsp.buf.document_symbol, { desc = 'Symbols in buffer' })
+map('n', '<leader>fS', vim.lsp.buf.workspace_symbol, { desc = 'Symbols in workspace' })
 
 map('n', '<leader>u', '<Cmd>Undotree<CR>', { desc = 'Toggle undo tree' })
 
@@ -667,10 +718,6 @@ map('n', '<leader>tm', function()
 end, { desc = 'Toggle Markdown rendering' })
 
 -- Git
-
-map('n', '<leader>gc', fzf.git_commits, { desc = 'Search commits' })
-map('n', '<leader>gB', fzf.git_branches, { desc = 'Search branches' })
-map('n', '<leader>gS', fzf.git_stash, { desc = 'Search stashes' })
 
 require('gitsigns').setup({
   on_attach = function(buf)
@@ -735,7 +782,7 @@ map('n', '<leader>gd', '<Cmd>DiffviewToggle<CR>', { desc = 'Toggle Diffview' })
 map('n', '<leader>gh', '<Cmd>DiffviewFileHistory %<CR>', { desc = 'File history' })
 map('x', '<leader>gh', ':DiffviewFileHistory<CR>', { desc = 'History of selected lines' })
 
-require('neogit').setup({ integrations = { diffview = true, fzf_lua = true } })
+require('neogit').setup({ integrations = { diffview = true } })
 map('n', '<leader>gg', '<Cmd>Neogit<CR>', { desc = 'Neogit status' })
 
 -- Build

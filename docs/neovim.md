@@ -6,28 +6,21 @@ Press `<Space>` and wait, and which-key lists everything under it.
 The [config](../tools/nvim/posix/init.lua) deploys to `~/.config/nvim` with `setup-tool install nvim`, along with the Tree-sitter injection queries.
 `vim.pack` manages `nvim-pack-lock.json` locally on each machine rather than syncing it through dotfiles.
 
-## Finding (fff and fzf-lua)
+## Finding (command mode & quickfix)
+
+Files, buffers, help tags and recent files open directly in command mode with Neovim's fuzzy popup wildmenu.
+Grep, diagnostics and LSP symbols populate the quickfix or location list.
 
 | Keys | Action |
 |---|---|
-| `<leader><Space>` | Find a file with fff |
-| `<leader><BS>` | Open buffers, most recent first |
-| `<leader>/` | Live grep with fff |
+| `<leader><Space>` | `:find ` — fuzzy-find project files via `fd`/`rg` (`findfunc`) |
+| `<leader><BS>` | `:buffer ` — switch open buffers |
+| `<leader>/` | `:grep! ` — ripgrep across the project into quickfix |
 | `<leader>?` | Grep the word under the cursor, or the selection in visual mode |
-| `<leader>fh` | Help tags |
-| `<leader>fd` / `<leader>fD` | Diagnostics in the buffer / workspace |
-| `<leader>fs` / `<leader>fS` | Symbols in the buffer / workspace |
-| `<leader>fo` | Recent files |
-| `<leader>fk` / `<leader>fc` | Keymaps / commands |
-| `<leader>fr` | Reopen the last picker with its query and results |
-
-In fff, use `<C-n>` / `<C-p>` or arrows to move, `<CR>` to open and `<C-s>` / `<C-v>` / `<C-t>` to open in a split, vsplit or tab.
-`<Tab>` marks entries and `<C-q>` sends them to quickfix. In live grep, `<S-Tab>` cycles search modes.
-
-The other pickers use fzf-lua.
-`<F4>` toggles the preview and `<S-Up>` / `<S-Down>` scroll it. `<F1>` lists every key.
-`<A-h>` / `<A-i>` toggle hidden and gitignored files, and `<A-q>` sends the marked entries to the quickfix list.
-`:FzfLua` with no argument lists every other picker (LSP symbols, git status, keymaps, ...).
+| `<leader>fh` | `:help ` — help tags |
+| `<leader>fo` | `:Oldfiles ` — recent files |
+| `<leader>fd` / `<leader>fD` | Diagnostics in the buffer (location list) / workspace (quickfix) |
+| `<leader>fs` / `<leader>fS` | Symbols in the buffer (location list) / workspace (quickfix) |
 
 ## LSP
 
@@ -159,9 +152,6 @@ Repository views:
 | Keys | Action |
 |---|---|
 | `<leader>gg` | Neogit status in a new tab |
-| `<leader>gc` | Search commits with fzf-lua. `<C-y>` copies the hash and `<CR>` prompts to check out the commit |
-| `<leader>gB` | Search branches with fzf-lua. `<CR>` switches branches |
-| `<leader>gS` | Search stashes with fzf-lua. `<CR>` prompts to apply the stash |
 | `<leader>gd` | Toggle Diffview of the working tree |
 | `<leader>gh` | Diffview history of this file; in visual, history of the selected lines |
 
@@ -200,7 +190,7 @@ Press `g?` for actions or `q` to return. Outside Oil, `-` still opens the native
 ## Navigating splits
 
 In Normal mode, `<A-h>`, `<A-j>`, `<A-k>` and `<A-l>` move left, down, up and right between Neovim splits.
-`<C-w>p` returns to the previous split. Terminal applications keep their own keys, including `<A-h>` in fzf-lua.
+`<C-w>p` returns to the previous split. Terminal applications keep their own keys.
 Neovim keeps `<C-l>` for redraw, search highlight clearing, diff updates and cursor clearing.
 
 ## Restart
