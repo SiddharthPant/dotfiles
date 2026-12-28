@@ -1,4 +1,4 @@
--- Neovim 0.13+ port of ~/.vimrc, plus LSP and treesitter via vim.pack.
+-- Neovim 0.13+ port of ~/.vimrc, plus treesitter via vim.pack.
 
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ','
@@ -31,22 +31,14 @@ vim.filetype.add({
 })
 
 -- Appearance
-vim.o.termguicolors = true
-vim.cmd.colorscheme('lunaperche')
--- Set after the colorscheme, which may reset 'background'.
-vim.o.background = 'dark'
-
 vim.o.number = true
 vim.o.relativenumber = true
 vim.o.cursorline = true
 vim.o.signcolumn = 'yes'
-vim.o.showmatch = true
 vim.o.listchars = 'tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•'
 vim.o.title = true
-vim.o.titlestring = "nvim — %{pathshorten(fnamemodify(getcwd(), ':~'))}"
-vim.o.statusline =
-  '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
 vim.o.winborder = 'rounded'
+vim.o.pumborder = 'rounded'
 
 -- Treesitter supplies 'foldexpr' per buffer; start with everything open and folded lines still highlighted.
 vim.o.foldlevelstart = 99
@@ -57,10 +49,9 @@ vim.o.shiftround = true
 vim.o.linebreak = true
 vim.o.breakindent = true
 vim.o.confirm = true
-vim.o.mouse = 'a'
+vim.opt.shortmess:append('u')
 
 vim.o.timeoutlen = 400
-vim.o.ttimeoutlen = 10
 vim.o.updatetime = 300
 
 vim.o.tabstop = 2
@@ -71,7 +62,7 @@ vim.opt.iskeyword:append('-')
 
 vim.o.splitbelow = true
 vim.o.splitright = true
-vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for LSP and quickfix jumps.
+vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for quickfix jumps.
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
@@ -81,10 +72,6 @@ vim.o.wildmode = 'noselect:lastused,full'
 vim.o.wildoptions = 'fuzzy,pum'
 vim.o.wildignorecase = true
 vim.o.wildignore = '.git,.jj,node_modules,target,vendor,dist,*.o,*.swp'
-
--- lunaperche's grey-on-grey selection is easy to lose on a black background.
-vim.api.nvim_set_hl(0, 'PmenuSel', { fg = '#ffffff', bg = '#005f87', bold = true })
-vim.api.nvim_set_hl(0, 'PmenuMatchSel', { fg = '#ffd7ff', bg = '#005f87', bold = true })
 
 vim.keymap.set('c', '<Up>', function() return vim.fn.wildmenumode() == 1 and '<C-E><Up>' or '<Up>' end, { expr = true })
 vim.keymap.set(
@@ -224,11 +211,6 @@ vim.g.omni_sql_no_default_maps = 1
 
 autocmd('FileType', { pattern = { 'help', 'qf' }, command = 'nnoremap <buffer> <nowait> q <Cmd>close<CR>' })
 autocmd('FileType', { pattern = 'gitcommit', command = 'setlocal spell' })
-autocmd('FileType', { pattern = 'make', command = 'setlocal noexpandtab' })
-autocmd('FileType', {
-  pattern = { 'yaml', 'yml', 'json', 'lua', 'html', 'jinja.html', 'css', 'javascript', 'typescript' },
-  command = 'setlocal tabstop=2 shiftwidth=2 softtabstop=-1 expandtab',
-})
 -- Neovim's built-in sql indent script targets Sybase SQL Anywhere; clear it so treesitter indents SQL.
 autocmd('FileType', { pattern = 'sql', command = 'setlocal indentexpr=' })
 -- `templ fmt` writes gofmt-style tabs, and Go comments work in both Go code and component bodies.
@@ -257,21 +239,15 @@ local function gh(repo)
 end
 
 vim.pack.add({
-  -- File-type icons, picked up by diffview, which-key and render-markdown.
+  -- File-type icons, picked up by diffview and which-key.
   gh('nvim-tree/nvim-web-devicons'),
-  gh('neovim/nvim-lspconfig'),
-  gh('mason-org/mason.nvim'),
-  gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
-  gh('folke/lazydev.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
   gh('nvim-mini/mini.files'),
-  { src = gh('nvim-treesitter/nvim-treesitter-textobjects'), version = 'main' },
   gh('lewis6991/gitsigns.nvim'),
   gh('dlyongemallo/diffview-plus.nvim'),
   gh('NeogitOrg/neogit'),
-  gh('MeanderingProgrammer/render-markdown.nvim'),
 })
 
 -- Treesitter
@@ -281,7 +257,6 @@ vim.g.query_lint_on = { 'BufEnter', 'BufWrite' }
 local parsers = {
   'bash',
   'css',
-  'diff',
   'fish',
   'git_config',
   'gitcommit',
@@ -293,20 +268,14 @@ local parsers = {
   'javascript',
   'jinja',
   'json',
-  'lua',
   'luadoc',
-  'markdown',
-  'markdown_inline',
   'python',
-  'query',
   'rust',
   'sql',
   'templ',
   'toml',
   'tsx',
   'typescript',
-  'vim',
-  'vimdoc',
   'yaml',
 }
 require('nvim-treesitter').install(parsers)
@@ -325,256 +294,8 @@ autocmd('FileType', {
       vim.wo[0][0].foldmethod = 'expr'
       vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
     end
-    if vim.treesitter.query.get(lang, 'textobjects') then
-      local function bmap(mode, lhs, rhs, desc)
-        map(mode, lhs, rhs, { buf = ev.buf, desc = desc })
-      end
-      for key, capture in pairs({
-        af = '@function.outer',
-        ['if'] = '@function.inner',
-        aa = '@parameter.outer',
-        ia = '@parameter.inner',
-        ac = '@class.outer',
-        ic = '@class.inner',
-      }) do
-        bmap(
-          { 'x', 'o' },
-          key,
-          function()
-            require('nvim-treesitter-textobjects.select').select_textobject(capture, 'textobjects')
-          end,
-          'Select ' .. capture:sub(2)
-        )
-      end
-      bmap(
-        'n',
-        '<leader>a',
-        function() require('nvim-treesitter-textobjects.swap').swap_next('@parameter.inner') end,
-        'Swap argument with next'
-      )
-      bmap(
-        'n',
-        '<leader>A',
-        function() require('nvim-treesitter-textobjects.swap').swap_previous('@parameter.inner') end,
-        'Swap argument with previous'
-      )
-      for key, method in pairs({
-        [']f'] = 'goto_next_start',
-        ['[f'] = 'goto_previous_start',
-        [']F'] = 'goto_next_end',
-        ['[F'] = 'goto_previous_end',
-      }) do
-        bmap(
-          { 'n', 'x', 'o' },
-          key,
-          function()
-            require('nvim-treesitter-textobjects.move')[method]('@function.outer', 'textobjects')
-          end,
-          method:gsub('_', ' ') .. ' function'
-        )
-      end
-    end
   end,
 })
-
-require('nvim-treesitter-textobjects').setup({
-  select = { lookahead = true },
-  move = { set_jumps = true },
-})
-
--- LSP
-
-require('lazydev').setup({
-  library = {
-    { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
-  },
-})
-
-require('mason').setup()
-
--- Mason records the corresponding nvim-lspconfig name in each server's registry entry.
-local registry = require('mason-registry')
-local function enable_server(pkg)
-  local name = vim.tbl_get(pkg.spec, 'neovim', 'lspconfig')
-  if name and vim.lsp.config[name] then
-    vim.lsp.enable(name)
-  end
-end
-for _, name in ipairs(registry.get_installed_package_names()) do
-  -- A package can outlive its registry entry.
-  local ok, pkg = pcall(registry.get_package, name)
-  if ok then enable_server(pkg) end
-end
-registry:on('package:install:success', vim.schedule_wrap(enable_server))
-
-require('mason-tool-installer').setup({
-  ensure_installed = {
-    'basedpyright',
-    'bash-language-server',
-    'css-lsp',
-    'html-lsp',
-    'jinja-lsp',
-    'json-lsp',
-    'lua-language-server',
-    'postgres-language-server',
-    'rust-analyzer',
-    'sqruff',
-    'tombi',
-    'typescript-language-server',
-    'yaml-language-server',
-  },
-})
-
--- These servers come from PATH. Project-local mise pins keep templ in sync with the generated code.
-vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
-
-vim.lsp.config('sqruff', {
-  root_dir = function(buf, on_dir)
-    local name = vim.api.nvim_buf_get_name(buf)
-    local root = vim.fs.root(buf, { { '.sqruff', '.sqruff.ini', 'sqruff.toml', '.sqlfluff' }, '.git' })
-    on_dir(root or vim.fs.dirname(name))
-  end,
-})
-
--- HTML LSP support inside templ and Jinja templates; the templ server only covers the Go side.
-vim.lsp.config('html', {
-  filetypes = { 'html', 'templ', 'jinja.html' },
-  get_language_id = function(_, ft) return ft == 'jinja.html' and 'html' or ft end,
-})
-
-vim.lsp.config('jinja_lsp', {
-  filetypes = { 'jinja', 'jinja.html' },
-  root_dir = function(buf, on_dir)
-    local root = minijinja_root(vim.api.nvim_buf_get_name(buf))
-    if root then on_dir(root) end
-  end,
-  cmd = function(dispatchers, config)
-    -- jinja-lsp 0.2.3 ignores lang in initializationOptions and selects Rust only
-    -- from Cargo.toml. Keep its metadata in Neovim's temporary directory.
-    local root = assert(config.root_dir)
-    local dir = vim.fn.tempname()
-    vim.fn.mkdir(dir)
-    vim.fn.writefile({
-      '[metadata.jinja-lsp]',
-      'templates = ' .. vim.json.encode(vim.fs.joinpath(root, 'templates')),
-      'backend = [' .. vim.json.encode(vim.fs.joinpath(root, 'src')) .. ']',
-      'template_extensions = ["jinja2"]',
-    }, vim.fs.joinpath(dir, 'Cargo.toml'))
-    return vim.lsp.rpc.start({ 'jinja-lsp' }, dispatchers, { cwd = dir })
-  end,
-  handlers = {
-    -- jinja-lsp 0.2.3 ignores TemplateBlock definitions in the same file, so block
-    -- names warn as undefined until overridden once (and as duplicates after that).
-    ['textDocument/publishDiagnostics'] = function(err, result, ctx)
-      if result and result.diagnostics and #result.diagnostics > 0 then
-        local lines
-        local function get_line(lnum)
-          if not lines then
-            local fname = vim.uri_to_fname(result.uri)
-            local bufnr = vim.fn.bufnr(fname)
-            if bufnr ~= -1 and vim.api.nvim_buf_is_loaded(bufnr) then
-              lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
-            elseif vim.uv.fs_stat(fname) then
-              lines = vim.fn.readfile(fname)
-            else
-              lines = {}
-            end
-          end
-          return lines[lnum + 1]
-        end
-        result.diagnostics = vim.tbl_filter(function(d)
-          if d.message ~= 'Undefined variable' and d.message ~= 'Defined in multiple places' then
-            return true
-          end
-          local start = d.range and d.range.start
-          local line = start and get_line(start.line)
-          if not line then return true end
-          local prefix = line:sub(1, start.character)
-          return not (prefix:match('{%%[+-]?%s*block%s+$') or prefix:match('{%%[+-]?%s*endblock%s+$'))
-        end, result.diagnostics)
-      end
-      return vim.lsp.diagnostic.on_publish_diagnostics(err, result, ctx)
-    end,
-  },
-})
-
-vim.lsp.config('gopls', {
-  settings = {
-    gopls = {
-      -- staticcheck stays at gopls's default subset: golangci-lint runs the full suite on save,
-      -- and enabling it here too would report every finding twice.
-      semanticTokens = true,
-      -- Shown only while inlay hints are toggled on with <leader>ti.
-      hints = {
-        assignVariableTypes = true,
-        compositeLiteralFields = true,
-        compositeLiteralTypes = true,
-        constantValues = true,
-        functionTypeParameters = true,
-        parameterNames = true,
-        rangeVariableTypes = true,
-      },
-      -- "run test" is the only lens gopls leaves off; generate, tidy and upgrade are on already.
-      codelenses = { test = true },
-    },
-  },
-})
-
-autocmd('LspProgress', {
-  callback = function(ev)
-    local params = ev.data.params
-    local value = params.value
-    if type(value) ~= 'table' or not value.kind then return end
-    vim.api.nvim_echo({ { value.message or '' } }, false, {
-      id = 'lsp.' .. ev.data.client_id .. '.' .. params.token,
-      kind = 'progress',
-      source = 'vim.lsp',
-      title = value.title,
-      percent = value.percentage,
-      status = value.kind == 'end' and 'success' or 'running',
-    })
-  end,
-})
-
-local inline_diagnostics = { source = 'if_many', spacing = 2 }
-vim.diagnostic.config({
-  severity_sort = true,
-  underline = { severity = vim.diagnostic.severity.ERROR },
-  virtual_text = inline_diagnostics,
-  float = { source = 'if_many' },
-})
-
-map('n', '<leader>td', function()
-  local focused = not vim.diagnostic.config().virtual_lines
-  vim.diagnostic.config({
-    virtual_text = not focused and inline_diagnostics or false,
-    virtual_lines = focused and { current_line = true, source = 'if_many', overflow = 'wrap' } or false,
-  })
-  vim.notify(focused and 'Diagnostics below the current line' or 'Inline diagnostics')
-end, { desc = 'Toggle current-line diagnostics' })
-
--- Neovim already maps grn, gra, grr, gri, grt, gO, K, [d and ]d, and highlights LSP document colors.
-autocmd('LspAttach', {
-  callback = function(ev)
-    local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
-    map('n', 'gd', vim.lsp.buf.definition, { buf = ev.buf, desc = 'Go to definition' })
-    map('n', 'gD', vim.lsp.buf.declaration, { buf = ev.buf, desc = 'Go to declaration' })
-    -- basedpyright gives the richer hover for Python.
-    if client.name == 'ruff' then
-      client.server_capabilities.hoverProvider = false
-    end
-    -- Lenses such as "run test" and "go mod tidy"; grx runs the one on the cursor line.
-    if client.name == 'gopls' then
-      vim.lsp.codelens.enable(true, { bufnr = ev.buf })
-    end
-  end,
-})
-
-map('n', '<leader>ti', function()
-  local enabled = not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 })
-  vim.lsp.inlay_hint.enable(enabled, { bufnr = 0 })
-  vim.notify('Inlay hints ' .. (enabled and 'enabled' or 'disabled'))
-end, { desc = 'Toggle inlay hints' })
 
 -- Navigation and editing
 
@@ -678,10 +399,6 @@ map('x', '<leader>?', function()
 end, { desc = 'Grep visual selection' })
 map('n', '<leader>fh', ':help ', { desc = 'Find help tag' })
 map('n', '<leader>fo', ':Oldfiles ', { desc = 'Find recent file' })
-map('n', '<leader>fd', vim.diagnostic.setloclist, { desc = 'Diagnostics in buffer' })
-map('n', '<leader>fD', vim.diagnostic.setqflist, { desc = 'Diagnostics in workspace' })
-map('n', '<leader>fs', vim.lsp.buf.document_symbol, { desc = 'Symbols in buffer' })
-map('n', '<leader>fS', vim.lsp.buf.workspace_symbol, { desc = 'Symbols in workspace' })
 
 map('n', '<leader>u', '<Cmd>Undotree<CR>', { desc = 'Toggle undo tree' })
 
@@ -692,22 +409,6 @@ map({ 'n', 'x', 'o' }, 'S', function() require('flash').treesitter() end, { desc
 map('o', 'r', function() require('flash').remote() end, { desc = 'Flash remote operation' })
 map({ 'o', 'x' }, 'R', function() require('flash').treesitter_search() end, { desc = 'Flash treesitter search' })
 map('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle flash labels in search' })
-
--- Markdown
-
--- Renders headings, code blocks, tables, lists and links in place in Normal mode; Insert mode and
--- the cursor line show the raw text.
-require('render-markdown').setup({
-  -- Its heading signs outrank gitsigns in the one-cell sign column and would hide hunk markers.
-  sign = { enabled = false },
-  -- Nothing here can render LaTeX: there is no latex parser, utftex or latex2text.
-  latex = { enabled = false },
-})
-map('n', '<leader>tm', function()
-  local markdown = require('render-markdown')
-  markdown.toggle()
-  vim.notify('Markdown rendering ' .. (markdown.get() and 'enabled' or 'disabled'))
-end, { desc = 'Toggle Markdown rendering' })
 
 -- Git
 
@@ -802,8 +503,6 @@ map(
   { desc = 'Run a build command' }
 )
 map('n', '<leader>cr', function() build(last_build) end, { desc = 'Repeat last build' })
-map('n', ']e', ']q', { remap = true, desc = 'Next quickfix entry' })
-map('n', '[e', '[q', { remap = true, desc = 'Previous quickfix entry' })
 
 require('which-key').setup({
   spec = {
@@ -813,6 +512,5 @@ require('which-key').setup({
     { '<leader>g', group = 'git' },
     { '<leader>t', group = 'toggle' },
     { '<leader>z', group = 'fold' },
-    { 'gr', group = 'lsp' },
   },
 })

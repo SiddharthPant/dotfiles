@@ -9,7 +9,7 @@ The [config](../tools/nvim/posix/init.lua) deploys to `~/.config/nvim` with `set
 ## Finding (command mode & quickfix)
 
 Files, buffers, help tags and recent files open directly in command mode with Neovim's fuzzy popup wildmenu.
-Grep, diagnostics and LSP symbols populate the quickfix or location list.
+Grep populates the quickfix list.
 
 | Keys | Action |
 |---|---|
@@ -19,62 +19,15 @@ Grep, diagnostics and LSP symbols populate the quickfix or location list.
 | `<leader>?` | Grep the word under the cursor, or the selection in visual mode |
 | `<leader>fh` | `:help ` — help tags |
 | `<leader>fo` | `:Oldfiles ` — recent files |
-| `<leader>fd` / `<leader>fD` | Diagnostics in the buffer (location list) / workspace (quickfix) |
-| `<leader>fs` / `<leader>fS` | Symbols in the buffer (location list) / workspace (quickfix) |
-
-## LSP
-
-Most of these are Neovim defaults; they only do something once a server is attached.
-
-| Keys | Action |
-|---|---|
-| `K` | Hover docs |
-| `gd` / `gD` | Go to definition / declaration |
-| `grr` | References |
-| `gri` / `grt` | Implementation / type definition |
-| `grn` | Rename symbol |
-| `gra` | Code action |
-| `gO` | Document symbols in the location list |
-| `<C-s>` (insert) | Signature help |
-| `]d` / `[d` | Next / previous diagnostic |
-| `<C-w>d` | Diagnostic under cursor in a float |
-| `grx` | Run the code lens on this line |
-| `<leader>ti` | Toggle inlay hints |
-| `<leader>td` | Switch between inline diagnostics and wrapped messages below the current line |
-
-In current-line mode, pause for 300 ms to see the messages. Signs, underlines and statusline counts stay visible in both modes.
-Definition, declaration, implementation and type jumps reuse a split showing the target in the current tab.
-
-`:lsp restart` restarts the servers and `:checkhealth vim.lsp` shows what is attached.
-Neovim displays server progress in the message area. Use `:messages` to review notifications.
-
-`:Mason` installs and manages tools independently of mise. Neovim enables installed servers on startup and after installation
-when Mason provides a server name and a matching LSP config exists.
-
-## Go and templ
-
-- golangci-lint runs through its language server whenever a Go file is opened or saved, and its findings show up as diagnostics tagged with the linter name (`errcheck`, `staticcheck`, ...).
-  It uses the project's `.golangci.yml` when there is one, otherwise its standard set (errcheck, govet, ineffassign, staticcheck, unused).
-  For the whole module at once, run `golangci-lint run ./...` from `<leader>cc`.
-- gopls keeps its default checks as you type. `<leader>ti` shows parameter names and inferred types inline.
-- Code lenses appear as virtual text: "run test" above tests, and tidy or upgrade lines in `go.mod`. `grx` runs the one on the cursor line.
-- In `.templ` files the HTML server covers HTML regions while Go inside `{ ... }` goes through the templ server to gopls.
-- Neovim looks for gopls, golangci-lint and golangci-lint-langserver on `PATH`. The project's mise pin supplies templ so its LSP matches the generated code.
 
 ## Command-line completion
 
 Insert mode has no autocomplete. Command mode (`:`, `/`, `?`) uses Neovim's native fuzzy popup wildmenu, opened automatically as you type via `wildtrigger()`.
 
-## Treesitter: selections, motions and folds
+## Treesitter: selections and folds
 
 | Keys | Action |
 |---|---|
-| `af` / `if` | Around / inside function (e.g. `daf`, `vif`) |
-| `aa` / `ia` | Around / inside argument |
-| `ac` / `ic` | Around / inside class |
-| `]f` / `[f` | Next / previous function start |
-| `]F` / `[F` | Next / previous function end |
-| `<leader>a` / `<leader>A` | Swap argument with the next / previous one |
 | `an` / `in` (visual) | Grow selection to the parent node / shrink to a child |
 | `]n` / `[n` (visual) | Select the next / previous sibling node |
 | `]N` / `[N` (visual) | Extend the selection to include the next / previous sibling |
@@ -115,19 +68,6 @@ Use Neovim's defaults. To change a word everywhere in the buffer, put the cursor
 Use `Q` to leave a cursor, move to the next target and repeat. Normal `Q` turns off follow mode, so you can skip a target just by moving past it.
 For a case-sensitive search, try `/\Cfoo` followed by `zqgn`. See `:help multicursor` for more examples.
 
-## Markdown (render-markdown)
-
-Markdown buffers are rendered in place in Normal mode: heading bars, code block backgrounds, aligned tables, bullets, checkboxes, callouts and link icons.
-Insert mode shows the raw text, and so does the line under the cursor, so editing is unchanged.
-
-| Keys / command | Action |
-|---|---|
-| `<leader>tm` | Toggle rendering everywhere |
-| `:RenderMarkdown buf_toggle` | Toggle it for this buffer only |
-| `:RenderMarkdown preview` | Rendered copy in a side window while editing the raw text |
-
-The glyphs need a Nerd Font. Code blocks show the language's icon (nvim-web-devicons) next to its name.
-
 ## Git
 
 In a buffer tracked by git (gitsigns):
@@ -160,7 +100,7 @@ Diffview prefers jj in colocated repos, and `q` closes it.
 |---|---|
 | `<leader>cc` | Edit and run the last command. The first prompt offers `mise lint` if mise is available, otherwise `make` |
 | `<leader>cr` | Repeat the command in the current working directory |
-| `]e` / `[e` | Aliases for `]q` / `[q` to visit the next / previous quickfix entry |
+| `]q` / `[q` | Visit the next / previous quickfix entry |
 | `:copen` / `:cclose` | Show / hide the quickfix list |
 
 Both shortcuts run [`:make!`](https://neovim.io/doc/user/quickfix/#:make) synchronously. Editing pauses until the command finishes.
@@ -172,16 +112,10 @@ For long-running commands or interactive output, `:terminal` lets you continue e
 
 ## Files and directories
 
-`-` opens the current file's parent in Neovim's [read-only directory browser](https://neovim.io/doc/user/plugins/#dir).
-`nvim .` and `:edit {directory}` use the same browser. Use `<CR>` to open, `a` / `o` to open in a vertical / horizontal split,
-`-` to go up, `1-` for the global working directory, `R` to reload, and `<C-^>` to return to the previous file.
-The listing has its own working directory. The project session still belongs to the global working directory.
+`-` opens the current file's parent directory in `mini.files` (and goes up a level when already inside it). `<leader>e` toggles the explorer at the working directory.
+Edit names directly to rename, insert lines to create files or directories (trailing `/`), or delete lines to remove entries, then press `=` to synchronize changes.
 
-To create a file in the listed directory, use `:edit filename` and save with `:w`.
-
-For editable listings, run `:Oil` in a file or `:Oil {directory}` for a specific folder. Oil loads on first use.
-Edit a name to rename, insert a line to create a file or remove a line to delete it. Use `:w` to review and apply changes.
-Press `g?` for actions or `q` to return. Outside Oil, `-` still opens the native browser.
+`nvim .` and `:edit {directory}` still use Neovim's built-in [read-only directory browser](https://neovim.io/doc/user/plugins/#dir).
 
 ## Navigating splits
 
@@ -213,4 +147,3 @@ Use `ZR` or `:restart` to reload the config while keeping the live layout. Save 
 - `:packupdate` fetches plugin updates into a review tab. Apply with `:w` or discard with `:q`. Use `ZR` to load updated plugins.
 - After removing plugins from the config, restart and use `:packdel ++all` (or `:packdel {name}`) to delete inactive local checkouts and drop them from the local lockfile.
 - `:TSUpdate` updates treesitter parsers (run automatically after nvim-treesitter updates).
-- `mason-tool-installer` installs missing tools on startup. Add the package name shown by `:Mason` to `ensure_installed` to include a tool on fresh machines. Use `:MasonToolsInstall` to run the installer manually.
