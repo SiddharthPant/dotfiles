@@ -44,7 +44,6 @@ vim.o.showmatch = true
 vim.o.listchars = 'tab:^ ,nbsp:¬,extends:»,precedes:«,trail:•'
 vim.o.title = true
 vim.o.titlestring = "nvim — %{pathshorten(fnamemodify(getcwd(), ':~'))}"
-vim.o.laststatus = 2
 vim.o.statusline =
   '%f %m%=%(%{%v:lua.vim.diagnostic.status()%} %)%y %{&fileencoding ==# "" ? &encoding : &fileencoding}'
 vim.o.winborder = 'rounded'
@@ -54,18 +53,12 @@ vim.o.foldlevelstart = 99
 vim.o.foldtext = ''
 
 -- Editing
-vim.o.backspace = 'indent,eol,start'
-vim.o.autoindent = true
 vim.o.shiftround = true
 vim.o.linebreak = true
 vim.o.breakindent = true
 vim.o.confirm = true
-vim.o.autoread = true
-vim.o.hidden = true
 vim.o.mouse = 'a'
-vim.o.history = 10000
 
-vim.o.timeout = true
 vim.o.timeoutlen = 400
 vim.o.ttimeoutlen = 10
 vim.o.updatetime = 300
@@ -74,7 +67,6 @@ vim.o.tabstop = 2
 vim.o.shiftwidth = 2
 vim.o.softtabstop = -1
 vim.o.expandtab = true
-vim.o.smarttab = true
 vim.opt.iskeyword:append('-')
 
 vim.o.splitbelow = true
@@ -83,16 +75,11 @@ vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for LSP and quickfi
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
-vim.o.incsearch = true
-vim.o.hlsearch = true
-vim.o.wrapscan = true
 
 vim.o.pumheight = 15
-vim.o.wildmenu = true
 vim.o.wildmode = 'noselect:lastused,full'
 vim.o.wildoptions = 'fuzzy,pum'
 vim.o.wildignorecase = true
-vim.cmd('set wildchar=<Tab> wildcharm=<C-@>') -- <C-@> lets mappings start command-line completion.
 vim.o.wildignore = '.git,.jj,node_modules,target,vendor,dist,*.o,*.swp'
 
 -- lunaperche's grey-on-grey selection is easy to lose on a black background.
@@ -287,7 +274,6 @@ vim.pack.add({
   -- File-type icons, picked up by fff, fzf-lua, diffview, which-key and render-markdown.
   gh('nvim-tree/nvim-web-devicons'),
   gh('neovim/nvim-lspconfig'),
-  gh('jmbuhr/otter.nvim'),
   gh('mason-org/mason.nvim'),
   gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
   gh('folke/lazydev.nvim'),
@@ -343,9 +329,6 @@ require('nvim-treesitter').install(parsers)
 
 autocmd('FileType', {
   callback = function(ev)
-    if vim.api.nvim_buf_get_name(ev.buf):match('%.otter%.') then
-      return
-    end
     local lang = vim.treesitter.language.get_lang(ev.match)
     if not lang or not pcall(vim.treesitter.start, ev.buf, lang) then
       return
@@ -464,64 +447,10 @@ vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
 vim.lsp.config('sqruff', {
   root_dir = function(buf, on_dir)
     local name = vim.api.nvim_buf_get_name(buf)
-    -- Otter buffers stitch fragments with blank lines between host code, which trips sqruff layout rules.
-    if name:match('%.otter%.') then return end
     local root = vim.fs.root(buf, { { '.sqruff', '.sqruff.ini', 'sqruff.toml', '.sqlfluff' }, '.git' })
     on_dir(root or vim.fs.dirname(name))
   end,
 })
-
--- Embedded LSPs for Treesitter-injected regions (sqlx queries in Rust, code fences in Markdown,
--- shell steps in YAML, and <style> blocks in HTML/templ/Jinja; skips JS in HTML/templ so Datastar
--- $signal expressions do not trigger false ts_ls errors).
-local otter = require('otter')
-otter.setup({
-  lsp = {
-    diagnostic_update_events = { 'BufWritePost', 'InsertLeave' },
-  },
-})
-
-local otter_targets = {
-  rust = { langs = { 'sql' }, diagnostics = true },
-  markdown = {
-    langs = { 'bash', 'css', 'html', 'javascript', 'json', 'lua', 'python', 'sql', 'toml', 'typescript', 'yaml' },
-    diagnostics = false,
-  },
-  yaml = { langs = { 'bash' }, diagnostics = true },
-  html = { langs = { 'css' }, diagnostics = true },
-  templ = { langs = { 'css' }, diagnostics = true },
-  ['jinja.html'] = { langs = { 'css' }, diagnostics = true },
-}
-
-local function activate_otter(buf)
-  buf = buf or vim.api.nvim_get_current_buf()
-  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then return end
-  if vim.api.nvim_buf_get_name(buf):match('%.otter%.') then return end
-  local target = otter_targets[vim.bo[buf].filetype]
-  if not target then return end
-  vim.api.nvim_buf_call(buf, function()
-    otter.activate(target.langs, false, target.diagnostics)
-  end)
-end
-
-autocmd('FileType', {
-  pattern = vim.tbl_keys(otter_targets),
-  callback = function(ev)
-    -- Run after Treesitter starts on the buffer.
-    vim.schedule(function() activate_otter(ev.buf) end)
-  end,
-})
-
--- Also activate on save so newly added sqlx queries or code blocks pick up otter automatically.
-autocmd('BufWritePost', {
-  callback = function(ev)
-    if otter_targets[vim.bo[ev.buf].filetype] and not require('otter.keeper').rafts[ev.buf] then
-      activate_otter(ev.buf)
-    end
-  end,
-})
-
-map('n', '<leader>co', function() activate_otter(0) end, { desc = 'Activate embedded LSP (otter)' })
 
 -- HTML LSP support inside templ and Jinja templates; the templ server only covers the Go side.
 vim.lsp.config('html', {
@@ -837,83 +766,6 @@ map(
 map('n', '<leader>cr', function() build(last_build) end, { desc = 'Repeat last build' })
 map('n', ']e', ']q', { remap = true, desc = 'Next quickfix entry' })
 map('n', '[e', '[q', { remap = true, desc = 'Previous quickfix entry' })
-
--- Sessions
-
--- Only a plain interactive launch should load or overwrite the folder's session.
-vim.o.sessionoptions = 'buffers,curdir,folds,tabpages,winsize'
-local session_dir = vim.fn.stdpath('state') .. '/sessions/'
-local read_stdin = false
-local session_deleted = false
-
-local function session_file()
-  -- A directory listing uses :bcd. Keep its session with the project.
-  return session_dir .. vim.fn.getcwd(-1, -1):gsub('[/\\:]', '%%') .. '.vim'
-end
-
-local function session_enabled()
-  -- :restart clears the live argument list before VimLeavePre.
-  return #vim.v.argf == 0 and not read_stdin and not session_deleted and not vim.list_contains(vim.v.argv, '--headless')
-end
-
-local function save_session()
-  if not session_enabled() or vim.g.SessionLoad then return end
-  if vim.v.exitreason == 'restart' or vim.v.exitreason == 'restart!' then return end
-  local has_file, plugin_buffers = false, {}
-  for _, buffer in ipairs(listed_buffers()) do
-    if vim.bo[buffer.bufnr].buftype ~= '' then
-      table.insert(plugin_buffers, buffer.bufnr)
-    elseif buffer.name ~= '' then
-      has_file = true
-    end
-  end
-  if not has_file then return end
-  -- mksession already skips plugin windows (Neogit, Diffview), but 'buffers' would still list
-  -- their buffers and bring them back empty; they are unlisted just for the write, without autocmds.
-  vim.fs.mkdir(session_dir, { parents = true })
-  local eventignore = vim.o.eventignore
-  vim.o.eventignore = 'all'
-  for _, bufnr in ipairs(plugin_buffers) do
-    vim.bo[bufnr].buflisted = false
-  end
-  pcall(vim.api.nvim_command, 'mksession! ' .. vim.fn.fnameescape(session_file()))
-  for _, bufnr in ipairs(plugin_buffers) do
-    vim.bo[bufnr].buflisted = true
-  end
-  vim.o.eventignore = eventignore
-end
-
-autocmd('StdinReadPre', { callback = function() read_stdin = true end })
-autocmd('VimEnter', {
-  nested = true, -- so the restored buffers get filetype, treesitter and LSP like any other
-  callback = function()
-    -- :restart restores its own snapshot after VimEnter. :restart! deliberately skips it.
-    if vim.v.startreason ~= 'normal' or vim.v.this_session ~= '' then return end
-    local file = session_file()
-    if not (session_enabled() and vim.uv.fs_stat(file)) then return end
-    vim.cmd('silent! source ' .. vim.fn.fnameescape(file))
-    -- A tab that only held plugin windows (Neogit and Diffview open in their own) comes back empty.
-    for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
-      local empty = vim.iter(vim.api.nvim_tabpage_list_wins(tab)):all(
-        function(win)
-          return vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)) == ''
-        end
-      )
-      if empty and #vim.api.nvim_list_tabpages() > 1 then
-        vim.cmd.tabclose(vim.api.nvim_tabpage_get_number(tab))
-      end
-    end
-  end,
-})
--- SIGHUP skips VimLeavePre, so keep the session current while editing.
-autocmd({ 'BufEnter', 'FocusLost', 'VimLeavePre' }, { callback = save_session })
-
--- Saving stops too, or the next BufEnter would write the session straight back.
-vim.api.nvim_create_user_command('SessionDelete', function()
-  session_deleted = true
-  local removed = os.remove(session_file())
-  vim.notify((removed and 'Deleted the session for ' or 'No session for ') .. vim.fn.getcwd(-1, -1))
-end, { desc = "Delete this folder's session and stop saving it until Neovim restarts" })
 
 require('which-key').setup({
   spec = {

@@ -203,14 +203,10 @@ In Normal mode, `<A-h>`, `<A-j>`, `<A-k>` and `<A-l>` move left, down, up and ri
 `<C-w>p` returns to the previous split. Terminal applications keep their own keys, including `<A-h>` in fzf-lua.
 Neovim keeps `<C-l>` for redraw, search highlight clearing, diff updates and cursor clearing.
 
-## Sessions and restart
-
-A plain `nvim` resumes the folder's tabs, windows, folds and file buffers.
-Starting with file arguments, reading stdin or running headless bypasses folder sessions.
-`:SessionDelete` removes the current folder's session and pauses saving until the next start.
+## Restart
 
 Use `ZR` or `:restart` to reload the config while keeping the live layout. Save edits when prompted.
-`:restart!` skips the snapshot and the folder restore. The bang still checks for unsaved changes.
+`:restart!` skips the snapshot. The bang still checks for unsaved changes.
 
 ## Built-in extras
 
