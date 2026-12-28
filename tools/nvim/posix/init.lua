@@ -1,4 +1,4 @@
--- Neovim 0.13+ port of ~/.vimrc, plus LSP, completion, formatting and treesitter via vim.pack.
+-- Neovim 0.13+ port of ~/.vimrc, plus LSP and treesitter via vim.pack.
 
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ','
@@ -87,30 +87,17 @@ vim.o.incsearch = true
 vim.o.hlsearch = true
 vim.o.wrapscan = true
 
--- blink.cmp drives insert completion; these still shape native <C-n>/<C-p>, which blink falls back to.
-vim.o.complete = '.^5,w^5,b^5,u^5'
-vim.o.completeopt = 'menu,noselect,popup,fuzzy'
 vim.o.pumheight = 15
-
-vim.keymap.set(
-  'i',
-  '<Tab>',
-  function() return vim.fn.pumvisible() == 1 and '<C-n>' or '<Tab>' end,
-  { expr = true, silent = true }
-)
-vim.keymap.set(
-  'i',
-  '<S-Tab>',
-  function() return vim.fn.pumvisible() == 1 and '<C-p>' or '<S-Tab>' end,
-  { expr = true, silent = true }
-)
-
 vim.o.wildmenu = true
 vim.o.wildmode = 'noselect:lastused,full'
 vim.o.wildoptions = 'fuzzy,pum'
 vim.o.wildignorecase = true
 vim.cmd('set wildchar=<Tab> wildcharm=<C-@>') -- <C-@> lets mappings start command-line completion.
 vim.o.wildignore = '.git,.jj,node_modules,target,vendor,dist,*.o,*.swp'
+
+-- lunaperche's grey-on-grey selection is easy to lose on a black background.
+vim.api.nvim_set_hl(0, 'PmenuSel', { fg = '#ffffff', bg = '#005f87', bold = true })
+vim.api.nvim_set_hl(0, 'PmenuMatchSel', { fg = '#ffd7ff', bg = '#005f87', bold = true })
 
 vim.keymap.set('c', '<Up>', function() return vim.fn.wildmenumode() == 1 and '<C-E><Up>' or '<Up>' end, { expr = true })
 vim.keymap.set(
@@ -304,16 +291,9 @@ vim.pack.add({
   gh('mason-org/mason.nvim'),
   gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
   gh('folke/lazydev.nvim'),
-  gh('rafamadriz/friendly-snippets'),
-  -- Release tags ship a prebuilt fuzzy matcher; a branch would need a Rust build.
-  { src = gh('saghen/blink.cmp'), version = vim.version.range('1.*') },
-  gh('stevearc/conform.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
-  gh('saghen/blink.lib'),
-  { src = gh('saghen/blink.pairs'), version = vim.version.range('*') },
-  gh('tronikelis/ts-autotag.nvim'),
   gh('nvim-mini/mini.files'),
   gh('dmtrKovalenko/fff'),
   gh('ibhagwan/fzf-lua'),
@@ -440,7 +420,6 @@ require('nvim-treesitter-textobjects').setup({
 require('lazydev').setup({
   library = {
     { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
-    { path = 'blink.lib', words = { 'blink%.pairs' } },
   },
 })
 
@@ -450,7 +429,7 @@ require('mason').setup()
 local registry = require('mason-registry')
 local function enable_server(pkg)
   local name = vim.tbl_get(pkg.spec, 'neovim', 'lspconfig')
-  if name and name ~= 'stylua' and vim.lsp.config[name] then
+  if name and vim.lsp.config[name] then
     vim.lsp.enable(name)
   end
 end
@@ -466,8 +445,6 @@ require('mason-tool-installer').setup({
     'basedpyright',
     'bash-language-server',
     'css-lsp',
-    'djlint',
-    'emmet-language-server',
     'html-lsp',
     'jinja-lsp',
     'json-lsp',
@@ -478,9 +455,6 @@ require('mason-tool-installer').setup({
     'tombi',
     'typescript-language-server',
     'yaml-language-server',
-    'prettier',
-    'shfmt',
-    'stylua',
   },
 })
 
@@ -526,7 +500,7 @@ local function activate_otter(buf)
   local target = otter_targets[vim.bo[buf].filetype]
   if not target then return end
   vim.api.nvim_buf_call(buf, function()
-    otter.activate(target.langs, true, target.diagnostics)
+    otter.activate(target.langs, false, target.diagnostics)
   end)
 end
 
@@ -549,14 +523,10 @@ autocmd('BufWritePost', {
 
 map('n', '<leader>co', function() activate_otter(0) end, { desc = 'Activate embedded LSP (otter)' })
 
--- Tag and attribute completion inside templ components; the templ server only covers the Go side.
+-- HTML LSP support inside templ and Jinja templates; the templ server only covers the Go side.
 vim.lsp.config('html', {
   filetypes = { 'html', 'templ', 'jinja.html' },
   get_language_id = function(_, ft) return ft == 'jinja.html' and 'html' or ft end,
-})
-vim.lsp.config('emmet_language_server', {
-  filetypes = { 'html', 'templ', 'jinja.html' },
-  init_options = { includeLanguages = { templ = 'html', ['jinja.html'] = 'html' } },
 })
 
 vim.lsp.config('jinja_lsp', {
@@ -684,10 +654,6 @@ autocmd('LspAttach', {
     if client.name == 'gopls' then
       vim.lsp.codelens.enable(true, { bufnr = ev.buf })
     end
-    -- Renaming an HTML/templ open tag also renames its closing tag.
-    if client:supports_method('textDocument/linkedEditingRange') then
-      vim.lsp.linked_editing_range.enable(true, { client_id = client.id })
-    end
   end,
 })
 
@@ -696,158 +662,6 @@ map('n', '<leader>ti', function()
   vim.lsp.inlay_hint.enable(enabled, { bufnr = 0 })
   vim.notify('Inlay hints ' .. (enabled and 'enabled' or 'disabled'))
 end, { desc = 'Toggle inlay hints' })
-
--- Completion
-
-vim.g.autocomplete = true
-
-require('blink.cmp').setup({
-  keymap = {
-    preset = 'default',
-    ['<C-n>'] = { 'show', 'select_next', 'fallback' },
-  },
-  completion = {
-    -- Borderless like the native popup menu; blink otherwise inherits 'winborder'.
-    menu = {
-      auto_show = function() return vim.g.autocomplete end,
-      border = 'none',
-      draw = {
-        treesitter = { 'lsp' },
-        -- The source column tells gopls, templ, html and emmet items apart in templ files.
-        columns = { { 'kind_icon' }, { 'label', 'label_description', gap = 1 }, { 'source_name' } },
-      },
-    },
-    list = { selection = { preselect = false, auto_insert = true } },
-    documentation = { auto_show = true, auto_show_delay_ms = 200, window = { border = 'none' } },
-  },
-  sources = {
-    default = { 'lsp', 'path', 'snippets', 'buffer' },
-    per_filetype = { lua = { inherit_defaults = true, 'lazydev' } },
-    providers = {
-      lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
-      snippets = {
-        opts = {
-          extended_filetypes = { ['jinja.html'] = { 'jinja', 'html' } },
-          -- Drop friendly-snippets' generic/MySQL sql.json in favour of our Postgres snippets.
-          filter_snippets = function(ft, file)
-            return not (ft == 'sql' and file:match('friendly%-snippets'))
-          end,
-        },
-        -- Accept the same snippet from bare "for" or inside an auto-paired {% for %}.
-        transform_items = function(ctx, items)
-          if vim.bo.filetype ~= 'jinja' and vim.bo.filetype ~= 'jinja.html' then return items end
-          local col = ctx.cursor[2]
-          local start, _, opener = ctx.line:sub(1, col):find('({[%%{])%s*%w*$')
-          local closing = ctx.line:sub(col + 1):match('^%s*[%%}]}')
-          if start and closing then
-            for _, item in ipairs(items) do
-              if item.insertText and vim.startswith(item.insertText, opener) then
-                item.textEdit.range.start.character = start - 1
-                item.textEdit.range['end'].character = col + #closing
-              end
-            end
-          end
-          return items
-        end,
-      },
-      lsp = {
-        -- Emmet matches every word, Go identifiers in templ included.
-        transform_items = function(_, items)
-          for i = #items, 1, -1 do
-            local item = items[i]
-            if item.client_name == 'emmet_language_server' then
-              item.score_offset = (item.score_offset or 0) - 3
-            elseif item.client_name == 'jinja_lsp' and item.kind == vim.lsp.protocol.CompletionItemKind.Snippet then
-              -- jinja-lsp 0.2.3 sends snippet placeholders as plain text.
-              table.remove(items, i)
-            end
-          end
-          return items
-        end,
-      },
-    },
-  },
-  signature = { enabled = true, window = { border = 'none' } },
-  -- The command line keeps the native wildmenu, which the CmdlineChanged autocmd opens as you type.
-  cmdline = { enabled = false },
-  fuzzy = { implementation = 'prefer_rust_with_warning' },
-})
-
--- Without borders, the docs window needs its own shade to stand apart from the menu beside it.
-for _, hl_group in ipairs({ 'BlinkCmpDoc', 'BlinkCmpDocBorder', 'BlinkCmpDocSeparator' }) do
-  vim.api.nvim_set_hl(0, hl_group, { bg = '#262626' })
-end
--- lunaperche's grey-on-grey selection is easy to lose on a black background.
-vim.api.nvim_set_hl(0, 'PmenuSel', { fg = '#ffffff', bg = '#005f87', bold = true })
-vim.api.nvim_set_hl(0, 'PmenuMatchSel', { fg = '#ffd7ff', bg = '#005f87', bold = true })
-
-map('n', '<leader>ta', function()
-  vim.g.autocomplete = not vim.g.autocomplete
-  vim.notify('Autocomplete ' .. (vim.g.autocomplete and 'enabled' or 'disabled'))
-end, { desc = 'Toggle completion menu auto-show' })
-
--- Formatting
-
-require('conform').setup({
-  formatters_by_ft = {
-    lua = { 'stylua' },
-    -- A project with a golangci-lint config gets the formatters it enables there, so saving matches
-    -- what its lint step checks. Elsewhere goimports gives gofmt plus import fixing.
-    go = function(bufnr)
-      local has_config = vim.fs.root(bufnr, { '.golangci.yml', '.golangci.yaml', '.golangci.toml', '.golangci.json' })
-      return { has_config and 'golangci-lint' or 'goimports' }
-    end,
-    templ = { 'templ' },
-    python = { 'ruff_organize_imports', 'ruff_format' },
-    rust = { 'rustfmt' },
-    javascript = { 'prettier' },
-    typescript = { 'prettier' },
-    javascriptreact = { 'prettier' },
-    typescriptreact = { 'prettier' },
-    css = { 'prettier' },
-    html = { 'prettier' },
-    ['jinja.html'] = { 'djlint', lsp_format = 'never' },
-    json = { 'prettier' },
-    yaml = { 'prettier' },
-    markdown = { 'prettier' },
-    sh = { 'shfmt' },
-    bash = { 'shfmt' },
-    fish = { 'fish_indent' },
-    sql = { 'sqruff', lsp_format = 'never' },
-    toml = { 'tombi' },
-  },
-  formatters = {
-    djlint = { prepend_args = { '--profile=jinja', '--indent=2' } },
-    sqruff = {
-      stdin = true,
-      args = function(_, ctx)
-        if ctx.filename ~= '' then
-          return { 'fix', '--stdin-filename', '$FILENAME', '-' }
-        end
-        return { 'fix', '-' }
-      end,
-    },
-  },
-  default_format_opts = { lsp_format = 'fallback' },
-  format_on_save = function(buf)
-    if vim.g.disable_autoformat or vim.b[buf].disable_autoformat then
-      return nil
-    end
-    return { timeout_ms = 500 }
-  end,
-})
-vim.o.formatexpr = require('conform').formatexpr
-
-map(
-  { 'n', 'x' },
-  '<leader>cf',
-  function() require('conform').format({ async = true }) end,
-  { desc = 'Format buffer or selection' }
-)
-map('n', '<leader>tf', function()
-  vim.g.disable_autoformat = not vim.g.disable_autoformat
-  vim.notify('Format on save ' .. (vim.g.disable_autoformat and 'disabled' or 'enabled'))
-end, { desc = 'Toggle format on save' })
 
 -- Navigation and editing
 
@@ -906,43 +720,6 @@ map({ 'n', 'x', 'o' }, 'S', function() require('flash').treesitter() end, { desc
 map('o', 'r', function() require('flash').remote() end, { desc = 'Flash remote operation' })
 map({ 'o', 'x' }, 'R', function() require('flash').treesitter_search() end, { desc = 'Flash treesitter search' })
 map('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle flash labels in search' })
-
-local blink_pairs = require('blink.pairs')
-blink_pairs.download():pwait(60000)
--- The brace rule already supplies the outer {}, so pair only the inner character.
-local function jinja_pair(char)
-  return {
-    char,
-    cmdline = false,
-    when = function(ctx)
-      if ctx.ft ~= 'jinja' and ctx.ft ~= 'jinja.html' then return false end
-      return (ctx:is_before_cursor('{') and ctx:is_after_cursor('}')) or ctx:is_after_cursor(char .. '}', true)
-    end,
-  }
-end
-blink_pairs.setup({
-  mappings = { pairs = { ['%'] = { jinja_pair('%') }, ['#'] = { jinja_pair('#') } } },
-})
-
--- Skip the space inserted by blink.pairs even when typing a complete closing delimiter.
-for _, char in ipairs({ '%', '#', '}' }) do
-  local pair = vim.fn.maparg(char, 'i', false, true).callback
-  autocmd('FileType', {
-    pattern = { 'jinja', 'jinja.html' },
-    callback = function(ev)
-      map('i', char, function()
-        local col = vim.api.nvim_win_get_cursor(0)[2]
-        local line = vim.api.nvim_get_current_line()
-        if line:sub(col + 1, col + 3) == ' ' .. char .. '}' then
-          return (line:sub(col, col) == ' ' and '<Del>' or '<C-g>U<Right>') .. '<C-g>U<Right>'
-        end
-        return pair()
-      end, { buffer = ev.buf, expr = true })
-    end,
-  })
-end
-
-table.insert(require('ts-autotag.config').config.filetypes, 'jinja.html')
 
 -- Markdown
 

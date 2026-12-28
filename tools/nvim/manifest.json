@@ -11,22 +11,6 @@
       "destination": "init.lua"
     },
     {
-      "source": "posix/snippets/package.json",
-      "destination": "snippets/package.json"
-    },
-    {
-      "source": "posix/snippets/jinja.json",
-      "destination": "snippets/jinja.json"
-    },
-    {
-      "source": "posix/snippets/datastar.json",
-      "destination": "snippets/datastar.json"
-    },
-    {
-      "source": "posix/snippets/sql.json",
-      "destination": "snippets/sql.json"
-    },
-    {
       "source": "posix/queries/jinja-injections.scm",
       "destination": "after/queries/jinja/injections.scm"
     },

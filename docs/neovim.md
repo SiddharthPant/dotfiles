@@ -3,7 +3,7 @@
 Requires Neovim 0.13 or newer. Leader is `<Space>`.
 Press `<Space>` and wait, and which-key lists everything under it.
 
-The [config](../tools/nvim/posix/init.lua) deploys to `~/.config/nvim` with `setup-tool install nvim`, along with the snippets and Datastar queries.
+The [config](../tools/nvim/posix/init.lua) deploys to `~/.config/nvim` with `setup-tool install nvim`, along with the Tree-sitter injection queries.
 `vim.pack` manages `nvim-pack-lock.json` locally on each machine rather than syncing it through dotfiles.
 
 ## Finding (fff and fzf-lua)
@@ -51,58 +51,26 @@ Most of these are Neovim defaults; they only do something once a server is attac
 
 In current-line mode, pause for 300 ms to see the messages. Signs, underlines and statusline counts stay visible in both modes.
 Definition, declaration, implementation and type jumps reuse a split showing the target in the current tab.
-Renaming an HTML or templ open tag also renames its closing tag.
 
 `:lsp restart` restarts the servers and `:checkhealth vim.lsp` shows what is attached.
 Neovim displays server progress in the message area. Use `:messages` to review notifications.
 
 `:Mason` installs and manages tools independently of mise. Neovim enables installed servers on startup and after installation
-when Mason provides a server name and a matching LSP config exists. StyLua runs only as a formatter.
+when Mason provides a server name and a matching LSP config exists.
 
 ## Go and templ
 
-- Saving a `.go` file runs `golangci-lint fmt` when the project has a golangci-lint config (`.golangci.yml`, `.yaml`, `.toml` or `.json`), which applies the formatters enabled there.
-  Otherwise it runs goimports: gofmt plus adding missing and dropping unused imports. `.templ` files run `templ fmt`.
 - golangci-lint runs through its language server whenever a Go file is opened or saved, and its findings show up as diagnostics tagged with the linter name (`errcheck`, `staticcheck`, ...).
   It uses the project's `.golangci.yml` when there is one, otherwise its standard set (errcheck, govet, ineffassign, staticcheck, unused).
   For the whole module at once, run `golangci-lint run ./...` from `<leader>cc`.
 - gopls keeps its default checks as you type. `<leader>ti` shows parameter names and inferred types inline.
 - Code lenses appear as virtual text: "run test" above tests, and tidy or upgrade lines in `go.mod`. `grx` runs the one on the cursor line.
-- In `.templ` files the HTML server completes tags and attributes and renames closing tags with opening ones; Go inside `{ ... }` goes through the templ server to gopls.
-- Neovim looks for gopls, goimports, golangci-lint and golangci-lint-langserver on `PATH`. The project's mise pin supplies templ so its LSP matches the generated code.
+- In `.templ` files the HTML server covers HTML regions while Go inside `{ ... }` goes through the templ server to gopls.
+- Neovim looks for gopls, golangci-lint and golangci-lint-langserver on `PATH`. The project's mise pin supplies templ so its LSP matches the generated code.
 
-## Completion (blink.cmp)
+## Command-line completion
 
-The menu opens as you type. Blink combines LSP, path, snippet and buffer candidates. The command line uses Neovim's wildmenu.
-
-| Keys | Action |
-|---|---|
-| `<C-Space>` or `<C-n>` | Open the menu |
-| `<Tab>` / `<S-Tab>` | Next / previous item (or snippet field) |
-| `<C-y>` | Accept |
-| `<C-e>` | Close |
-| `<C-k>` | Toggle signature help |
-| `<leader>ta` | Toggle auto-showing the menu while typing |
-
-## Auto pairs (nvim-autopairs)
-
-Typing an opening bracket or quote also inserts its closer, and typing the closer steps over it.
-`<BS>` inside an empty pair deletes both halves, and `<CR>` between brackets puts them on separate lines with the cursor indented between them.
-No closer is added directly before a word. With several cursors, pairs are inserted at each one.
-
-## Formatting (conform)
-
-Files are formatted on save, including `init.lua`. Both the repository and installed copies use the same
-[StyLua rules](../tools/nvim/posix/.stylua.toml) with two-space indentation, a 120-column target and a preference
-for single quotes.
-
-| Keys | Action |
-|---|---|
-| `<leader>cf` | Format buffer, or the selection in visual mode |
-| `<leader>tf` | Toggle format on save |
-| `gq{motion}` | Format a range through conform |
-
-`:ConformInfo` shows which formatter runs for the current file.
+Insert mode has no autocomplete. Command mode (`:`, `/`, `?`) uses Neovim's native fuzzy popup wildmenu, opened automatically as you type via `wildtrigger()`.
 
 ## Treesitter: selections, motions and folds
 
