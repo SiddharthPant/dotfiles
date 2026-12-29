@@ -3,8 +3,14 @@ font-family = IBM Plex Mono
 font-size = 15
 
 # Cursor
-cursor-style-blink = false
+cursor-style = block
+cursor-style-blink = true
+cursor-color = #2f81f7
+cursor-text = #eff8ff
+adjust-cursor-thickness = 1
 shell-integration-features = no-cursor,ssh-env,path
+custom-shader = shaders/cursor_tail.glsl
+custom-shader-animation = always
 bell-features = title
 
 working-directory = home

@@ -11,12 +11,20 @@
       "destination": "shaders"
     },
     {
+      "source": "macos/shaders/cursor_tail.glsl",
+      "destination": "shaders/cursor_tail.glsl"
+    },
+    {
       "source": "macos/auto",
       "destination": "auto"
     },
     {
       "source": "linux/config.ghostty",
       "destination": "config.ghostty"
+    },
+    {
+      "source": "linux/shaders/cursor_tail.glsl",
+      "destination": "shaders/cursor_tail.glsl"
     },
     {
       "source": "linux/auto",

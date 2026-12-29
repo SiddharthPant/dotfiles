@@ -55,8 +55,14 @@
 font-family = IBM Plex Mono
 font-size = 11.25
 
+config-file = ?auto/theme.ghostty
+
 # Cursor
 cursor-style = block
-cursor-style-blink = false
+cursor-style-blink = true
+cursor-color = #2f81f7
+cursor-text = #eff8ff
+adjust-cursor-thickness = 1
 shell-integration-features = no-cursor,ssh-env,path
-config-file = ?auto/theme.ghostty
+custom-shader = shaders/cursor_tail.glsl
+custom-shader-animation = always
