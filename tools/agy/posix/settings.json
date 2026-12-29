@@ -5,12 +5,6 @@
   "artifactReviewPolicy": "agent-decides",
   "model": "Gemini Helium (High)",
   "notifications": true,
-  "permissions": {
-    "allow": [
-      "command(ls)",
-      "command(find tools/ghostty -type f)"
-    ]
-  },
   "queuedMessages": "send-immediately",
   "showFeedbackSurvey": false,
   "statusLine": {
