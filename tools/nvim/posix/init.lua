@@ -180,6 +180,30 @@ local autocmd = function(event, opts)
   vim.api.nvim_create_autocmd(event, vim.tbl_extend('force', { group = group }, opts))
 end
 
+local comment_groups = {
+  'Comment',
+  'SpecialComment',
+  'Todo',
+  '@comment.todo',
+  '@comment.note',
+  '@comment.warning',
+  '@comment.error',
+}
+
+local function italicize_comments()
+  for _, name in ipairs(comment_groups) do
+    local hl = vim.api.nvim_get_hl(0, { name = name, link = false })
+    if next(hl) ~= nil then
+      hl.italic = true
+      hl.cterm = vim.tbl_extend('force', hl.cterm or {}, { italic = true })
+      vim.api.nvim_set_hl(0, name, hl)
+    end
+  end
+end
+
+italicize_comments()
+autocmd('ColorScheme', { callback = italicize_comments })
+
 autocmd('CmdlineChanged', { pattern = { ':', '/', '?' }, callback = function() vim.fn.wildtrigger() end })
 
 autocmd({ 'TextYankPost', 'TextPutPost' }, {
