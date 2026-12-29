@@ -3,9 +3,6 @@ amends "hk:/Config.pkl"
 import "hk:/Builtins.pkl"
 // Using a coding agent? See https://hk.jdx.dev/agents
 
-/// old/ is an archive of retired configs; linting it would only add noise.
-exclude = List("old/**")
-
 local linters = new Mapping<String, Step> {
   // Go
   ["go_fmt"] = Builtins.go_fmt

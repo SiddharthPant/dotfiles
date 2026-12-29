@@ -1,6 +1,5 @@
 excels/
 themes/
-!old/vscode/**/themes/
 .idea
 .tox
 /media

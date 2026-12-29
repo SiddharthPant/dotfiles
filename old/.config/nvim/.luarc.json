@@ -1,9 +1,0 @@
-{
-  "diagnostics.globals": [
-    "vim"
-  ],
-  "runtime.version": "LuaJIT",
-  "workspace.checkThirdParty": false,
-  "completion.callSnippet": "Replace",
-  "format.enable": false
-}
