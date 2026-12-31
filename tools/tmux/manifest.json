@@ -3,7 +3,7 @@
   "destinationRoot": "$HOME",
   "files": [
     {
-      "source": "macos/.tmux.conf",
+      "source": "posix/.tmux.conf",
       "destination": ".tmux.conf"
     }
   ]
