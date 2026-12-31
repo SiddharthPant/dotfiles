@@ -5,10 +5,6 @@
     {
       "source": "macos/sesh.toml",
       "destination": "sesh.toml"
-    },
-    {
-      "source": "macos/layout.sh",
-      "destination": "layout.sh"
     }
   ]
 }
