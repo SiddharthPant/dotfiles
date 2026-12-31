@@ -6,6 +6,16 @@ import "hk:/Builtins.pkl"
 local linters = new Mapping<String, Step> {
   // Go
   ["go_fmt"] = Builtins.go_fmt
+  // Lua
+  ["stylua"] = (Builtins.stylua) {
+    glob = List("tools/nvim/**/*.lua", "scripts/*.lua")
+    check = "stylua --config-path tools/nvim/posix/.stylua.toml --check {{ files }}"
+    fix = "stylua --config-path tools/nvim/posix/.stylua.toml {{ files }}"
+  }
+  ["nvim_lua_ls"] = new Step {
+    glob = List("tools/nvim/**/*.lua", "scripts/*.lua")
+    check = "nvim --headless {{ files }} -c 'luafile scripts/check-nvim-lua.lua'"
+  }
   // Shell
   ["shellcheck"] = Builtins.shellcheck
   ["shellharden"] = Builtins.shellharden
