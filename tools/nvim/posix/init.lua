@@ -589,6 +589,16 @@ map('n', '<leader>e', function()
   if files.close() == nil then files.open(nil, false) end
 end, { desc = 'Toggle file explorer' })
 
+require('fff').setup({
+  layout = {
+    anchor = 'bottom',
+    width = 1,
+    height = 0.4,
+    prompt_position = 'bottom',
+    preview_position = 'right',
+  },
+})
+
 map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
 map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })
 map(
