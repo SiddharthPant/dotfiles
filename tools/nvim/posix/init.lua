@@ -1,4 +1,4 @@
--- Neovim 0.13+ port of ~/.vimrc, plus treesitter via vim.pack.
+-- Neovim 0.13+ port of ~/.vimrc, plus LSP, completion, formatting and treesitter via vim.pack.
 
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ','
@@ -62,7 +62,7 @@ vim.opt.iskeyword:append('-')
 
 vim.o.splitbelow = true
 vim.o.splitright = true
-vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for quickfix jumps.
+vim.o.switchbuf = 'useopen,uselast' -- Reuse a visible split for LSP and quickfix jumps.
 
 vim.o.ignorecase = true
 vim.o.smartcase = true
@@ -196,7 +196,7 @@ local function italicize_comments()
     if next(hl) ~= nil then
       hl.italic = true
       hl.cterm = vim.tbl_extend('force', hl.cterm or {}, { italic = true })
-      vim.api.nvim_set_hl(0, name, hl)
+      vim.api.nvim_set_hl(0, name, hl --[[@as vim.api.keyset.highlight]])
     end
   end
 end
@@ -255,6 +255,12 @@ autocmd('PackChanged', {
       end
       vim.cmd('TSUpdate')
     end
+    if name == 'fff' and (kind == 'install' or kind == 'update') then
+      if not ev.data.active then
+        vim.cmd.packadd('fff')
+      end
+      require('fff.download').download_or_build_binary()
+    end
   end,
 })
 
@@ -263,16 +269,28 @@ local function gh(repo)
 end
 
 vim.pack.add({
-  -- File-type icons, picked up by diffview and which-key.
+  -- File-type icons, picked up by fff, diffview and which-key.
   gh('nvim-tree/nvim-web-devicons'),
+  gh('neovim/nvim-lspconfig'),
+  gh('mason-org/mason.nvim'),
+  gh('WhoIsSethDaniel/mason-tool-installer.nvim'),
+  gh('folke/lazydev.nvim'),
+  -- Release tags ship a prebuilt fuzzy matcher; a branch would need a Rust build.
+  { src = gh('saghen/blink.cmp'), version = vim.version.range('1.*') },
+  gh('stevearc/conform.nvim'),
   { src = gh('nvim-treesitter/nvim-treesitter'), version = 'main' },
+  gh('j-hui/fidget.nvim'),
   gh('folke/which-key.nvim'),
   gh('folke/flash.nvim'),
   gh('nvim-mini/mini.files'),
+  gh('dmtrKovalenko/fff'),
   gh('lewis6991/gitsigns.nvim'),
   gh('dlyongemallo/diffview-plus.nvim'),
   gh('NeogitOrg/neogit'),
 })
+
+-- Notifications and LSP progress in a corner overlay, instead of the message area.
+require('fidget').setup({ notification = { override_vim_notify = true } })
 
 -- Treesitter
 
@@ -321,12 +339,237 @@ autocmd('FileType', {
   end,
 })
 
+-- Completion
+
+vim.g.autocomplete = true
+
+require('blink.cmp').setup({
+  keymap = {
+    preset = 'default',
+    ['<C-n>'] = { 'show', 'select_next', 'fallback' },
+  },
+  completion = {
+    menu = {
+      auto_show = function() return vim.g.autocomplete end,
+      draw = {
+        treesitter = { 'lsp' },
+        columns = { { 'kind_icon' }, { 'label', 'label_description', gap = 1 }, { 'source_name' } },
+      },
+    },
+    list = { selection = { preselect = false, auto_insert = true } },
+    documentation = { auto_show = true, auto_show_delay_ms = 200 },
+  },
+  sources = {
+    default = { 'lsp', 'path', 'buffer' },
+    per_filetype = { lua = { inherit_defaults = true, 'lazydev' } },
+    providers = {
+      lazydev = { name = 'LazyDev', module = 'lazydev.integrations.blink', score_offset = 100 },
+      lsp = {
+        transform_items = function(_, items)
+          return vim.tbl_filter(
+            function(item) return item.kind ~= vim.lsp.protocol.CompletionItemKind.Snippet end,
+            items
+          )
+        end,
+      },
+    },
+  },
+  signature = { enabled = true },
+  -- The command line keeps the native wildmenu, which the CmdlineChanged autocmd opens as you type.
+  cmdline = { enabled = false },
+  fuzzy = { implementation = 'prefer_rust_with_warning' },
+})
+
+map('n', '<leader>ta', function()
+  vim.g.autocomplete = not vim.g.autocomplete
+  vim.notify('Autocomplete ' .. (vim.g.autocomplete and 'enabled' or 'disabled'))
+end, { desc = 'Toggle completion menu auto-show' })
+
+-- LSP
+
+require('lazydev').setup({
+  library = {
+    { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
+  },
+})
+
+vim.lsp.config('*', {
+  capabilities = require('blink.cmp').get_lsp_capabilities({
+    textDocument = { completion = { completionItem = { snippetSupport = false } } },
+  }),
+})
+
+require('mason').setup()
+
+-- Mason records the corresponding nvim-lspconfig name in each server's registry entry.
+local registry = require('mason-registry')
+local function enable_server(pkg)
+  local name = vim.tbl_get(pkg.spec, 'neovim', 'lspconfig')
+  if name and name ~= 'stylua' and vim.lsp.config[name] then
+    vim.lsp.enable(name)
+  end
+end
+for _, name in ipairs(registry.get_installed_package_names()) do
+  -- A package can outlive its registry entry.
+  local ok, pkg = pcall(registry.get_package, name)
+  if ok then enable_server(pkg) end
+end
+registry:on('package:install:success', vim.schedule_wrap(enable_server))
+
+require('mason-tool-installer').setup({
+  ensure_installed = {
+    'basedpyright',
+    'bash-language-server',
+    'css-lsp',
+    'html-lsp',
+    'json-lsp',
+    'lua-language-server',
+    'postgres-language-server',
+    'rust-analyzer',
+    'sqruff',
+    'tombi',
+    'typescript-language-server',
+    'yaml-language-server',
+    'prettier',
+    'shfmt',
+    'stylua',
+  },
+})
+
+-- These servers come from PATH. Project-local mise pins keep templ in sync with the generated code.
+vim.lsp.enable({ 'gopls', 'templ', 'ruff', 'golangci_lint_ls' })
+
+vim.lsp.config('gopls', {
+  settings = {
+    gopls = {
+      -- staticcheck stays at gopls's default subset: golangci-lint runs the full suite,
+      -- and enabling it here too would report every finding twice.
+      semanticTokens = true,
+      -- Shown only while inlay hints are toggled on with <leader>ti.
+      hints = {
+        assignVariableTypes = true,
+        compositeLiteralFields = true,
+        compositeLiteralTypes = true,
+        constantValues = true,
+        functionTypeParameters = true,
+        parameterNames = true,
+        rangeVariableTypes = true,
+      },
+      -- "run test" is the only lens gopls leaves off; generate, tidy and upgrade are on already.
+      codelenses = { test = true },
+    },
+  },
+})
+
+local inline_diagnostics = { source = 'if_many', spacing = 2 }
+vim.diagnostic.config({
+  severity_sort = true,
+  underline = { severity = vim.diagnostic.severity.ERROR },
+  virtual_text = inline_diagnostics,
+  float = { source = 'if_many' },
+})
+
+map('n', '<leader>td', function()
+  local focused = not vim.diagnostic.config().virtual_lines
+  vim.diagnostic.config({
+    virtual_text = not focused and inline_diagnostics or false,
+    virtual_lines = focused and { current_line = true, source = 'if_many', overflow = 'wrap' } or false,
+  })
+  vim.notify(focused and 'Diagnostics below the current line' or 'Inline diagnostics')
+end, { desc = 'Toggle current-line diagnostics' })
+
+-- Neovim already maps grn, gra, grr, gri, grt, gO, K, [d and ]d, and highlights LSP document colors.
+autocmd('LspAttach', {
+  callback = function(ev)
+    local client = assert(vim.lsp.get_client_by_id(ev.data.client_id))
+    map('n', 'gd', vim.lsp.buf.definition, { buf = ev.buf, desc = 'Go to definition' })
+    map('n', 'gD', vim.lsp.buf.declaration, { buf = ev.buf, desc = 'Go to declaration' })
+    -- basedpyright gives the richer hover for Python.
+    if client.name == 'ruff' then
+      client.server_capabilities.hoverProvider = false
+    end
+    -- Lenses such as "run test" and "go mod tidy"; grx runs the one on the cursor line.
+    if client.name == 'gopls' then
+      vim.lsp.codelens.enable(true, { bufnr = ev.buf })
+    end
+  end,
+})
+
+map('n', '<leader>ti', function()
+  local enabled = not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 })
+  vim.lsp.inlay_hint.enable(enabled, { bufnr = 0 })
+  vim.notify('Inlay hints ' .. (enabled and 'enabled' or 'disabled'))
+end, { desc = 'Toggle inlay hints' })
+
+-- Formatting
+
+require('conform').setup({
+  formatters_by_ft = {
+    lua = { 'stylua' },
+    go = { 'goimports' },
+    templ = { 'templ' },
+    python = { 'ruff_organize_imports', 'ruff_format' },
+    rust = { 'rustfmt' },
+    javascript = { 'prettier' },
+    typescript = { 'prettier' },
+    javascriptreact = { 'prettier' },
+    typescriptreact = { 'prettier' },
+    css = { 'prettier' },
+    html = { 'prettier' },
+    json = { 'prettier' },
+    yaml = { 'prettier' },
+    markdown = { 'prettier' },
+    sh = { 'shfmt' },
+    bash = { 'shfmt' },
+    fish = { 'fish_indent' },
+    sql = { 'sqruff', lsp_format = 'never' },
+    toml = { 'tombi' },
+  },
+  formatters = {
+    sqruff = {
+      stdin = true,
+      args = function(_, ctx)
+        if ctx.filename ~= '' then
+          return { 'fix', '--stdin-filename', '$FILENAME', '-' }
+        end
+        return { 'fix', '-' }
+      end,
+    },
+  },
+  default_format_opts = { lsp_format = 'fallback' },
+})
+vim.o.formatexpr = require('conform').formatexpr
+
+map(
+  { 'n', 'x' },
+  '<leader>cf',
+  function() require('conform').format({ async = true }) end,
+  { desc = 'Format buffer or selection' }
+)
+
 -- Navigation and editing
 
 map('n', '<A-h>', '<C-w>h', { desc = 'Move to left split' })
 map('n', '<A-j>', '<C-w>j', { desc = 'Move to split below' })
 map('n', '<A-k>', '<C-w>k', { desc = 'Move to split above' })
 map('n', '<A-l>', '<C-w>l', { desc = 'Move to right split' })
+map('n', '<leader>tw', function()
+  local cur = vim.api.nvim_get_current_win()
+  if vim.api.nvim_win_get_config(cur).relative ~= '' then return end
+  local layout = vim.fn.winlayout()
+  local kind, children = layout[1], layout[2]
+  if kind == 'leaf' or type(children) ~= 'table' then return end
+  local cmd = kind == 'row' and 'J' or 'L'
+  for _, child in ipairs(children) do
+    local win = child[2]
+    if child[1] == 'leaf' and type(win) == 'number' then
+      vim.api.nvim_set_current_win(win)
+      vim.cmd.wincmd(cmd)
+    end
+  end
+  vim.cmd.wincmd('=')
+  vim.api.nvim_set_current_win(cur)
+end, { desc = 'Toggle split orientation' })
 
 local files = require('mini.files')
 files.setup({
@@ -346,40 +589,14 @@ map('n', '<leader>e', function()
   if files.close() == nil then files.open(nil, false) end
 end, { desc = 'Toggle file explorer' })
 
-local find_cache
-local function project_files()
-  if not find_cache then
-    if vim.fn.executable('fd') == 1 then
-      find_cache = vim.fn.systemlist({
-        'fd',
-        '--type',
-        'f',
-        '--color',
-        'never',
-        '--strip-cwd-prefix',
-        '--hidden',
-        '--exclude',
-        '.git',
-        '--exclude',
-        '.jj',
-      })
-    elseif vim.fn.executable('rg') == 1 then
-      find_cache = vim.fn.systemlist({ 'rg', '--files', '--hidden', '--glob', '!.git', '--glob', '!.jj' })
-    else
-      find_cache = vim.fn.glob('**/*', false, true)
-    end
-  end
-  return find_cache
-end
-
-vim.o.findfunc = function(cmdarg, cmdcomplete)
-  if not cmdcomplete and cmdarg ~= '' and vim.uv.fs_stat(cmdarg) then
-    return { cmdarg }
-  end
-  local files = project_files()
-  return cmdarg == '' and files or vim.fn.matchfuzzy(files, cmdarg)
-end
-autocmd('CmdlineLeave', { callback = function() find_cache = nil end })
+map('n', '<leader><Space>', function() require('fff').find_files() end, { desc = 'Find file' })
+map('n', '<leader>/', function() require('fff').live_grep() end, { desc = 'Live grep' })
+map(
+  { 'n', 'x' },
+  '<leader>?',
+  function() require('fff').live_grep_under_cursor() end,
+  { desc = 'Grep word or selection' }
+)
 
 vim.api.nvim_create_user_command('Oldfiles', function(opts)
   local path = opts.args
@@ -392,8 +609,8 @@ vim.api.nvim_create_user_command('Oldfiles', function(opts)
 end, {
   nargs = 1,
   complete = function(arg)
-    local files = vim.tbl_filter(function(f) return vim.uv.fs_stat(f) ~= nil end, vim.v.oldfiles)
-    return arg == '' and files or vim.fn.matchfuzzy(files, arg)
+    local recent = vim.tbl_filter(function(f) return vim.uv.fs_stat(f) ~= nil end, vim.v.oldfiles)
+    return arg == '' and recent or vim.fn.matchfuzzy(recent, arg)
   end,
   desc = 'Open a recent file',
 })
@@ -405,24 +622,13 @@ end
 autocmd('QuickFixCmdPost', { pattern = '[^l]*', command = 'cwindow' })
 autocmd('QuickFixCmdPost', { pattern = 'l*', command = 'lwindow' })
 
-local function grep_text(text, word)
-  if text == '' then return end
-  local flags = word and '-F -w -- ' or '-F -- '
-  local arg = vim.fn.escape(vim.fn.shellescape(text), '%#!')
-  vim.cmd('silent grep! ' .. flags .. arg)
-end
-
-map('n', '<leader><Space>', ':find ', { desc = 'Find file' })
 map('n', '<leader><BS>', ':buffer ', { desc = 'Find buffer' })
-map('n', '<leader>/', ':grep! ', { desc = 'Grep project' })
-map('n', '<leader>?', function() grep_text(vim.fn.expand('<cword>'), true) end, { desc = 'Grep word under cursor' })
-map('x', '<leader>?', function()
-  local lines = vim.fn.getregion(vim.fn.getpos('v'), vim.fn.getpos('.'), { type = vim.fn.mode() })
-  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
-  grep_text(table.concat(lines, '\n'), false)
-end, { desc = 'Grep visual selection' })
 map('n', '<leader>fh', ':help ', { desc = 'Find help tag' })
 map('n', '<leader>fo', ':Oldfiles ', { desc = 'Find recent file' })
+map('n', '<leader>fd', vim.diagnostic.setloclist, { desc = 'Diagnostics in buffer' })
+map('n', '<leader>fD', vim.diagnostic.setqflist, { desc = 'Diagnostics in workspace' })
+map('n', '<leader>fs', vim.lsp.buf.document_symbol, { desc = 'Symbols in buffer' })
+map('n', '<leader>fS', vim.lsp.buf.workspace_symbol, { desc = 'Symbols in workspace' })
 
 map('n', '<leader>u', '<Cmd>Undotree<CR>', { desc = 'Toggle undo tree' })
 
@@ -518,15 +724,85 @@ local function build(command)
   vim.cmd.cwindow()
 end
 
-map(
-  'n',
-  '<leader>cc',
-  function()
-    vim.ui.input({ prompt = 'Build: ', default = last_build, completion = 'shellcmd' }, build)
-  end,
-  { desc = 'Run a build command' }
-)
+map('n', '<leader>cc', function()
+  vim.ui.input({ prompt = 'Build: ', default = last_build, completion = 'shellcmd' }, build)
+end, { desc = 'Run a build command' })
 map('n', '<leader>cr', function() build(last_build) end, { desc = 'Repeat last build' })
+
+-- Sessions
+
+-- Only a plain interactive launch should load or overwrite the folder's session.
+vim.o.sessionoptions = 'buffers,curdir,folds,tabpages,winsize'
+local session_dir = vim.fn.stdpath('state') .. '/sessions/'
+local read_stdin = false
+local session_deleted = false
+
+local function session_file()
+  -- A directory listing uses :bcd. Keep its session with the project.
+  return session_dir .. vim.fn.getcwd(-1, -1):gsub('[/\\:]', '%%') .. '.vim'
+end
+
+local function session_enabled()
+  -- :restart clears the live argument list before VimLeavePre.
+  return #vim.v.argf == 0 and not read_stdin and not session_deleted and not vim.list_contains(vim.v.argv, '--headless')
+end
+
+local function save_session()
+  if not session_enabled() or vim.g.SessionLoad then return end
+  if vim.v.exitreason == 'restart' or vim.v.exitreason == 'restart!' then return end
+  local has_file, plugin_buffers = false, {}
+  for _, buffer in ipairs(listed_buffers()) do
+    if vim.bo[buffer.bufnr].buftype ~= '' then
+      table.insert(plugin_buffers, buffer.bufnr)
+    elseif buffer.name ~= '' then
+      has_file = true
+    end
+  end
+  if not has_file then return end
+  -- mksession already skips plugin windows (Neogit, Diffview), but 'buffers' would still list
+  -- their buffers and bring them back empty; they are unlisted just for the write, without autocmds.
+  vim.fs.mkdir(session_dir, { parents = true })
+  local eventignore = vim.o.eventignore
+  vim.o.eventignore = 'all'
+  for _, bufnr in ipairs(plugin_buffers) do
+    vim.bo[bufnr].buflisted = false
+  end
+  pcall(vim.api.nvim_command, 'mksession! ' .. vim.fn.fnameescape(session_file()))
+  for _, bufnr in ipairs(plugin_buffers) do
+    vim.bo[bufnr].buflisted = true
+  end
+  vim.o.eventignore = eventignore
+end
+
+autocmd('StdinReadPre', { callback = function() read_stdin = true end })
+autocmd('VimEnter', {
+  nested = true, -- so the restored buffers get filetype, treesitter and LSP like any other
+  callback = function()
+    -- :restart restores its own snapshot after VimEnter. :restart! deliberately skips it.
+    if vim.v.startreason ~= 'normal' or vim.v.this_session ~= '' then return end
+    local file = session_file()
+    if not (session_enabled() and vim.uv.fs_stat(file)) then return end
+    vim.cmd('silent! source ' .. vim.fn.fnameescape(file))
+    -- A tab that only held plugin windows (Neogit and Diffview open in their own) comes back empty.
+    for _, tab in ipairs(vim.api.nvim_list_tabpages()) do
+      local empty = vim.iter(vim.api.nvim_tabpage_list_wins(tab)):all(function(win)
+        return vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win)) == ''
+      end)
+      if empty and #vim.api.nvim_list_tabpages() > 1 then
+        vim.cmd.tabclose(vim.api.nvim_tabpage_get_number(tab))
+      end
+    end
+  end,
+})
+-- SIGHUP skips VimLeavePre, so keep the session current while editing.
+autocmd({ 'BufEnter', 'FocusLost', 'VimLeavePre' }, { callback = save_session })
+
+-- Saving stops too, or the next BufEnter would write the session straight back.
+vim.api.nvim_create_user_command('SessionDelete', function()
+  session_deleted = true
+  local removed = os.remove(session_file())
+  vim.notify((removed and 'Deleted the session for ' or 'No session for ') .. vim.fn.getcwd(-1, -1))
+end, { desc = "Delete this folder's session and stop saving it until Neovim restarts" })
 
 require('which-key').setup({
   spec = {
@@ -536,5 +812,6 @@ require('which-key').setup({
     { '<leader>g', group = 'git' },
     { '<leader>t', group = 'toggle' },
     { '<leader>z', group = 'fold' },
+    { 'gr', group = 'lsp' },
   },
 })

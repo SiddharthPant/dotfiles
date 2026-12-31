@@ -117,11 +117,27 @@ Edit names directly to rename, insert lines to create files or directories (trai
 
 `nvim .` and `:edit {directory}` still use Neovim's built-in [read-only directory browser](https://neovim.io/doc/user/plugins/#dir).
 
-## Navigating splits
+## Splits and windows
 
 In Normal mode, `<A-h>`, `<A-j>`, `<A-k>` and `<A-l>` move left, down, up and right between Neovim splits.
-`<C-w>p` returns to the previous split. Terminal applications keep their own keys.
+`<C-w>p` returns to the previous split, and `<leader>tw` toggles splits between side-by-side and stacked layouts.
+Terminal applications keep their own keys.
 Neovim keeps `<C-l>` for redraw, search highlight clearing, diff updates and cursor clearing.
+
+| Keys | Action |
+|---|---|
+| `<C-w>s` / `<C-w>v` | Open a horizontal / vertical split |
+| `<C-w>H` / `J` / `K` / `L` | Move the current window to the far left / bottom / top / right (full height or width) |
+| `<C-w>r` / `<C-w>R` | Rotate windows forward / backward within the same split group |
+| `<C-w>x` | Swap the current window with the next window in the same split group |
+| `<C-w>=` | Equalize all window sizes |
+| `<C-w>_` / `<C-w>\|` | Maximize window height / width (or set an exact size with a count, e.g. `100<C-w>\|`) |
+| `<C-w>+` / `<C-w>-` | Increase / decrease height (takes a count, e.g. `10<C-w>+`) |
+| `<C-w>>` / `<C-w><` | Increase / decrease width (takes a count, e.g. `20<C-w>>`) |
+| `<C-w>T` | Move the current window to its own tab (temporary zoom; `<C-w>c` closes it) |
+| `<C-w>c` / `<C-w>o` | Close the current window / close all other windows (`:only`) |
+
+For a master-stack layout (one wide window on the left and two stacked on the right): from one window, press `<C-w>v`, `<C-w>s`, then `<A-h>` and `20<C-w>>`. From three existing splits, stack them with `<leader>tw` if needed, focus the master window and press `<C-w>H`.
 
 ## Restart
 
